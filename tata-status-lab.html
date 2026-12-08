@@ -73,6 +73,30 @@
     <div class="star-image-grid" id="starImageGrid"></div>
   </div>
 </div>
+  
+<!-- タタ選択モーダル -->
+<div class="character-modal" id="characterModal" hidden>
+  <div class="character-modal-backdrop" id="characterModalBackdrop"></div>
+
+  <div
+    class="character-modal-content"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="characterModalTitle"
+  >
+    <div class="character-modal-header">
+      <h2 id="characterModalTitle">タタを選択</h2>
+      <button type="button" id="characterModalClose" aria-label="閉じる">×</button>
+    </div>
+
+    <p class="character-modal-description">
+      使用するタタの画像を選択してください。
+    </p>
+
+    <div class="character-image-grid" id="characterImageGrid"></div>
+  </div>
+</div>
+
 <script>
 'use strict';
 
@@ -97,6 +121,7 @@ let maxLevelValue = 1;
 let isReady = false;
 let currentMode = 'single';
 let activeStarSide = null;
+let activeCharacterSide = null;
 
 const sides = {
   left:{character:null,result:null,sequence:0},
@@ -112,18 +137,41 @@ function createPanelHTML(side){
 
   return `
 
+    
+    <!-- 選択中のタタ画像：パネルの最上部 -->
+    <div class="character-display" id="${side}-characterDisplay">
+      <img id="${side}-characterImage" src="" alt="">
+      <div class="character-display-info">
+        <div class="character-display-name" id="${side}-characterName">
+          タタを選択してください
+        </div>
+        <div class="character-display-evolution" id="${side}-characterEvolution"></div>
+      </div>
+    </div>
+
     <section class="section-card">
       <h3 class="section-title">1. タタ選択</h3>
 
       <div class="group">
-        <label for="${side}-character">タタ・進化形態</label>
-        <select id="${side}-character"></select>
+        <label>タタ・進化形態</label>
+
+        <button
+          type="button"
+          class="character-picker-button"
+          id="${side}-characterPicker"
+        >
+          <span>タタを選択する</span>
+          <span>▼</span>
+        </button>
+
+        <select id="${side}-character" class="character-value-select"></select>
       </div>
 
       <div class="summary" id="${side}-characterSummary">
         タタを選択してください。
       </div>
     </section>
+
 
     <section class="section-card">
       <h3 class="section-title">2. レベル設定</h3>
@@ -365,6 +413,7 @@ function currentCharacter(side){
   return sides[side].character;
 }
 
+
 function renderCharacters(){
 
   const characters=getCharacters();
@@ -375,11 +424,12 @@ function renderCharacters(){
     select.innerHTML='';
 
     characters.forEach(character=>{
+
       const option=document.createElement('option');
 
       option.value=character.id;
       option.textContent=
-        `${character.name}（進化${character.evolution}）`;
+        `${character.name}（T${character.evolution}）`;
 
       select.appendChild(option);
     });
@@ -388,7 +438,10 @@ function renderCharacters(){
 
     applyCharacter(side);
   });
+
+  setupCharacterModal();
 }
+
 
 function applyCharacter(side){
 
@@ -399,6 +452,7 @@ function applyCharacter(side){
   if(!character)return;
 
   sides[side].character=character;
+    updateCharacterDisplay(side);
 
   const stages=(character.foodStages?.length
     ?character.foodStages
@@ -426,6 +480,145 @@ function applyCharacter(side){
 
   updateFoodSummary(side);
   calculate(side);
+}
+
+// =========================================
+// タタ画像選択モーダル
+// =========================================
+
+// タタ画像のパス
+function getCharacterImagePath(character){
+  return `${encodeURIComponent(character.name)}.webp`;
+}
+
+
+// 選択中のタタ画像をパネル上部に表示
+function updateCharacterDisplay(side){
+
+  const character=currentCharacter(side);
+  if(!character)return;
+
+  const image=$(`${side}-characterImage`);
+
+  image.src=getCharacterImagePath(character);
+  image.alt=character.name;
+
+  image.onerror=()=>{
+    image.style.visibility='hidden';
+  };
+
+  image.onload=()=>{
+    image.style.visibility='visible';
+  };
+
+  $(`${side}-characterName`).textContent=character.name;
+
+  $(`${side}-characterEvolution`).textContent=
+    `T${character.evolution}`;
+}
+
+
+// モーダル内のタタ一覧を作成
+function setupCharacterModal(){
+
+  const grid=$('characterImageGrid');
+  grid.innerHTML='';
+
+  getCharacters().forEach(character=>{
+
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='character-image-item';
+    button.dataset.characterId=String(character.id);
+
+    const img=document.createElement('img');
+    img.src=getCharacterImagePath(character);
+    img.alt=character.name;
+
+    img.onerror=()=>{
+      img.style.visibility='hidden';
+    };
+
+    const name=document.createElement('span');
+    name.className='character-image-name';
+    name.textContent=character.name;
+
+    const evolution=document.createElement('span');
+    evolution.className='character-image-evolution';
+    evolution.textContent=`T${character.evolution}`;
+
+    button.appendChild(img);
+    button.appendChild(name);
+    button.appendChild(evolution);
+
+    grid.appendChild(button);
+  });
+
+  updateCharacterModalSelection();
+}
+
+
+// 選択中のタタに枠を付ける
+function updateCharacterModalSelection(){
+
+  const selectedId=activeCharacterSide
+    ?$(`${activeCharacterSide}-character`).value
+    :null;
+
+  document.querySelectorAll('.character-image-item').forEach(button=>{
+
+    button.classList.toggle(
+      'selected',
+      button.dataset.characterId===String(selectedId)
+    );
+  });
+}
+
+
+// モーダルを開く
+function openCharacterModal(side){
+
+  activeCharacterSide=side;
+
+  $('characterModal').hidden=false;
+
+  updateCharacterModalSelection();
+
+  const selectedId=$(`${side}-character`).value;
+
+  const selectedButton=[
+    ...document.querySelectorAll('.character-image-item')
+  ].find(button=>button.dataset.characterId===String(selectedId));
+
+  if(selectedButton){
+    selectedButton.scrollIntoView({block:'nearest'});
+  }
+}
+
+
+// モーダルを閉じる
+function closeCharacterModal(){
+
+  $('characterModal').hidden=true;
+  activeCharacterSide=null;
+}
+
+
+// タタを選択
+function selectCharacter(characterId){
+
+  if(!activeCharacterSide)return;
+
+  const side=activeCharacterSide;
+  const select=$(`${side}-character`);
+
+  select.value=String(characterId);
+
+  if(select.selectedIndex<0)return;
+
+  closeCharacterModal();
+
+  applyCharacter(side);
 }
 
 
@@ -861,7 +1054,10 @@ function bindEvents(){
   });
 
   ['left','right'].forEach(side=>{
-
+    // タタ選択モーダル
+    $(`${side}-characterPicker`).addEventListener('click',()=>{
+      openCharacterModal(side);
+    });
     // タタ
     $(`${side}-character`).addEventListener('change',()=>{
       applyCharacter(side);
@@ -963,15 +1159,34 @@ $('starImageGrid').addEventListener('click',event=>{
 
   selectStar(button.dataset.starValue);
 });
+  // タタ選択モーダルを閉じる
+  $('characterModalClose').addEventListener('click',closeCharacterModal);
 
+  $('characterModalBackdrop').addEventListener('click',closeCharacterModal);
+
+  // タタ画像をクリックして選択
+  $('characterImageGrid').addEventListener('click',event=>{
+
+    const button=event.target.closest('.character-image-item');
+
+    if(!button)return;
+
+    selectCharacter(button.dataset.characterId);
+  });
 // Escapeキーで閉じる
-document.addEventListener('keydown',event=>{
+  document.addEventListener('keydown',event=>{
 
-  if(event.key==='Escape'&&!$('starModal').hidden){
-    closeStarModal();
-  }
-});
-}
+    if(event.key==='Escape'){
+
+      if(!$('starModal').hidden){
+        closeStarModal();
+      }
+
+      if(!$('characterModal').hidden){
+        closeCharacterModal();
+      }
+    }
+  });
 
 
 // =========================================
