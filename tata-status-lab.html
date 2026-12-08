@@ -51,7 +51,28 @@
 </div>
 </div>
 </main>
+<!-- 星ランク選択モーダル -->
+<div class="star-modal" id="starModal" hidden>
+  <div class="star-modal-backdrop" id="starModalBackdrop"></div>
 
+  <div
+    class="star-modal-content"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="starModalTitle"
+  >
+    <div class="star-modal-header">
+      <h2 id="starModalTitle">星ランクを選択</h2>
+      <button type="button" id="starModalClose" aria-label="閉じる">×</button>
+    </div>
+
+    <p class="star-modal-description">
+      使用する星ランクの画像を選択してください。
+    </p>
+
+    <div class="star-image-grid" id="starImageGrid"></div>
+  </div>
+</div>
 <script>
 'use strict';
 
@@ -75,6 +96,7 @@ let config = null;
 let maxLevelValue = 1;
 let isReady = false;
 let currentMode = 'single';
+let activeStarSide = null;
 
 const sides = {
   left:{character:null,result:null,sequence:0},
@@ -128,11 +150,26 @@ function createPanelHTML(side){
         </div>
 
         <div class="group">
-          <label for="${side}-stars">星ランク</label>
-          <select id="${side}-stars"></select>
-          <div class="hint">星ランク補正を適用</div>
-        </div>
+  <label>星ランク</label>
 
+  <button
+    type="button"
+    class="star-picker-button"
+    id="${side}-starPicker"
+  >
+    <img
+      id="${side}-starPreview"
+      src="images/star-ranks/01.png"
+      alt="星ランク"
+    >
+    <span id="${side}-starLabel">星ランクを選択</span>
+    <span class="star-picker-arrow">▼</span>
+  </button>
+
+  <select id="${side}-stars" class="star-value-select"></select>
+
+  <div class="hint">画像を選択して星ランクを変更</div>
+</div>
         <div class="group">
           <label for="${side}-manualBonus">追加バフ補正（%）</label>
           <input type="number" id="${side}-manualBonus" value="0" step="0.1">
@@ -443,15 +480,131 @@ function setupStars(){
   const stars=getConfigValues(config.stars);
 
   ['left','right'].forEach(side=>{
+
     fillSelect(
       $(`${side}-stars`),
       stars,
       '0',
       value=>`${value}星`
     );
+
+    updateStarPicker(side);
+  });
+
+  // 84枚の画像をモーダルに一覧表示
+  const grid=$('starImageGrid');
+  grid.innerHTML='';
+
+  stars.forEach((value,index)=>{
+
+    const imageNumber=String(index+1).padStart(2,'0');
+
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='star-image-item';
+    button.dataset.starIndex=index;
+
+    const img=document.createElement('img');
+    img.src=`images/star-ranks/${imageNumber}.png`;
+    img.alt=`星ランク ${value}`;
+
+    const label=document.createElement('span');
+    label.textContent=`${value}星`;
+
+    button.appendChild(img);
+    button.appendChild(label);
+
+    grid.appendChild(button);
+  });
+
+  updateStarModalSelection();
+}
+
+
+// 選択中の星ランクをボタンに表示
+function updateStarPicker(side){
+
+  const select=$(`${side}-stars`);
+
+  if(!select||select.selectedIndex<0)return;
+
+  const index=select.selectedIndex;
+  const value=select.value;
+  const imageNumber=String(index+1).padStart(2,'0');
+
+  $(`${side}-starPreview`).src=
+    `images/star-ranks/${imageNumber}.png`;
+
+  $(`${side}-starLabel`).textContent=`${value}星`;
+}
+
+
+// モーダル内の選択状態を更新
+function updateStarModalSelection(){
+
+  const selectedIndex=activeStarSide
+    ?$(`${activeStarSide}-stars`).selectedIndex
+    :-1;
+
+  document.querySelectorAll('.star-image-item').forEach(button=>{
+
+    const isSelected=
+      Number(button.dataset.starIndex)===selectedIndex;
+
+    button.classList.toggle('selected',isSelected);
   });
 }
 
+
+// モーダルを開く
+function openStarModal(side){
+
+  activeStarSide=side;
+
+  $('starModal').hidden=false;
+
+  updateStarModalSelection();
+
+  const selected=$(`${side}-stars`).selectedIndex;
+  const selectedButton=
+    document.querySelector(
+      `.star-image-item[data-star-index="${selected}"]`
+    );
+
+  if(selectedButton){
+    selectedButton.scrollIntoView({
+      block:'nearest'
+    });
+  }
+}
+
+
+// モーダルを閉じる
+function closeStarModal(){
+
+  $('starModal').hidden=true;
+  activeStarSide=null;
+}
+
+
+// 星ランクを選択
+function selectStar(index){
+
+  if(!activeStarSide)return;
+
+  const side=activeStarSide;
+  const select=$(`${side}-stars`);
+
+  if(index<0||index>=select.options.length)return;
+
+  select.selectedIndex=index;
+
+  updateStarPicker(side);
+
+  closeStarModal();
+
+  calculate(side);
+}
 function setupBadges(){
 
   const values=[0,1,2,3,4,5,6,7];
@@ -716,10 +869,16 @@ function bindEvents(){
       calculate(side);
     });
 
-    // 星ランク
-    $(`${side}-stars`).addEventListener('change',()=>{
-      calculate(side);
-    });
+    // 星ランク選択ボタン
+$(`${side}-starPicker`).addEventListener('click',()=>{
+  openStarModal(side);
+});
+
+// 星ランク変更
+$(`${side}-stars`).addEventListener('change',()=>{
+  updateStarPicker(side);
+  calculate(side);
+});
 
     // 追加バフ
     $(`${side}-manualBonus`).addEventListener('input',()=>{
@@ -770,6 +929,29 @@ function bindEvents(){
       calculate(side);
     });
   });
+  // 星ランクモーダルの閉じるボタン
+$('starModalClose').addEventListener('click',closeStarModal);
+
+// 背景をクリックして閉じる
+$('starModalBackdrop').addEventListener('click',closeStarModal);
+
+// 画像をクリックして選択
+$('starImageGrid').addEventListener('click',event=>{
+
+  const button=event.target.closest('.star-image-item');
+
+  if(!button)return;
+
+  selectStar(Number(button.dataset.starIndex));
+});
+
+// Escapeキーで閉じる
+document.addEventListener('keydown',event=>{
+
+  if(event.key==='Escape'&&!$('starModal').hidden){
+    closeStarModal();
+  }
+});
 }
 
 
