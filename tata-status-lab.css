@@ -624,7 +624,7 @@ button:hover{
 
 .star-image-item img{
   display:block;
-  width:100%;
+  width:130%;
   max-width:78px;
   aspect-ratio:1/1;
   object-fit:contain;
@@ -744,7 +744,7 @@ button:hover{
   .star-image-item img,
   .star-empty-image {
     height: 64px;
-    max-width: 64px;
+    max-width: 95px;
   }
 
   .star-empty-image {
