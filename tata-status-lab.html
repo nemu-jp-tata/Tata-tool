@@ -308,11 +308,23 @@ function num(value,fallback=0){
   return Number.isFinite(n)?n:fallback;
 }
 
+
 function fmt(value){
-  return Number(value).toLocaleString('ja-JP',{
+  const n = Number(value);
+
+  if (!Number.isFinite(n)) return '-';
+
+  // 10,000以上は「万」表記
+  if (Math.abs(n) >= 10000) {
+    return `${(n / 10000).toFixed(2)}万`;
+  }
+
+  // 10,000未満は従来どおり
+  return n.toLocaleString('ja-JP',{
     maximumFractionDigits:2
   });
 }
+
 
 function elementName(value){
   return ELEMENT_NAMES[value]||`属性${value}`;
