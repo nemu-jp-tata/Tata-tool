@@ -1118,3 +1118,25 @@ button:hover{
     display: none !important;
   }
 }
+/* タタ画像と星ランク画像を重ねる */
+.character-display {
+  position: relative;
+}
+
+.character-star-image {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  width: 90px;
+  height: auto;
+  margin: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* タタ画像の下に余白を作らない */
+.character-display > img:first-child {
+  display: block;
+  margin-bottom: px;
+}
