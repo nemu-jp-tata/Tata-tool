@@ -1007,3 +1007,36 @@ button:hover{
     font-size: .7rem;
   }
 }
+
+/* スマホの2体比較：タタ画像の下に名前を表示 */
+@media (max-width: 600px) {
+  .comparison-grid:not(.single-mode) .character-display {
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    min-height: auto;
+    padding: 10px 6px;
+    text-align: center;
+  }
+
+  .comparison-grid:not(.single-mode) .character-display img {
+    width: 100px;
+    height: 100px;
+    object-fit: contain;
+  }
+
+  .comparison-grid:not(.single-mode) .character-display-info {
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+  }
+
+  .comparison-grid:not(.single-mode) .character-display-name {
+    font-size: 0.9rem;
+    text-align: center;
+  }
+
+  .comparison-grid:not(.single-mode) .character-display-evolution {
+    font-size: 0.8rem;
+  }
+}
