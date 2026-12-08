@@ -475,6 +475,7 @@ function setupLevelControls(){
 // 星ランク・バッジ
 // =========================================
 
+
 function setupStars(){
 
   const stars=getConfigValues(config.stars);
@@ -491,29 +492,46 @@ function setupStars(){
     updateStarPicker(side);
   });
 
-  // 84枚の画像をモーダルに一覧表示
+  // 星ランク画像一覧
   const grid=$('starImageGrid');
   grid.innerHTML='';
 
-  stars.forEach((value,index)=>{
+  stars.forEach(value=>{
 
-    const imageNumber=String(index+1).padStart(2,'0');
+    const starValue=Number(value);
 
     const button=document.createElement('button');
     button.type='button';
     button.className='star-image-item';
-    button.dataset.starIndex=index;
+    button.dataset.starValue=String(value);
 
-    const img=document.createElement('img');
-    img.src=`images/star-ranks/${imageNumber}.png`;
-    img.alt=`星ランク ${value}`;
+    // 0星は画像なし
+    if(starValue===0){
+      button.classList.add('no-star');
+
+      const empty=document.createElement('div');
+      empty.className='star-empty-image';
+      empty.textContent='☆';
+
+      button.appendChild(empty);
+    }else{
+      const imageNumber=String(starValue).padStart(2,'0');
+
+      const img=document.createElement('img');
+      img.src=`images/star-ranks/${imageNumber}.png`;
+      img.alt=`${value}星`;
+
+      img.onerror=()=>{
+        img.style.display='none';
+      };
+
+      button.appendChild(img);
+    }
 
     const label=document.createElement('span');
     label.textContent=`${value}星`;
 
-    button.appendChild(img);
     button.appendChild(label);
-
     grid.appendChild(button);
   });
 
@@ -528,12 +546,16 @@ function updateStarPicker(side){
 
   if(!select||select.selectedIndex<0)return;
 
-  const index=select.selectedIndex;
   const value=select.value;
-  const imageNumber=String(index+1).padStart(2,'0');
+  const preview=$(`${side}-starPreview`);
 
-  $(`${side}-starPreview`).src=
-    `images/star-ranks/${imageNumber}.png`;
+  if(Number(value)===0){
+    preview.style.display='none';
+  }else{
+    preview.style.display='block';
+    preview.src=
+      `images/star-ranks/${String(Number(value)).padStart(2,'0')}.png`;
+  }
 
   $(`${side}-starLabel`).textContent=`${value}星`;
 }
@@ -542,16 +564,16 @@ function updateStarPicker(side){
 // モーダル内の選択状態を更新
 function updateStarModalSelection(){
 
-  const selectedIndex=activeStarSide
-    ?$(`${activeStarSide}-stars`).selectedIndex
-    :-1;
+  const selectedValue=activeStarSide
+    ?$(`${activeStarSide}-stars`).value
+    :null;
 
   document.querySelectorAll('.star-image-item').forEach(button=>{
 
-    const isSelected=
-      Number(button.dataset.starIndex)===selectedIndex;
-
-    button.classList.toggle('selected',isSelected);
+    button.classList.toggle(
+      'selected',
+      button.dataset.starValue===String(selectedValue)
+    );
   });
 }
 
@@ -565,16 +587,14 @@ function openStarModal(side){
 
   updateStarModalSelection();
 
-  const selected=$(`${side}-stars`).selectedIndex;
-  const selectedButton=
-    document.querySelector(
-      `.star-image-item[data-star-index="${selected}"]`
-    );
+  const selectedValue=$(`${side}-stars`).value;
+
+  const selectedButton=document.querySelector(
+    `.star-image-item[data-star-value="${selectedValue}"]`
+  );
 
   if(selectedButton){
-    selectedButton.scrollIntoView({
-      block:'nearest'
-    });
+    selectedButton.scrollIntoView({block:'nearest'});
   }
 }
 
@@ -588,23 +608,22 @@ function closeStarModal(){
 
 
 // 星ランクを選択
-function selectStar(index){
+function selectStar(value){
 
   if(!activeStarSide)return;
 
   const side=activeStarSide;
   const select=$(`${side}-stars`);
 
-  if(index<0||index>=select.options.length)return;
+  select.value=String(value);
 
-  select.selectedIndex=index;
+  if(select.selectedIndex<0)return;
 
   updateStarPicker(side);
-
   closeStarModal();
-
   calculate(side);
 }
+
 function setupBadges(){
 
   const values=[0,1,2,3,4,5,6,7];
