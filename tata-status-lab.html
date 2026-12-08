@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -51,6 +52,7 @@
 </div>
 </div>
 </main>
+
 <!-- 星ランク選択モーダル -->
 <div class="star-modal" id="starModal" hidden>
   <div class="star-modal-backdrop" id="starModalBackdrop"></div>
@@ -73,7 +75,7 @@
     <div class="star-image-grid" id="starImageGrid"></div>
   </div>
 </div>
-  
+
 <!-- タタ選択モーダル -->
 <div class="character-modal" id="characterModal" hidden>
   <div class="character-modal-backdrop" id="characterModalBackdrop"></div>
@@ -137,10 +139,19 @@ function createPanelHTML(side){
 
   return `
 
-    
     <!-- 選択中のタタ画像：パネルの最上部 -->
     <div class="character-display" id="${side}-characterDisplay">
+
       <img id="${side}-characterImage" src="" alt="">
+
+      <!-- 選択中の星ランク画像 -->
+      <img
+        id="${side}-characterStarImage"
+        class="character-star-image"
+        src=""
+        alt="星ランク"
+      >
+
       <div class="character-display-info">
         <div class="character-display-name" id="${side}-characterName">
           タタを選択してください
@@ -172,7 +183,6 @@ function createPanelHTML(side){
       </div>
     </section>
 
-
     <section class="section-card">
       <h3 class="section-title">2. レベル設定</h3>
 
@@ -198,26 +208,27 @@ function createPanelHTML(side){
         </div>
 
         <div class="group">
-  <label>星ランク</label>
+          <label>星ランク</label>
 
-  <button
-    type="button"
-    class="star-picker-button"
-    id="${side}-starPicker"
-  >
-    <img
-      id="${side}-starPreview"
-      src="images/star-ranks/01.png"
-      alt="星ランク"
-    >
-    <span id="${side}-starLabel">星ランクを選択</span>
-    <span class="star-picker-arrow">▼</span>
-  </button>
+          <button
+            type="button"
+            class="star-picker-button"
+            id="${side}-starPicker"
+          >
+            <img
+              id="${side}-starPreview"
+              src="images/star-ranks/01.png"
+              alt="星ランク"
+            >
+            <span id="${side}-starLabel">星ランクを選択</span>
+            <span class="star-picker-arrow">▼</span>
+          </button>
 
-  <select id="${side}-stars" class="star-value-select"></select>
+          <select id="${side}-stars" class="star-value-select"></select>
 
-  <div class="hint">画像を選択して星ランクを変更</div>
-</div>
+          <div class="hint">画像を選択して星ランクを変更</div>
+        </div>
+
         <div class="group">
           <label for="${side}-manualBonus">追加バフ補正（%）</label>
           <input type="number" id="${side}-manualBonus" value="0" step="0.1">
@@ -237,7 +248,7 @@ function createPanelHTML(side){
         </div>
       </div>
 
-      <div class="summary" id="${side}-foodSummary">
+      <div class="summary food-summary" id="${side}-foodSummary">
         餌段階を選択すると補正が反映されます。
       </div>
     </section>
@@ -267,7 +278,7 @@ function createPanelHTML(side){
       </div>
     </section>
 
-        <section class="section-card result-card">
+    <section class="section-card result-card">
       <div class="result-heading">
         <h3>5. 計算結果</h3>
         <span>ステータス</span>
@@ -309,17 +320,17 @@ function num(value,fallback=0){
 }
 
 
+// 数値表示：10,000以上は「万」表記
 function fmt(value){
-  const n = Number(value);
 
-  if (!Number.isFinite(n)) return '-';
+  const n=Number(value);
 
-  // 10,000以上は「万」表記
-  if (Math.abs(n) >= 10000) {
-    return `${(n / 10000).toFixed(2)}万`;
+  if(!Number.isFinite(n))return '-';
+
+  if(Math.abs(n)>=10000){
+    return `${(n/10000).toFixed(2)}万`;
   }
 
-  // 10,000未満は従来どおり
   return n.toLocaleString('ja-JP',{
     maximumFractionDigits:2
   });
@@ -330,7 +341,9 @@ function elementName(value){
   return ELEMENT_NAMES[value]||`属性${value}`;
 }
 
+
 function setApiStatus(message,state=''){
+
   $('apiStatusText').textContent=message;
   $('apiStatus').classList.remove('ready','error');
 
@@ -339,7 +352,9 @@ function setApiStatus(message,state=''){
   }
 }
 
+
 async function apiRequest(path,options={}){
+
   const response=await fetch(`${API_BASE}${path}`,{
     ...options,
     headers:{
@@ -369,18 +384,22 @@ async function apiRequest(path,options={}){
 // =========================================
 
 function fillSelect(select,values,selected,formatter=value=>value){
+
   if(!select)return;
 
   select.innerHTML='';
 
   values.forEach(value=>{
+
     const option=document.createElement('option');
     option.value=String(value);
     option.textContent=formatter(value);
+
     select.appendChild(option);
   });
 
   if(selected!==undefined&&selected!==null){
+
     const exists=values.some(
       value=>String(value)===String(selected)
     );
@@ -395,12 +414,17 @@ function fillSelect(select,values,selected,formatter=value=>value){
   }
 }
 
+
 function getConfigValues(data){
+
   if(Array.isArray(data)){
+
     return data.map(item=>{
+
       if(typeof item==='object'&&item!==null){
         return item.value??item.id??item.RankName??item.name;
       }
+
       return item;
     });
   }
@@ -420,6 +444,7 @@ function getConfigValues(data){
 function getCharacters(){
   return config?.characters||[];
 }
+
 
 function currentCharacter(side){
   return sides[side].character;
@@ -464,7 +489,8 @@ function applyCharacter(side){
   if(!character)return;
 
   sides[side].character=character;
-    updateCharacterDisplay(side);
+
+  updateCharacterDisplay(side);
 
   const stages=(character.foodStages?.length
     ?character.foodStages
@@ -494,6 +520,7 @@ function applyCharacter(side){
   calculate(side);
 }
 
+
 // =========================================
 // タタ画像選択モーダル
 // =========================================
@@ -504,7 +531,7 @@ function getCharacterImagePath(character){
 }
 
 
-// 選択中のタタ画像をパネル上部に表示
+// 選択中のタタ画像と星ランク画像を表示
 function updateCharacterDisplay(side){
 
   const character=currentCharacter(side);
@@ -527,6 +554,9 @@ function updateCharacterDisplay(side){
 
   $(`${side}-characterEvolution`).textContent=
     `T${character.evolution}`;
+
+  // 星ランク画像も更新
+  updateStarPicker(side);
 }
 
 
@@ -639,6 +669,7 @@ function selectCharacter(characterId){
 // =========================================
 
 function clampLevel(value){
+
   return Math.max(
     1,
     Math.min(
@@ -647,6 +678,7 @@ function clampLevel(value){
     )
   );
 }
+
 
 function getAutomaticTier(level){
 
@@ -658,6 +690,7 @@ function getAutomaticTier(level){
 
   return String(tiers[tiers.length-1]);
 }
+
 
 function setupLevelControls(){
 
@@ -679,7 +712,6 @@ function setupLevelControls(){
 // =========================================
 // 星ランク・バッジ
 // =========================================
-
 
 function setupStars(){
 
@@ -712,6 +744,7 @@ function setupStars(){
 
     // 0星は画像なし
     if(starValue===0){
+
       button.classList.add('no-star');
 
       const empty=document.createElement('div');
@@ -719,7 +752,9 @@ function setupStars(){
       empty.textContent='☆';
 
       button.appendChild(empty);
+
     }else{
+
       const imageNumber=String(starValue).padStart(2,'0');
 
       const img=document.createElement('img');
@@ -744,7 +779,7 @@ function setupStars(){
 }
 
 
-// 選択中の星ランクをボタンに表示
+// 選択中の星ランクをボタンとタタ画像の下に表示
 function updateStarPicker(side){
 
   const select=$(`${side}-stars`);
@@ -753,13 +788,28 @@ function updateStarPicker(side){
 
   const value=select.value;
   const preview=$(`${side}-starPreview`);
+  const characterStarImage=$(`${side}-characterStarImage`);
 
   if(Number(value)===0){
+
     preview.style.display='none';
+
+    if(characterStarImage){
+      characterStarImage.style.display='none';
+    }
+
   }else{
-    preview.style.display='block';
-    preview.src=
+
+    const imagePath=
       `images/star-ranks/${String(Number(value)).padStart(2,'0')}.png`;
+
+    preview.style.display='block';
+    preview.src=imagePath;
+
+    if(characterStarImage){
+      characterStarImage.src=imagePath;
+      characterStarImage.style.display='block';
+    }
   }
 
   $(`${side}-starLabel`).textContent=`${value}星`;
@@ -829,11 +879,13 @@ function selectStar(value){
   calculate(side);
 }
 
+
 function setupBadges(){
 
   const values=[0,1,2,3,4,5,6,7];
 
   ['left','right'].forEach(side=>{
+
     fillSelect(
       $(`${side}-badgeCount`),
       values,
@@ -986,11 +1038,13 @@ function renderResult(side,data){
 function clearComparison(){
 
   ['left','right'].forEach(side=>{
+
     ['Atk','Hp','Def'].forEach(stat=>{
       $(`${side}-stat${stat}`).classList.remove('is-higher');
     });
   });
 }
+
 
 function updateComparison(){
 
@@ -1066,10 +1120,12 @@ function bindEvents(){
   });
 
   ['left','right'].forEach(side=>{
+
     // タタ選択モーダル
     $(`${side}-characterPicker`).addEventListener('click',()=>{
       openCharacterModal(side);
     });
+
     // タタ
     $(`${side}-character`).addEventListener('change',()=>{
       applyCharacter(side);
@@ -1097,15 +1153,15 @@ function bindEvents(){
     });
 
     // 星ランク選択ボタン
-$(`${side}-starPicker`).addEventListener('click',()=>{
-  openStarModal(side);
-});
+    $(`${side}-starPicker`).addEventListener('click',()=>{
+      openStarModal(side);
+    });
 
-// 星ランク変更
-$(`${side}-stars`).addEventListener('change',()=>{
-  updateStarPicker(side);
-  calculate(side);
-});
+    // 星ランク変更
+    $(`${side}-stars`).addEventListener('change',()=>{
+      updateStarPicker(side);
+      calculate(side);
+    });
 
     // 追加バフ
     $(`${side}-manualBonus`).addEventListener('input',()=>{
@@ -1156,21 +1212,23 @@ $(`${side}-stars`).addEventListener('change',()=>{
       calculate(side);
     });
   });
+
   // 星ランクモーダルの閉じるボタン
-$('starModalClose').addEventListener('click',closeStarModal);
+  $('starModalClose').addEventListener('click',closeStarModal);
 
-// 背景をクリックして閉じる
-$('starModalBackdrop').addEventListener('click',closeStarModal);
+  // 背景をクリックして閉じる
+  $('starModalBackdrop').addEventListener('click',closeStarModal);
 
-// 画像をクリックして選択
-$('starImageGrid').addEventListener('click',event=>{
+  // 星ランク画像をクリックして選択
+  $('starImageGrid').addEventListener('click',event=>{
 
-  const button=event.target.closest('.star-image-item');
+    const button=event.target.closest('.star-image-item');
 
-  if(!button)return;
+    if(!button)return;
 
-  selectStar(button.dataset.starValue);
-});
+    selectStar(button.dataset.starValue);
+  });
+
   // タタ選択モーダルを閉じる
   $('characterModalClose').addEventListener('click',closeCharacterModal);
 
@@ -1185,7 +1243,8 @@ $('starImageGrid').addEventListener('click',event=>{
 
     selectCharacter(button.dataset.characterId);
   });
-// Escapeキーで閉じる
+
+  // Escapeキーで閉じる
   document.addEventListener('keydown',event=>{
 
     if(event.key==='Escape'){
@@ -1200,6 +1259,7 @@ $('starImageGrid').addEventListener('click',event=>{
     }
   });
 }
+
 
 // =========================================
 // 初期化
@@ -1270,4 +1330,3 @@ initApp();
 </script>
 </body>
 </html>
-
