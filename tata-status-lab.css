@@ -682,3 +682,76 @@ button:hover{
     height:42px;
   }
 }
+
+/* 星ランク画像：選択ボタン */
+.star-picker-button img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+/* 0星は画像を表示しない */
+.star-picker-button img[style*="display: none"] {
+  display: none !important;
+}
+
+/* 星ランク選択モーダル */
+.star-image-grid {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.star-image-item {
+  min-height: 125px;
+  padding: 10px 6px;
+}
+
+.star-image-item img {
+  width: 100%;
+  max-width: 110px;
+  height: 100px;
+  object-fit: contain;
+}
+
+.star-empty-image {
+  width: 100%;
+  max-width: 110px;
+  height: 100px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 64px;
+  color: var(--muted);
+}
+
+.star-image-item span {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media(max-width:600px) {
+  .star-image-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .star-image-item {
+    min-height: 90px;
+    padding: 6px 3px;
+  }
+
+  .star-image-item img,
+  .star-empty-image {
+    height: 64px;
+    max-width: 64px;
+  }
+
+  .star-empty-image {
+    font-size: 42px;
+  }
+
+  .star-image-item span {
+    font-size: 0.75rem;
+  }
+}
