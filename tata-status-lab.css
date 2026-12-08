@@ -1,0 +1,478 @@
+:root{
+  --bg:#0f172a;
+  --panel:#1e293b;
+  --sub:#0b1220;
+  --border:#334155;
+  --text:#f1f5f9;
+  --muted:#94a3b8;
+  --accent:#38bdf8;
+  --atk:#f87171;
+  --hp:#4ade80;
+  --def:#60a5fa;
+  --winner:#fbbf24;
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  padding:20px;
+  font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  line-height:1.55;
+}
+
+.container{
+  max-width:1500px;
+  margin:auto;
+}
+
+h1{
+  font-size:1.5rem;
+  margin:0 0 10px;
+  border-left:4px solid var(--accent);
+  padding-left:12px;
+}
+
+/* モード切り替え */
+
+.mode-switch{
+  display:flex;
+  gap:8px;
+  margin:16px 0;
+}
+
+.mode-button{
+  flex:1;
+  padding:11px 8px;
+  font-size:.95rem;
+  font-weight:700;
+  background:var(--panel);
+  border:1px solid var(--border);
+  color:var(--muted);
+  border-radius:8px;
+}
+
+.mode-button.active{
+  background:#075985;
+  border-color:var(--accent);
+  color:#fff;
+}
+
+/* API状態 */
+
+.api-status{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  font-size:.8rem;
+  color:var(--muted);
+  margin:0 0 14px 4px;
+}
+
+.api-dot{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:#64748b;
+  flex-shrink:0;
+}
+
+.api-status.ready{color:#4ade80}
+.api-status.ready .api-dot{
+  background:#4ade80;
+  box-shadow:0 0 8px #4ade8080;
+}
+
+.api-status.error{color:#f87171}
+.api-status.error .api-dot{background:#f87171}
+
+.disabled{
+  opacity:.42;
+  pointer-events:none;
+}
+
+/* 左右レイアウト */
+
+.comparison-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px;
+  align-items:start;
+  width:100%;
+}
+
+.side-panel{
+  min-width:0;
+  width:100%;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:14px;
+}
+
+.side-heading{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:5px;
+  margin-bottom:12px;
+  padding-bottom:10px;
+  border-bottom:1px solid var(--border);
+}
+
+.side-heading h2{
+  font-size:1.1rem;
+  margin:0;
+  color:var(--text);
+}
+
+.side-label{
+  font-size:.72rem;
+  color:var(--muted);
+  background:var(--sub);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:3px 8px;
+  white-space:nowrap;
+}
+
+/* 各設定セクション */
+
+.section-card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:12px;
+  margin-bottom:12px;
+  min-width:0;
+}
+
+.section-card:last-child{margin-bottom:0}
+
+.section-title{
+  font-size:.95rem;
+  color:var(--accent);
+  margin:0 0 10px;
+}
+
+.group{
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  min-width:0;
+}
+
+label{
+  font-size:.82rem;
+  color:var(--muted);
+  font-weight:700;
+}
+
+input[type=number],
+select{
+  width:100%;
+  min-width:0;
+  background:var(--sub);
+  border:1px solid var(--border);
+  color:var(--text);
+  padding:9px 8px;
+  border-radius:6px;
+  font-size:.95rem;
+}
+
+input[type=range]{
+  width:100%;
+  accent-color:var(--accent);
+}
+
+button{
+  background:#334155;
+  color:var(--text);
+  border:1px solid #475569;
+  border-radius:6px;
+  padding:7px 9px;
+  cursor:pointer;
+}
+
+button:hover{
+  background:#0ea5e9;
+  color:#0f172a;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+}
+
+.quick{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:4px;
+  margin-top:5px;
+}
+
+.quick button{
+  min-width:0;
+  padding:6px 2px;
+  font-size:.75rem;
+}
+
+.summary{
+  font-size:.79rem;
+  color:var(--muted);
+  background:var(--sub);
+  border:1px solid var(--border);
+  border-radius:7px;
+  padding:9px 10px;
+  margin-top:9px;
+  overflow-wrap:anywhere;
+  white-space:pre-line;
+}
+
+.hint{
+  font-size:.73rem;
+  color:var(--muted);
+  margin-top:3px;
+}
+
+.badge-note{color:#bae6fd}
+
+/* 計算結果 */
+
+.result-heading{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:5px;
+  margin-bottom:10px;
+}
+
+.result-heading h3{
+  font-size:.95rem;
+  margin:0;
+  color:var(--accent);
+}
+
+.result-heading span{
+  font-size:.68rem;
+  color:var(--muted);
+}
+
+.stats{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:6px;
+}
+
+.stat{
+  min-width:0;
+  background:var(--sub);
+  border:2px solid var(--border);
+  border-radius:7px;
+  padding:10px 3px;
+  text-align:center;
+  transition:border-color .2s,box-shadow .2s;
+}
+
+.stat.is-higher{
+  border:2px solid var(--winner);
+  box-shadow:0 0 0 1px #fbbf2430;
+}
+
+.stat-label{
+  font-size:.76rem;
+  color:var(--muted);
+}
+
+.stat-value{
+  font-size:clamp(.95rem,2vw,1.55rem);
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+  line-height:1.4;
+  margin-top:4px;
+}
+
+.atk{color:var(--atk)}
+.hp{color:var(--hp)}
+.def{color:var(--def)}
+
+.meta{
+  font-size:.73rem;
+  color:var(--muted);
+  margin-top:9px;
+  overflow-wrap:anywhere;
+}
+
+/* 1体のみモード */
+
+.comparison-grid.single-mode{
+  grid-template-columns:minmax(0,1fr);
+  width:100%;
+}
+
+.comparison-grid.single-mode .side-panel{
+  width:100%;
+  min-width:0;
+}
+
+.comparison-grid.single-mode .side-panel[data-side="right"]{
+  display:none;
+}
+
+/* スマートフォン */
+
+@media(max-width:600px){
+
+  body{
+    padding:7px;
+  }
+
+  h1{
+    font-size:1.25rem;
+  }
+
+  .mode-switch{
+    gap:5px;
+    margin:12px 0;
+  }
+
+  .mode-button{
+    font-size:.82rem;
+    padding:10px 4px;
+  }
+
+  /* 比較時は左右2列 */
+  .comparison-grid:not(.single-mode){
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+  }
+
+  .side-panel{
+    padding:7px;
+    border-radius:8px;
+  }
+
+  .side-heading{
+    flex-direction:column;
+    align-items:flex-start;
+    gap:3px;
+    margin-bottom:8px;
+    padding-bottom:7px;
+  }
+
+  .side-heading h2{
+    font-size:.95rem;
+  }
+
+  .side-label{
+    font-size:.64rem;
+    padding:2px 6px;
+  }
+
+  .section-card{
+    padding:7px;
+    margin-bottom:7px;
+    border-radius:7px;
+  }
+
+  .section-title{
+    font-size:.78rem;
+    margin-bottom:8px;
+  }
+
+  /* 比較時の設定項目は縦並び */
+  .grid{
+    grid-template-columns:minmax(0,1fr);
+    gap:8px;
+  }
+
+  label{
+    font-size:.73rem;
+  }
+
+  input[type=number],
+  select{
+    font-size:16px;
+    padding:8px 5px;
+  }
+
+  .quick{
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:3px;
+  }
+
+  .quick button{
+    font-size:.68rem;
+    padding:6px 1px;
+  }
+
+  .summary{
+    font-size:.68rem;
+    padding:7px;
+    margin-top:7px;
+  }
+
+  .hint{
+    font-size:.65rem;
+  }
+
+  /* 比較時のステータスは縦1列 */
+  .comparison-grid:not(.single-mode) .stats{
+    grid-template-columns:minmax(0,1fr);
+    gap:5px;
+  }
+
+  .stat{
+    padding:7px 2px;
+  }
+
+  .stat-label{
+    font-size:.7rem;
+  }
+
+  .stat-value{
+    font-size:1rem;
+    margin-top:2px;
+  }
+
+  .result-heading{
+    flex-direction:column;
+    align-items:flex-start;
+    gap:3px;
+  }
+
+  .result-heading h3{
+    font-size:.82rem;
+  }
+
+  .result-heading span{
+    font-size:.62rem;
+  }
+
+  .meta{
+    font-size:.66rem;
+  }
+
+  /* 1体のみ：設定項目を2列に */
+  .comparison-grid.single-mode .grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+
+  /* 1体のみ：ステータスは横3列 */
+  .comparison-grid.single-mode .stats{
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+
+  .comparison-grid.single-mode .stat-value{
+    font-size:1.15rem;
+  }
+
+  .comparison-grid.single-mode .side-heading{
+    flex-direction:row;
+    align-items:center;
+  }
+}
