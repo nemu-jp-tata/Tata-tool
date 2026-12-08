@@ -1040,3 +1040,48 @@ button:hover{
     font-size: 0.8rem;
   }
 }
+
+/* =========================================
+   スマホの2体比較：画像と計算結果を近づける
+========================================= */
+
+@media (max-width: 600px) {
+
+  /* 各パネルの中身を並べ替え可能にする */
+  .comparison-grid:not(.single-mode) #left-content,
+  .comparison-grid:not(.single-mode) #right-content {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* 画像を一番上に */
+  .comparison-grid:not(.single-mode) .character-display {
+    order: 1;
+  }
+
+  /* 計算結果を画像のすぐ下に */
+  .comparison-grid:not(.single-mode) .result-card {
+    order: 2;
+    margin-bottom: 10px;
+  }
+
+  /* その他の設定項目は計算結果の下に */
+  .comparison-grid:not(.single-mode) #left-content > .section-card:not(.result-card),
+  .comparison-grid:not(.single-mode) #right-content > .section-card:not(.result-card) {
+    order: 3;
+  }
+
+  /* 比較時の計算結果をコンパクトに */
+  .comparison-grid:not(.single-mode) .result-card {
+    padding: 8px 6px;
+  }
+
+  .comparison-grid:not(.single-mode) .result-card .stats {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .comparison-grid:not(.single-mode) .result-card .stat {
+    padding: 6px 2px;
+  }
+}
