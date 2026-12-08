@@ -755,3 +755,255 @@ button:hover{
     font-size: 0.75rem;
   }
 }
+
+/* =========================================
+   タタ選択・画像表示
+========================================= */
+
+/* 内部処理用セレクトボックス */
+.character-value-select {
+  display: none !important;
+}
+
+/* パネル上部の選択中タタ */
+.character-display {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 150px;
+  margin-bottom: 16px;
+  padding: 16px;
+  background: var(--sub);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.character-display img {
+  display: block;
+  width: 130px;
+  height: 130px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.character-display-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.character-display-name {
+  color: var(--text);
+  font-size: 1.2rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.character-display-evolution {
+  color: var(--accent);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* タタ選択ボタン */
+.character-picker-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+  background: var(--sub);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.character-picker-button:hover {
+  background: #263b52;
+  border-color: var(--accent);
+}
+
+/* モーダル */
+.character-modal[hidden] {
+  display: none !important;
+}
+
+.character-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.character-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, .8);
+  backdrop-filter: blur(4px);
+}
+
+.character-modal-content {
+  position: relative;
+  width: 100%;
+  max-width: 1000px;
+  max-height: 88vh;
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .5);
+}
+
+.character-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.character-modal-header h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.2rem;
+}
+
+.character-modal-header button {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.character-modal-description {
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: .85rem;
+}
+
+/* タタ画像一覧 */
+.character-image-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.character-image-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  min-width: 0;
+  min-height: 175px;
+  padding: 10px 7px;
+  background: var(--sub);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+
+.character-image-item:hover {
+  background: #263b52;
+  border-color: var(--accent);
+}
+
+.character-image-item.selected {
+  background: #075985;
+  border-color: var(--winner);
+  box-shadow: 0 0 0 2px #fbbf2430;
+  color: #fff;
+}
+
+.character-image-item img {
+  display: block;
+  width: 100%;
+  max-width: 125px;
+  height: 115px;
+  object-fit: contain;
+}
+
+.character-image-name {
+  width: 100%;
+  color: inherit;
+  font-size: .85rem;
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.character-image-evolution {
+  color: var(--accent);
+  font-size: .8rem;
+  font-weight: 800;
+}
+
+/* スマートフォン */
+@media(max-width:600px) {
+
+  .character-display {
+    min-height: 110px;
+    gap: 12px;
+    padding: 10px;
+  }
+
+  .character-display img {
+    width: 95px;
+    height: 95px;
+  }
+
+  .character-display-name {
+    font-size: 1rem;
+  }
+
+  .character-display-evolution {
+    font-size: .85rem;
+  }
+
+  .character-modal {
+    padding: 8px;
+  }
+
+  .character-modal-content {
+    max-height: 92vh;
+    padding: 12px;
+    border-radius: 11px;
+  }
+
+  .character-image-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .character-image-item {
+    min-height: 125px;
+    padding: 7px 4px;
+    gap: 5px;
+  }
+
+  .character-image-item img {
+    height: 78px;
+    max-width: 85px;
+  }
+
+  .character-image-name {
+    font-size: .75rem;
+  }
+
+  .character-image-evolution {
+    font-size: .7rem;
+  }
+}
