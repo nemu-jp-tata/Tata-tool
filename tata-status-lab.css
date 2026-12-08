@@ -1085,3 +1085,36 @@ button:hover{
     padding: 6px 2px;
   }
 }
+/* =========================================
+   スマホ2体比較：餌情報と星ランク画像
+========================================= */
+@media (max-width: 600px) {
+
+  /* 餌情報を左揃えにして、改行を維持 */
+  .comparison-grid:not(.single-mode) .food-summary {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 8px;
+    text-align: left;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    line-height: 1.7;
+    font-size: 0.78rem;
+  }
+
+  /* タタ画像のすぐ下に星ランク画像 */
+  .comparison-grid:not(.single-mode) .character-star-image {
+    display: block;
+    width: 58px;
+    height: 58px;
+    max-width: 100%;
+    object-fit: contain;
+    margin: 5px auto 8px;
+  }
+
+  /* 0星の場合は非表示 */
+  .comparison-grid:not(.single-mode) .character-star-image[style*="display: none"] {
+    display: none !important;
+  }
+}
