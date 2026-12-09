@@ -1211,3 +1211,110 @@ button:hover{
     font-size: 0.62rem;
   }
 }
+/* =========================================
+   餌情報：2体比較でも揃う表示
+========================================= */
+
+.food-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 10px;
+  white-space: normal;
+}
+
+.food-summary-stage {
+  font-size: .78rem;
+  color: var(--muted);
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--border);
+}
+
+.food-summary-stage strong {
+  color: var(--text);
+  font-size: .9rem;
+}
+
+.food-summary-section {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.food-summary-heading {
+  font-size: .7rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.food-summary-values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.food-summary-item {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 2px;
+  background: var(--sub);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.food-stat {
+  font-size: .68rem;
+  font-weight: 800;
+}
+
+.food-stat.atk {
+  color: var(--atk);
+}
+
+.food-stat.hp {
+  color: var(--hp);
+}
+
+.food-stat.def {
+  color: var(--def);
+}
+
+.food-grade {
+  color: #fbbf24;
+  font-size: .85rem;
+  font-weight: 800;
+}
+
+.food-bonus {
+  color: #38bdf8;
+  font-size: .78rem;
+  font-weight: 800;
+}
+
+/* スマートフォン */
+@media (max-width: 600px) {
+  .food-summary {
+    padding: 7px 5px;
+    gap: 7px;
+  }
+
+  .food-summary-item {
+    gap: 3px;
+    padding: 5px 1px;
+  }
+
+  .food-stat {
+    font-size: .62rem;
+  }
+
+  .food-grade {
+    font-size: .78rem;
+  }
+
+  .food-bonus {
+    font-size: .7rem;
+  }
+}
