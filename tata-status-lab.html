@@ -31,6 +31,13 @@
 
 <div id="app" class="disabled">
 
+<div class="compare-tools" id="compareTools" hidden>
+  <button type="button" id="toggleDifferenceButton" aria-pressed="false">ステータス差を表示</button>
+  <button type="button" id="copyLeftToRightButton">左の条件を右へコピー</button>
+  <button type="button" id="copyRightToLeftButton">右の条件を左へコピー</button>
+</div>
+<div class="comparison-difference" id="comparisonDifference" hidden aria-live="polite"></div>
+
 <div class="comparison-grid single-mode" id="comparisonGrid">
 
   <div class="side-panel" data-side="left" id="leftPanel">
@@ -124,6 +131,7 @@ let isReady = false;
 let currentMode = 'single';
 let activeStarSide = null;
 let activeCharacterSide = null;
+let differenceVisible = false;
 
 const sides = {
   left:{character:null,result:null,sequence:0},
@@ -1032,50 +1040,88 @@ function renderResult(side,data){
 
 
 // =========================================
-// 左右比較
+// 左右比較・差分表示・条件コピー
 // =========================================
 
 function clearComparison(){
-
   ['left','right'].forEach(side=>{
-
     ['Atk','Hp','Def'].forEach(stat=>{
       $(`${side}-stat${stat}`).classList.remove('is-higher');
+      const old=$(`${side}-stat${stat}`).querySelector('.stat-difference');
+      if(old)old.remove();
     });
   });
 }
 
-
-function updateComparison(){
-
-  clearComparison();
-
-  if(currentMode!=='compare')return;
-
-  const left=sides.left.result?.values;
-  const right=sides.right.result?.values;
-
-  if(!left||!right)return;
-
-  const stats=[
-    {index:0,id:'Atk'},
-    {index:1,id:'Hp'},
-    {index:2,id:'Def'}
-  ];
-
-  stats.forEach(stat=>{
-
-    const leftValue=num(left[stat.index],0);
-    const rightValue=num(right[stat.index],0);
-
-    if(leftValue>rightValue){
-      $(`left-stat${stat.id}`).classList.add('is-higher');
-    }else if(rightValue>leftValue){
-      $(`right-stat${stat.id}`).classList.add('is-higher');
-    }
-  });
+function signedFmt(value){
+  const sign=value>0?'+':value<0?'−':'±';
+  return sign+fmt(Math.abs(value));
 }
 
+function updateComparison(){
+  clearComparison();
+  const panel=$('comparisonDifference');
+  if(currentMode!=='compare'){
+    panel.hidden=true;
+    panel.innerHTML='';
+    return;
+  }
+  const left=sides.left.result?.values;
+  const right=sides.right.result?.values;
+  if(!left||!right){
+    panel.hidden=true;
+    panel.innerHTML='';
+    return;
+  }
+  const stats=[
+    {index:0,id:'Atk',label:'ATK'},
+    {index:1,id:'Hp',label:'HP'},
+    {index:2,id:'Def',label:'DEF'}
+  ];
+  const rows=[];
+  stats.forEach(stat=>{
+    const lv=num(left[stat.index],0), rv=num(right[stat.index],0);
+    const delta=rv-lv;
+    const percent=lv===0?(rv===0?0:null):(delta/lv)*100;
+    if(lv>rv)$(`left-stat${stat.id}`).classList.add('is-higher');
+    else if(rv>lv)$(`right-stat${stat.id}`).classList.add('is-higher');
+    const detail=document.createElement('div');
+    detail.className='stat-difference';
+    detail.textContent=`右−左：${signedFmt(delta)}${percent===null?' (基準0)':` (${percent>0?'+':''}${percent.toFixed(2)}%)`}`;
+    detail.hidden=!differenceVisible;
+    $(`right-stat${stat.id}`).appendChild(detail);
+    rows.push(`<div class="comparison-difference-item"><strong>${stat.label}</strong><span>右 − 左：${signedFmt(delta)}</span><small>${percent===null?'左側が0のため増減率なし':`${percent>0?'+':''}${percent.toFixed(2)}%`}</small></div>`);
+  });
+  panel.innerHTML=rows.join('');
+  panel.hidden=!differenceVisible;
+  $('toggleDifferenceButton').textContent=differenceVisible?'ステータス差を隠す':'ステータス差を表示';
+  $('toggleDifferenceButton').setAttribute('aria-pressed',String(differenceVisible));
+}
+
+function copyConditions(sourceSide,targetSide){
+  if(!isReady)return;
+  const sourceCharacter=$(`${sourceSide}-character`).value;
+  const targetCharacterSelect=$(`${targetSide}-character`);
+  targetCharacterSelect.value=sourceCharacter;
+  // キャラ変更に伴う餌段階候補を先に再構築
+  applyCharacter(targetSide);
+
+  const copyValue=(key)=>$(`${targetSide}-${key}`).value=$(`${sourceSide}-${key}`).value;
+  copyValue('level');
+  $(`${targetSide}-levelRange`).value=$(`${sourceSide}-levelRange`).value;
+  copyValue('stars');
+  copyValue('manualBonus');
+  copyValue('badgeCount');
+
+  const sourceFood=$(`${sourceSide}-foodStage`).value;
+  const targetFood=$(`${targetSide}-foodStage`);
+  if([...targetFood.options].some(o=>o.value===sourceFood)) targetFood.value=sourceFood;
+  else if(targetFood.options.length) targetFood.selectedIndex=0;
+
+  updateStarPicker(targetSide);
+  updateFoodSummary(targetSide);
+  calculate(targetSide);
+}
 
 // =========================================
 // モード切り替え
@@ -1094,6 +1140,8 @@ function setMode(mode){
 
   $('left-sideLabel').textContent=
     single?'タタ':'タタ A';
+  $('compareTools').hidden=single;
+  if(single){ differenceVisible=false; }
 
   updateComparison();
 
@@ -1118,6 +1166,13 @@ function bindEvents(){
   $('compareMode').addEventListener('click',()=>{
     setMode('compare');
   });
+
+  $('toggleDifferenceButton').addEventListener('click',()=>{
+    differenceVisible=!differenceVisible;
+    updateComparison();
+  });
+  $('copyLeftToRightButton').addEventListener('click',()=>copyConditions('left','right'));
+  $('copyRightToLeftButton').addEventListener('click',()=>copyConditions('right','left'));
 
   ['left','right'].forEach(side=>{
 
