@@ -1319,12 +1319,6 @@ button:hover{
     overflow-wrap: normal;
   }
 
-  /* 餌補正だけ2列・2段 */
-  .comparison-grid:not(.single-mode)
-  .food-bonus-section .food-summary-values {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   /* 星ランク画像 */
   .comparison-grid:not(.single-mode) .character-star-image {
     display: block;
