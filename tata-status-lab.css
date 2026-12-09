@@ -1085,39 +1085,11 @@ button:hover{
     padding: 6px 2px;
   }
 }
+
 /* =========================================
-   スマホ2体比較：餌情報と星ランク画像
+   2体比較：共通設定
 ========================================= */
-@media (max-width: 600px) {
 
-  /* 餌情報を左揃えにして、改行を維持 */
-  .comparison-grid:not(.single-mode) .food-summary {
-    display: block;
-    box-sizing: border-box;
-    width: 100%;
-    padding: 8px;
-    text-align: left;
-    white-space: pre-line;
-    overflow-wrap: anywhere;
-    line-height: 1.7;
-    font-size: 0.78rem;
-  }
-
-  /* タタ画像のすぐ下に星ランク画像 */
-  .comparison-grid:not(.single-mode) .character-star-image {
-    display: block;
-    width: 58px;
-    height: 58px;
-    max-width: 100%;
-    object-fit: contain;
-    margin: 5px auto 8px;
-  }
-
-  /* 0星の場合は非表示 */
-  .comparison-grid:not(.single-mode) .character-star-image[style*="display: none"] {
-    display: none !important;
-  }
-}
 /* タタ画像と星ランク画像を重ねる */
 .character-display {
   position: relative;
@@ -1138,8 +1110,13 @@ button:hover{
 /* タタ画像の下に余白を作らない */
 .character-display > img:first-child {
   display: block;
-  margin-bottom: px;
+  margin-bottom: 0;
 }
+
+/* =========================================
+   比較操作ボタン
+========================================= */
+
 .compare-tools {
   display: flex;
   flex-wrap: wrap;
@@ -1163,6 +1140,9 @@ button:hover{
   cursor: pointer;
 }
 
+/* =========================================
+   ステータス差分
+========================================= */
 
 .comparison-difference {
   display: grid;
@@ -1196,55 +1176,46 @@ button:hover{
   border-radius: 6px;
   line-height: 1.5;
 }
-@media (max-width: 600px) {
-  .comparison-difference {
-    grid-template-columns: 1fr;
-  }
-}
-@media (max-width: 600px) {
-  .compare-tools {
-    gap: 5px;
-  }
 
-  .compare-tools button {
-    padding: 6px 7px;
-    font-size: 0.62rem;
-  }
-}
 /* =========================================
-   餌情報：2体比較でも揃う表示
+   餌情報：共通設定
 ========================================= */
 
 .food-summary {
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  padding: 10px;
+  gap: 5px;
+  padding: 8px;
   white-space: normal;
+  line-height: 1.3;
 }
 
+/* 餌段階 */
 .food-summary-stage {
-  font-size: .78rem;
+  font-size: 0.78rem;
   color: var(--muted);
-  padding-bottom: 7px;
+  padding-bottom: 5px;
   border-bottom: 1px solid var(--border);
+  line-height: 1.3;
 }
 
 .food-summary-stage strong {
   color: var(--text);
-  font-size: .9rem;
+  font-size: 0.9rem;
 }
 
+/* 餌評価・餌補正 */
 .food-summary-section {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 3px;
 }
 
 .food-summary-heading {
-  font-size: .7rem;
+  font-size: 0.7rem;
   font-weight: 700;
   color: var(--muted);
+  line-height: 1.2;
 }
 
 .food-summary-values {
@@ -1263,10 +1234,12 @@ button:hover{
   background: var(--sub);
   border: 1px solid var(--border);
   border-radius: 6px;
+  line-height: 1.2;
 }
 
+/* ATK・HP・DEFの色分け */
 .food-stat {
-  font-size: .68rem;
+  font-size: 0.68rem;
   font-weight: 800;
 }
 
@@ -1282,39 +1255,104 @@ button:hover{
   color: var(--def);
 }
 
+/* 評価ランク */
 .food-grade {
   color: #fbbf24;
-  font-size: .85rem;
+  font-size: 0.85rem;
   font-weight: 800;
 }
 
+/* 餌補正値 */
 .food-bonus {
   color: #38bdf8;
-  font-size: .78rem;
+  font-size: 0.78rem;
   font-weight: 800;
 }
 
-/* スマートフォン */
+/* =========================================
+   スマートフォン
+========================================= */
+
 @media (max-width: 600px) {
+
+  /* 餌情報：余白を縮小 */
   .food-summary {
-    padding: 7px 5px;
-    gap: 7px;
+    gap: 4px;
+    padding: 6px;
+    line-height: 1.25;
+    font-size: 0.78rem;
+  }
+
+  .food-summary-stage {
+    padding-bottom: 3px;
+    line-height: 1.25;
+  }
+
+  .food-summary-section {
+    gap: 2px;
   }
 
   .food-summary-item {
     gap: 3px;
-    padding: 5px 1px;
+    padding: 4px 2px;
   }
 
   .food-stat {
-    font-size: .62rem;
+    font-size: 0.62rem;
   }
 
   .food-grade {
-    font-size: .78rem;
+    font-size: 0.78rem;
   }
 
   .food-bonus {
-    font-size: .7rem;
+    font-size: 0.7rem;
+  }
+
+  /* 2体比較：餌情報を左揃え */
+  .comparison-grid:not(.single-mode) .food-summary {
+    display: flex;
+    box-sizing: border-box;
+    width: 100%;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: normal;
+  }
+
+  /* 餌補正だけ2列・2段 */
+  .comparison-grid:not(.single-mode)
+  .food-bonus-section .food-summary-values {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* 星ランク画像 */
+  .comparison-grid:not(.single-mode) .character-star-image {
+    display: block;
+    width: 58px;
+    height: 58px;
+    max-width: 100%;
+    object-fit: contain;
+    margin: 0;
+  }
+
+  /* 0星の場合は非表示 */
+  .comparison-grid:not(.single-mode)
+  .character-star-image[style*="display: none"] {
+    display: none !important;
+  }
+
+  /* ステータス差分 */
+  .comparison-difference {
+    grid-template-columns: 1fr;
+  }
+
+  /* 比較操作ボタン */
+  .compare-tools {
+    gap: 5px;
+  }
+
+  .compare-tools button {
+    padding: 6px 7px;
+    font-size: 0.62rem;
   }
 }
