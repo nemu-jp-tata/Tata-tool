@@ -1022,14 +1022,47 @@ function renderResult(side,data){
     `HP +${fmt(badges.HP??0)}% / `+
     `DEF +${fmt(badges.DEF??0)}%`;
 
-  $(`${side}-foodSummary`).textContent=
-    `選択中：餌段階 ${data.foodStage??$(`${side}-foodStage`).value}\n`+
-    `餌評価：ATK ${foodGrades.ATK||'-'} / `+
-    `HP ${foodGrades.HP||'-'} / `+
-    `DEF ${foodGrades.DEF||'-'}\n`+
-    `餌補正：ATK +${fmt(foodStageBonus.ATK??0)}% / `+
-    `HP +${fmt(foodStageBonus.HP??0)}% / `+
-    `DEF +${fmt(foodStageBonus.DEF??0)}%`;
+    $(`${side}-foodSummary`).innerHTML = `
+    <div class="food-summary-stage">
+      選択中：餌段階 <strong>${data.foodStage ?? $(`${side}-foodStage`).value}</strong>
+    </div>
+
+    <div class="food-summary-section">
+      <div class="food-summary-heading">餌評価</div>
+      <div class="food-summary-values">
+        <div class="food-summary-item">
+          <span class="food-stat atk">ATK</span>
+          <strong class="food-grade">${foodGrades.ATK || '-'}</strong>
+        </div>
+        <div class="food-summary-item">
+          <span class="food-stat hp">HP</span>
+          <strong class="food-grade">${foodGrades.HP || '-'}</strong>
+        </div>
+        <div class="food-summary-item">
+          <span class="food-stat def">DEF</span>
+          <strong class="food-grade">${foodGrades.DEF || '-'}</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="food-summary-section">
+      <div class="food-summary-heading">餌補正</div>
+      <div class="food-summary-values">
+        <div class="food-summary-item">
+          <span class="food-stat atk">ATK</span>
+          <strong class="food-bonus">+${fmt(foodStageBonus.ATK ?? 0)}%</strong>
+        </div>
+        <div class="food-summary-item">
+          <span class="food-stat hp">HP</span>
+          <strong class="food-bonus">+${fmt(foodStageBonus.HP ?? 0)}%</strong>
+        </div>
+        <div class="food-summary-item">
+          <span class="food-stat def">DEF</span>
+          <strong class="food-bonus">+${fmt(foodStageBonus.DEF ?? 0)}%</strong>
+        </div>
+      </div>
+    </div>
+  `;
 
   $(`${side}-meta`).textContent=
     `タタ：${data.characterName||currentCharacter(side).name} / `+
