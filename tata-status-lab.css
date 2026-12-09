@@ -1132,13 +1132,24 @@ button:hover{
   padding: 6px 9px;
   font-size: 0.78rem;
   line-height: 1.35;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #334b68;
   border-radius: 7px;
-  background: #fff;
-  color: #334155;
+  background: #24364d;
+  color: #f1f5f9;
   font-weight: 600;
   cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
 }
+
+.compare-tools button:hover {
+  background: #344e6b;
+  border-color: #527397;
+}
+
+.compare-tools button:active {
+  background: #1a293b;
+}
+
 
 /* =========================================
    ステータス差分
