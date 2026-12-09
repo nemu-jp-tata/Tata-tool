@@ -1140,3 +1140,57 @@ button:hover{
   display: block;
   margin-bottom: px;
 }
+.compare-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.compare-tools button {
+  padding: 10px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #fff;
+  color: #334155;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.comparison-difference {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.comparison-difference-item {
+  padding: 12px;
+  border: 1px solid #dbe3ef;
+  border-radius: 12px;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.comparison-difference-item strong {
+  font-size: 1.1rem;
+}
+
+.stat-difference {
+  margin-top: 8px;
+  font-size: 0.85rem;
+  color: #475569;
+  line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+  .comparison-difference {
+    grid-template-columns: 1fr;
+  }
+
+  .compare-tools button {
+    flex: 1 1 100%;
+  }
+}
