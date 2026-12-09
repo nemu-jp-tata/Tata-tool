@@ -36,7 +36,7 @@
   <button type="button" id="copyLeftToRightButton">左の条件を右へコピー</button>
   <button type="button" id="copyRightToLeftButton">右の条件を左へコピー</button>
 </div>
-<div class="comparison-difference" id="comparisonDifference" hidden aria-live="polite"></div>
+
 
 <div class="comparison-grid single-mode" id="comparisonGrid">
 
@@ -1060,41 +1060,41 @@ function signedFmt(value){
 
 function updateComparison(){
   clearComparison();
-  const panel=$('comparisonDifference');
+
   if(currentMode!=='compare'){
-    panel.hidden=true;
-    panel.innerHTML='';
+    $('toggleDifferenceButton').textContent='ステータス差を表示';
+    $('toggleDifferenceButton').setAttribute('aria-pressed','false');
     return;
   }
+
   const left=sides.left.result?.values;
   const right=sides.right.result?.values;
-  if(!left||!right){
-    panel.hidden=true;
-    panel.innerHTML='';
-    return;
-  }
+  if(!left||!right)return;
+
   const stats=[
     {index:0,id:'Atk',label:'ATK'},
     {index:1,id:'Hp',label:'HP'},
     {index:2,id:'Def',label:'DEF'}
   ];
-  const rows=[];
+
   stats.forEach(stat=>{
-    const lv=num(left[stat.index],0), rv=num(right[stat.index],0);
+    const lv=num(left[stat.index],0);
+    const rv=num(right[stat.index],0);
     const delta=rv-lv;
-    const percent=lv===0?(rv===0?0:null):(delta/lv)*100;
+
     if(lv>rv)$(`left-stat${stat.id}`).classList.add('is-higher');
     else if(rv>lv)$(`right-stat${stat.id}`).classList.add('is-higher');
-    const detail=document.createElement('div');
-    detail.className='stat-difference';
-    detail.textContent=`右−左：${signedFmt(delta)}${percent===null?' (基準0)':` (${percent>0?'+':''}${percent.toFixed(2)}%)`}`;
-    detail.hidden=!differenceVisible;
-    $(`right-stat${stat.id}`).appendChild(detail);
-    rows.push(`<div class="comparison-difference-item"><strong>${stat.label}</strong><span>右 − 左：${signedFmt(delta)}</span><small>${percent===null?'左側が0のため増減率なし':`${percent>0?'+':''}${percent.toFixed(2)}%`}</small></div>`);
+
+    if(differenceVisible){
+      const detail=document.createElement('div');
+      detail.className='stat-difference';
+      detail.textContent=`差：${signedFmt(delta)}（右 − 左）`;
+      $(`right-stat${stat.id}`).appendChild(detail);
+    }
   });
-  panel.innerHTML=rows.join('');
-  panel.hidden=!differenceVisible;
-  $('toggleDifferenceButton').textContent=differenceVisible?'ステータス差を隠す':'ステータス差を表示';
+
+  $('toggleDifferenceButton').textContent=
+    differenceVisible?'ステータス差を隠す':'ステータス差を表示';
   $('toggleDifferenceButton').setAttribute('aria-pressed',String(differenceVisible));
 }
 
@@ -1379,9 +1379,7 @@ async function initApp(){
 // =========================================
 // 起動
 // =========================================
-
 initApp();
-
 </script>
 </body>
 </html>
