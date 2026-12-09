@@ -1088,7 +1088,7 @@ function updateComparison(){
     if(differenceVisible){
       const detail=document.createElement('div');
       detail.className='stat-difference';
-      detail.textContent=`差：${signedFmt(delta)}（右 − 左）`;
+      detail.textContent=`差：${signedFmt(delta)}`;
       $(`right-stat${stat.id}`).appendChild(detail);
     }
   });
