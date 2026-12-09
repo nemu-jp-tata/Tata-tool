@@ -1227,9 +1227,10 @@ button:hover{
 .food-summary-item {
   min-width: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 3px;
   padding: 5px 2px;
   background: var(--sub);
   border: 1px solid var(--border);
