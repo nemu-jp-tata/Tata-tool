@@ -664,7 +664,7 @@
 
       const configs = {
         himori: { body: '#fb7185', belly: '#fef08a', ear: '#e11d48', eyes: '#2c1810' },
-        koropanda: { body: '#ffffff', belly: '#dcfce7', ear: '#1e293b', eyes: '#1e293b' },
+        kopanda: { body: '#ffffff', belly: '#dcfce7', ear: '#1e293b', eyes: '#1e293b' },
         birijika: { body: '#fcd34d', belly: '#fef9c3', ear: '#b45309', eyes: '#2c1810' },
         gaoden: { body: '#fbbf24', belly: '#fffbeb', ear: '#d97706', eyes: '#2c1810' },
         nekoori: { body: '#bae6fd', belly: '#f0f9ff', ear: '#0284c7', eyes: '#0c4a6e' },
@@ -791,7 +791,10 @@
 
     // DOM参照
     const canvas = document.getElementById('raceCanvas');
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas ? canvas.getContext('2d') : null;
+    if (!canvas || !ctx) {
+      console.error('レース用Canvasを初期化できませんでした。');
+    }
     const racerDomLayer = document.getElementById('racerDomLayer');
     const racerListGrid = document.getElementById('racerListGrid');
     const minimapTrack = document.getElementById('minimapTrack');
@@ -1073,7 +1076,6 @@
       raceCommentary.textContent = '⛩️ 初日の出の開運神社ゲートを目指してタタたちが大激走！';
       distanceDisplay.textContent = `0 / ${STATE.trackLength}m`;
       document.getElementById('btnStartRace').disabled = false;
-      document.getElementById('racerCountSelect').disabled = false;
       updateMinimap();
       syncRacerDomPositions();
     }
@@ -1203,7 +1205,6 @@
       resetRacePositions();
       STATE.status = 'COUNTDOWN';
       document.getElementById('btnStartRace').disabled = true;
-      document.getElementById('racerCountSelect').disabled = true;
       document.getElementById('btnShowLastResult').classList.add('hidden');
 
       overlayBanner.classList.remove('hidden');
@@ -1333,7 +1334,6 @@
         photoFinishBadge.classList.add('hidden');
         raceStatusLabel.textContent = '🏁 全員ゴール！新春おみくじ発表！';
         document.getElementById('btnStartRace').disabled = false;
-        document.getElementById('racerCountSelect').disabled = false;
 
         setTimeout(() => {
           openOmikujiResultModal();
@@ -1369,6 +1369,7 @@
     // 10. お正月×モンサバ 初日の出＆開運神社アリーナ Canvas描画
     // ----------------------------------------------------------------------------
     function resizeCanvas() {
+      if (!canvas || !ctx) return;
       const rect = canvas.parentElement.getBoundingClientRect();
       canvas.width = rect.width;
       canvas.height = rect.height;
@@ -1398,6 +1399,7 @@
     }
 
     function drawScene(dt) {
+      if (!canvas || !ctx) return;
       const w = canvas.width;
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
@@ -1744,11 +1746,6 @@
     document.getElementById('btnResetRace').addEventListener('click', resetRacePositions);
     document.getElementById('btnShowLastResult').addEventListener('click', () => {
       document.getElementById('omikujiModal').classList.remove('hidden');
-    });
-
-    document.getElementById('racerCountSelect').addEventListener('change', (e) => {
-      STATE.racerCount = parseInt(e.target.value, 10);
-      initRacers();
     });
 
     // ルール切替
