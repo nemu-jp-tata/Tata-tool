@@ -695,7 +695,7 @@
     }
 
     // ----------------------------------------------------------------------------
-    // 3. お正月おみくじ運勢マスターデータ
+    // 3. お正月おみくじ運勢マスターデータ（6体レース向け・1位〜6位）
     // ----------------------------------------------------------------------------
     const FORTUNE_DATA = [
       {
@@ -763,37 +763,17 @@
         money: '衝動買いをグッと我慢すれば後半に大きなチャンス到来。',
         work: '基礎固めに最適！じっくり学んだことが武器になる。',
         love: '焦らずゆっくり距離を縮めることで信頼が生まれる。'
-      },
-      {
-        rank: 7,
-        title: '半吉',
-        rarity: 'マイペース運',
-        poem: '「お餅トラップも笑い飛ばす余裕を持てば、ピンチがそのままチャンスに変わる楽しい一年！」',
-        itemIcon: '🍵', itemName: 'ほっこり開運抹茶',
-        gacha: '友達と一緒に引くと運気がシェアされて良い結果に！',
-        money: '収支のバランスを見直すとスッキリ安心できる。',
-        work: '優先順位を決めて一つずつクリアすれば順調に進む。',
-        love: '聞き役に回ることで相手からの好感度がアップ！'
-      },
-      {
-        rank: 8,
-        title: '凶（大逆転の兆し）',
-        rarity: '★厄落とし完了★',
-        poem: '「これ以上下がることはない上昇のスタート地点！ピンチの時こそ隠された豪華宝箱が出現するぞ！」',
-        itemIcon: '🦁', itemName: '厄除け獅子舞お守り',
-        gacha: '厄落とし完了！次のガチャで特大の反動神引きが来る！？',
-        money: '財布の紐をしっかり締めれば無駄遣いを完全に防げる！',
-        work: '慎重な行動がトラブルを未然に防ぐ堅実な一年に。',
-        love: '自分磨きやリフレッシュに時間を使うと運気急上昇！'
       }
     ];
+    
+    // ----------------------------------------------------------------------------
+    // 4. ゲーム状態管理（出走数は6体固定）
+    // ----------------------------------------------------------------------------
+    const FIXED_RACER_COUNT = 6;
 
-    // ----------------------------------------------------------------------------
-    // 4. ゲーム状態管理
-    // ----------------------------------------------------------------------------
     const STATE = {
       racers: [],
-      racerCount: 6,
+      racerCount: FIXED_RACER_COUNT,
       selectedOshiId: 'furuggu',
       ruleMode: 'oshi', // 'oshi' | 'first'
       status: 'IDLE', // 'IDLE' | 'COUNTDOWN' | 'RACING' | 'FINISHED'
@@ -825,16 +805,39 @@
     const photoFinishBadge = document.getElementById('photoFinishBadge');
 
     // ----------------------------------------------------------------------------
-    // 5. GitHub Pages `./assets/*.gif` 自動検出 ＆ レーサー初期化
+    // 5. GitHub Pages `./assets/*.gif` 自動検出 ＆ レーサー初期化（6体ランダム選出）
     // ----------------------------------------------------------------------------
     const loadedAssetCache = {};
 
+    // 候補プール（ADMIN_TATA_CONFIG）から6体をランダム抽出する
+    // ※ 推しタタモード時は、選んだ推しタタが必ず6体の中に含まれるようにしています
+    function pickRandomRacersConfig(count = FIXED_RACER_COUNT) {
+      const pool = [...ADMIN_TATA_CONFIG];
+      shuffleArray(pool);
+
+      if (STATE.ruleMode === 'oshi' && STATE.selectedOshiId) {
+        const oshiIdx = pool.findIndex(item => item.id === STATE.selectedOshiId);
+        if (oshiIdx !== -1) {
+          const [oshiItem] = pool.splice(oshiIdx, 1);
+          const others = pool.slice(0, Math.max(0, count - 1));
+          const combined = [oshiItem, ...others];
+          shuffleArray(combined);
+          return combined;
+        }
+      }
+
+      return pool.slice(0, count);
+    }
+
     function initRacers() {
-      const count = STATE.racerCount;
+      const count = FIXED_RACER_COUNT;
+      STATE.racerCount = count;
+
+      const selectedConfigs = pickRandomRacersConfig(count);
       const fortuneIndices = Array.from({ length: count }, (_, i) => i);
       shuffleArray(fortuneIndices);
 
-      STATE.racers = ADMIN_TATA_CONFIG.slice(0, count).map((cfg, idx) => {
+      STATE.racers = selectedConfigs.map((cfg, idx) => {
         const fallbackSvg = createChibiTataDataUrl(cfg);
         const cachedUrl = loadedAssetCache[cfg.id];
 
@@ -905,7 +908,6 @@
         [arr[i], arr[j]] = [arr[j], arr[i]];
       }
     }
-
     // ----------------------------------------------------------------------------
     // 6. 歩くGIFアニメーションDOMオーバーレイ構築＆スタイル反映
     // ----------------------------------------------------------------------------
