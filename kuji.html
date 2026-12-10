@@ -264,14 +264,12 @@
           </button>
         </div>
 
-        <!-- 出走数＆シャッフル設定 -->
+        <!-- 出走数（6体固定）＆シャッフル設定 -->
         <div class="flex items-center gap-2 bg-amber-100 px-3 py-1.5 rounded-xl border-2 border-[#2c1810] text-xs sm:text-sm font-extrabold">
-          <label for="racerCountSelect" class="text-[#2c1810]">出走タタ:</label>
-          <select id="racerCountSelect" class="bg-white text-[#2c1810] border-2 border-[#2c1810] rounded-lg px-2 py-0.5 font-extrabold focus:outline-none">
-            <option value="4">4体</option>
-            <option value="6" selected>6体</option>
-            <option value="8">8体</option>
-          </select>
+          <span class="text-[#2c1810]">出走タタ:</span>
+          <span class="bg-white text-[#2c1810] border-2 border-[#2c1810] rounded-lg px-2 py-0.5 font-extrabold">
+            6体固定
+          </span>
           <button id="btnRandomizeFortunes" class="btn-monsaba-sm bg-purple-400 hover:bg-purple-300 text-[#2c1810] px-2.5 py-1 rounded-lg text-xs">
             🎲 運勢シャッフル
           </button>
@@ -333,7 +331,7 @@
         <!-- 神託メッセージ -->
         <div class="bg-rose-50 border-2 border-[#2c1810] rounded-2xl p-3 mb-3 text-center">
           <p class="font-extrabold text-sm sm:text-base text-[#2c1810]" id="resultPoem">
-            「T3進化の光がフィールドを包み、黄金の宝箱が次々と舞い降りる最高の一年になるぞ！」
+            「T4進化の光がフィールドを包み、黄金の宝箱が次々と舞い降りる最高の一年になるぞ！」
           </p>
         </div>
 
@@ -702,7 +700,7 @@
         rank: 1,
         title: '超大吉',
         rarity: 'SSR 初夢覚醒運！',
-        poem: '「初日の出とT3進化の黄金オーラがフィールドを包み、最高レアの福袋が次々と舞い降りる伝説の新年になるぞ！」',
+        poem: '「初日の出とT4進化の虹色オーラがあなたの全身を包み、最高の幸福が次々と舞い降りる伝説の年になるぞ！」',
         itemIcon: '🎍', itemName: '黄金の開運門松',
         gacha: '新春神引き連発！お目当てのタタもSSRも一発召喚の予感！',
         money: 'ゴールドフィーバー到来！お年玉や臨時収入がザクザク！',
@@ -998,7 +996,7 @@
           r.badgeEl.className = 'text-[10px] font-extrabold bg-rose-200 text-[#2c1810] border border-[#2c1810] px-1.5 rounded-full mb-0.5 whitespace-nowrap z-10';
         } else if (r.stateEffect === 'T3_BOOST') {
           r.badgeEl.classList.remove('hidden');
-          r.badgeEl.textContent = '🎍開運T3覚醒！';
+          r.badgeEl.textContent = '🎍開運T4覚醒！';
           r.badgeEl.className = 'text-[10px] font-extrabold bg-amber-300 text-[#2c1810] border border-[#2c1810] px-1.5 rounded-full mb-0.5 whitespace-nowrap z-10';
         } else {
           r.badgeEl.classList.add('hidden');
