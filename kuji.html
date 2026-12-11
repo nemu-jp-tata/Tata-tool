@@ -220,12 +220,12 @@
       <div class="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-rose-100 via-amber-100 to-rose-100 px-3 py-1.5 rounded-xl border-2 border-[#2c1810]">
         <div class="flex items-center gap-2 text-xs sm:text-sm font-extrabold">
           <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-600 border border-[#2c1810] animate-ping"></span>
-          <span class="text-rose-700 inline-flex items-center gap-1" id="raceStatusLabel">
-            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" class="emoji-asset-img w-5 h-5" onerror="this.replaceWith(document.createTextNode('🎍'))">
+          <span class="text-rose-700 inline-flex items-center gap-1.5" id="raceStatusLabel">
+            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" class="emoji-asset-img w-7 h-7 sm:w-8 sm:h-8" onerror="this.replaceWith(document.createTextNode('🎍'))">
             <span>新春出走スタンバイOK！</span>
           </span>
-          <span class="text-[#2c1810] hidden md:inline-flex items-center gap-1" id="raceCommentary">
-            <img src="./assets/emoji_torii.webp" alt="⛩️" class="emoji-asset-img w-5 h-5" onerror="this.replaceWith(document.createTextNode('⛩️'))">
+          <span class="text-[#2c1810] hidden md:inline-flex items-center gap-1.5" id="raceCommentary">
+            <img src="./assets/emoji_torii.webp" alt="⛩️" class="emoji-asset-img w-7 h-7 sm:w-8 sm:h-8" onerror="this.replaceWith(document.createTextNode('⛩️'))">
             <span>初日の出の開運神社ゲートを目指してタタたちが大激走！</span>
           </span>
         </div>
@@ -237,14 +237,14 @@
       </div>
 
       <!-- ライブ順位＆進捗ミニマップ（紅白バー） -->
-      <div class="relative w-full h-9 bg-rose-950 rounded-xl border-2 border-[#2c1810] px-3 flex items-center shadow-inner" id="minimapContainer">
-        <div class="w-full h-2 bg-amber-950/90 rounded-full relative" id="minimapTrack">
-          <!-- スタート＆ゴールアイコン（大きめ配置） -->
-          <span class="absolute -left-2.5 -top-3.5 inline-flex">
-            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" class="emoji-asset-img w-6 h-6" onerror="this.replaceWith(document.createTextNode('🎍'))">
+      <div class="relative w-full h-11 bg-rose-950 rounded-xl border-2 border-[#2c1810] px-4 flex items-center shadow-inner" id="minimapContainer">
+        <div class="w-full h-2.5 bg-amber-950/90 rounded-full relative" id="minimapTrack">
+          <!-- スタート＆ゴールアイコン（さらに大きめ配置） -->
+          <span class="absolute -left-3.5 -top-4 inline-flex z-10">
+            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" class="emoji-asset-img w-8 h-8 sm:w-9 sm:h-9" onerror="this.replaceWith(document.createTextNode('🎍'))">
           </span>
-          <span class="absolute -right-2.5 -top-3.5 inline-flex">
-            <img src="./assets/emoji_torii.webp" alt="⛩️" class="emoji-asset-img w-6 h-6" onerror="this.replaceWith(document.createTextNode('⛩️'))">
+          <span class="absolute -right-3.5 -top-4 inline-flex z-10">
+            <img src="./assets/emoji_torii.webp" alt="⛩️" class="emoji-asset-img w-8 h-8 sm:w-9 sm:h-9" onerror="this.replaceWith(document.createTextNode('⛩️'))">
           </span>
         </div>
       </div>
@@ -916,7 +916,6 @@
           spriteSrc: cachedUrl || fallbackSvg,
           isAssetLoaded: !!cachedUrl,
           assignedFortuneIdx: fortuneIndices[idx],
-          // スタート位置を少し右（+10m）にずらして名前・キャラが見えるように配置
           x: 10,
           lane: idx,
           speed: 0,
@@ -1027,7 +1026,6 @@
       STATE.racers.forEach(r => {
         if (!r.domEl) return;
 
-        // 画面上でも右方向へ少しオフセット（+18px）して名前を視認しやすくする
         const screenX = meterToScreenX(r.x) + 18;
         const screenY = skyHeight + (r.lane + 0.5) * laneHeight;
 
@@ -1072,7 +1070,7 @@
           r.badgeEl.className = 'text-[10px] font-extrabold bg-rose-200 text-[#2c1810] border border-[#2c1810] px-1.5 rounded-full mb-0.5 whitespace-nowrap z-10 inline-flex items-center gap-0.5';
         } else if (r.stateEffect === 'T3_BOOST') {
           r.badgeEl.classList.remove('hidden');
-          r.badgeEl.innerHTML = `${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-4 h-4')}<span>開運T4覚醒！</span>`;
+          r.badgeEl.innerHTML = `${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-5 h-5')}<span>開運T4覚醒！</span>`;
           r.badgeEl.className = 'text-[10px] font-extrabold bg-amber-300 text-[#2c1810] border border-[#2c1810] px-1.5 rounded-full mb-0.5 whitespace-nowrap z-10 inline-flex items-center gap-0.5';
         } else {
           r.badgeEl.classList.add('hidden');
@@ -1145,12 +1143,18 @@
 
       overlayBanner.classList.add('hidden');
       photoFinishBadge.classList.add('hidden');
-      raceStatusLabel.innerHTML = `${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-5 h-5')}<span>新春出走スタンバイOK！</span>`;
-      raceCommentary.innerHTML = `${getEmojiImgHtml('emoji_torii.webp', '⛩️', 'w-5 h-5')}<span>初日の出の開運神社ゲートを目指してタタたちが大激走！</span>`;
+      raceStatusLabel.innerHTML = `${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-7 h-7 sm:w-8 sm:h-8')}<span>新春出走スタンバイOK！</span>`;
+      raceCommentary.innerHTML = `${getEmojiImgHtml('emoji_torii.webp', '⛩️', 'w-7 h-7 sm:w-8 sm:h-8')}<span>初日の出の開運神社ゲートを目指してタタたちが大激走！</span>`;
       distanceDisplay.textContent = `0 / ${STATE.trackLength}m`;
       document.getElementById('btnStartRace').disabled = false;
       updateMinimap();
       syncRacerDomPositions();
+    }
+
+    // リセットボタン押下時：出走タタメンバーをシャッフルして入れ替え＆位置リセット
+    function resetAndSwapRacers() {
+      initRacers();
+      showToast('出走タタを入れ替えてリセットしました！');
     }
 
     // ----------------------------------------------------------------------------
@@ -1247,7 +1251,7 @@
       STATE.racers.forEach(r => {
         const dot = document.createElement('div');
         dot.id = `minimap-dot-${r.id}`;
-        dot.className = 'racer-dot absolute -top-2 w-4 h-4 rounded-full border-2 border-[#2c1810] shadow transition-all duration-75';
+        dot.className = 'racer-dot absolute -top-1.5 w-4 h-4 rounded-full border-2 border-[#2c1810] shadow transition-all duration-75';
         dot.style.backgroundColor = r.color;
         dot.style.left = '0%';
         minimapTrack.appendChild(dot);
@@ -1280,7 +1284,7 @@
       document.getElementById('btnShowLastResult').classList.add('hidden');
 
       overlayBanner.classList.remove('hidden');
-      overlayText.innerHTML = `${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-11 h-11 sm:w-14 sm:h-14')}<span>よーい…</span>`;
+      overlayText.innerHTML = `${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-12 h-12 sm:w-16 sm:h-16')}<span>よーい…</span>`;
       sound.playTaiko(120, 0.3);
 
       setTimeout(() => {
@@ -1289,7 +1293,7 @@
         overlayText.classList.add('scale-125', 'text-rose-300');
         sound.playTaiko(80, 0.45);
         STATE.status = 'RACING';
-        raceStatusLabel.innerHTML = `${getEmojiImgHtml('emoji_fire.webp', '🔥', 'w-4 h-4')}<span>新春モンサバ大レース激走中！</span>`;
+        raceStatusLabel.innerHTML = `${getEmojiImgHtml('emoji_fire.webp', '🔥', 'w-5 h-5')}<span>新春モンサバ大レース激走中！</span>`;
 
         setTimeout(() => {
           overlayBanner.classList.add('hidden');
@@ -1344,7 +1348,7 @@
           sound.playBoost();
           spawnFloatingText(r.x, r.lane, `🎍${r.skill}！`, '#fef08a');
           spawnParticles(r.x, r.lane, r.color, 12);
-          raceCommentary.innerHTML = `${getEmojiImgHtml('emoji_sparkles.webp', '✨', 'w-4 h-4')}<span>${r.name} が「${r.skill}」を発動して急加速！</span>`;
+          raceCommentary.innerHTML = `${getEmojiImgHtml('emoji_sparkles.webp', '✨', 'w-5 h-5')}<span>${r.name} が「${r.skill}」を発動して急加速！</span>`;
         }
 
         let currentSpeed = r.baseSpeed + catchupBonus + randomSwing;
@@ -1370,7 +1374,7 @@
                 spawnFloatingText(r.x, r.lane, obs.label, '#fde047');
                 spawnParticles(r.x, r.lane, '#f59e0b', 10);
                 if (obs.type === 'ZOMBIE_APPEAR') {
-                  raceCommentary.innerHTML = `${getEmojiImgHtml('emoji_lion.webp', '🦁', 'w-4 h-4')}<span>コースにゾンビが登場！${r.name} が猛ダッシュ！</span>`;
+                  raceCommentary.innerHTML = `${getEmojiImgHtml('emoji_lion.webp', '🦁', 'w-6 h-6')}<span>コースにゾンビが登場！${r.name} が猛ダッシュ！</span>`;
                 }
               } else {
                 sound.playTrap();
@@ -1390,7 +1394,7 @@
           if (r.finishRank === 1) {
             sound.playTaiko(145, 0.4);
             spawnFloatingText(r.x, r.lane, '👑 1着ゴール！！', '#fde047');
-            raceCommentary.innerHTML = `${getEmojiImgHtml('emoji_party.webp', '🎉', 'w-4 h-4')}<span>1位は「${r.name}」！開運神社ゲートを突破！</span>`;
+            raceCommentary.innerHTML = `${getEmojiImgHtml('emoji_party.webp', '🎉', 'w-5 h-5')}<span>1位は「${r.name}」！開運神社ゲートを突破！</span>`;
           }
         }
       });
@@ -1561,7 +1565,6 @@
         ctx.setLineDash([]);
       }
 
-      // スタート地点の門松装飾
       const startX = meterToScreenX(0);
       if (startX >= -60 && startX <= w + 60) {
         drawCanvasEmoji('kadomatsu', startX - 2, trackTop + 18, 30);
@@ -1595,7 +1598,6 @@
         }
       }
 
-      // ゴール地点の開運神社大鳥居＆門松
       const goalX = meterToScreenX(STATE.trackLength);
       if (goalX >= -100 && goalX <= w + 120) {
         const stripeH = 14;
@@ -1610,7 +1612,6 @@
         drawCanvasEmoji('kadomatsu', goalX - 12, h - 18, 30);
       }
 
-      // コース上のギミック描画
       STATE.obstacles.forEach(obs => {
         const ox = meterToScreenX(obs.x);
         if (ox < -30 || ox > w + 30) return;
@@ -1632,7 +1633,6 @@
         drawCanvasEmoji(obs.canvasKey, ox, oy, itemSize);
       });
 
-      // レーサー足元の影（DOM側の+18pxオフセットに合わせる）
       STATE.racers.forEach(r => {
         const rx = meterToScreenX(r.x) + 18;
         if (rx < -60 || rx > w + 60) return;
@@ -1786,7 +1786,7 @@
     window.addEventListener('resize', resizeCanvas);
 
     document.getElementById('btnStartRace').addEventListener('click', startRaceSequence);
-    document.getElementById('btnResetRace').addEventListener('click', resetRacePositions);
+    document.getElementById('btnResetRace').addEventListener('click', resetAndSwapRacers);
     document.getElementById('btnShowLastResult').addEventListener('click', () => {
       document.getElementById('omikujiModal').classList.remove('hidden');
     });
@@ -1811,14 +1811,10 @@
       syncRacerDomPositions();
     });
 
+    // 運勢シャッフル押下時：運勢割り当ての再抽選に加えて、出走タタ6体の入れ替えも行う
     document.getElementById('btnRandomizeFortunes').addEventListener('click', () => {
-      const indices = Array.from({ length: STATE.racers.length }, (_, i) => i);
-      shuffleArray(indices);
-      STATE.racers.forEach((r, idx) => {
-        r.assignedFortuneIdx = indices[idx];
-      });
-      renderRacerCards();
-      showToast('各タタの運勢をシャッフルしました！');
+      initRacers();
+      showToast('出走タタと運勢をシャッフルして入れ替えました！');
     });
 
     document.getElementById('btnSoundToggle').addEventListener('click', () => {
