@@ -1,14 +1,26 @@
 // fortune-data.js
 
+export const COMMON_LUCKY_ITEMS = [
+  { icon: '🎍', asset: 'emoji_cardhole.webp', name: '報酬カード' },
+  { icon: '👑', asset: 'emoji_cans.webp', name: '覇者の黄金王冠' },
+  { icon: '🧧', asset: 'emoji_red_envelope.webp', name: 'お年玉カードパック' },
+  { icon: '🍊', asset: 'emoji_tangerine.webp', name: 'ピカピカの実' },
+  { icon: '⛩️', asset: 'emoji_torii.webp', name: '開運招福お守り' },
+  { icon: '✨', asset: 'emoji_sparkles.webp', name: '星屑のブースト鈴' },
+  { icon: '🪁', asset: 'emoji_kite.webp', name: '必勝開運たこ揚げ' },
+  { icon: '🍡', asset: 'emoji_dango.webp', name: '開運紅白お餅' },
+  { icon: '🐾', asset: 'emoji_paw.webp', name: 'タタの肉球チャーム' },
+  { icon: '🧊', asset: 'emoji_ice_cube.webp', name: 'ひんやりクール氷' },
+  { icon: '🌿', asset: 'emoji_grass.webp', name: '四つ葉のタタ草' },
+  { icon: '🛡️', asset: 'emoji_shield.webp', name: 'コロカメの紅白甲羅' },
+  { icon: '🪨', asset: 'emoji_rock.webp', name: 'どっしり開運岩' },
+  { icon: '🥁', asset: 'emoji_taiko.webp', name: '逆転の開運和太鼓' }
+];
+
 export const FORTUNE_VARIATIONS = {
   1: {
     titles: ['超大吉', '神吉', '覇王吉', '極大吉'],
     rarities: ['SSR 初夢覚醒運！', 'UR 伝説の開運王！', 'SSR 黄金オーラ全開！', 'LR 奇跡の連勝運！'],
-    items: [
-      { icon: '🎍', asset: 'emoji_kadomatsu.webp', name: '黄金の開運門松' },
-      { icon: '👑', asset: 'emoji_crown.webp', name: '覇者の黄金王冠' },
-      { icon: '🧧', asset: 'emoji_red_envelope.webp', name: '極上お年玉パック' }
-    ],
     poems: [
       '「初日の出とT4覚醒の光で、最高の一年が開幕！」',
       '「一番乗りで開運神社を突破！勢いそのまま突き進め！」',
@@ -38,11 +50,6 @@ export const FORTUNE_VARIATIONS = {
   2: {
     titles: ['大吉', '福吉', '昇龍吉', '満開吉'],
     rarities: ['SR 新春絶好調！', 'SR 破竹の快進撃！', 'SR 黄金ラッシュ運！', 'SR+ 幸運の追い風！'],
-    items: [
-      { icon: '🧧', asset: 'emoji_red_envelope.webp', name: 'お年玉カードパック' },
-      { icon: '🍊', asset: 'emoji_tangerine.webp', name: 'ピカピカの実' },
-      { icon: '⛩️', asset: 'emoji_torii.webp', name: '開運招福お守り' }
-    ],
     poems: [
       '「追い風が背中を押す絶好調の年！」',
       '「仲間と息が合い、大きな成果を掴める！」',
@@ -72,11 +79,6 @@ export const FORTUNE_VARIATIONS = {
   3: {
     titles: ['吉', '快吉', '晴吉', '爽吉'],
     rarities: ['R+ 快進撃運', 'R+ 順風満帆運', 'R+ キラリと光る運', 'R+ ステップアップ運'],
-    items: [
-      { icon: '🍊', asset: 'emoji_tangerine.webp', name: 'ピカピカの実' },
-      { icon: '✨', asset: 'emoji_sparkles.webp', name: '星屑のブースト鈴' },
-      { icon: '🪁', asset: 'emoji_kite.webp', name: '必勝開運たこ揚げ' }
-    ],
     poems: [
       '「属性相性を味方につけて楽々突破！」',
       '「ピカピカの実のようにアイデアが閃く！」',
@@ -106,11 +108,6 @@ export const FORTUNE_VARIATIONS = {
   4: {
     titles: ['中吉', '和吉', '健吉', '実吉'],
     rarities: ['R 安定成長運', 'R 堅実キープ運', 'R じわじわ上昇運', 'R マイペース好調運'],
-    items: [
-      { icon: '🪁', asset: 'emoji_kite.webp', name: '必勝開運たこ揚げ' },
-      { icon: '🍡', asset: 'emoji_dango.webp', name: '開運紅白お餅' },
-      { icon: '🐾', asset: 'emoji_paw.webp', name: 'タタの肉球チャーム' }
-    ],
     poems: [
       '「焦らず陣形を整えれば終盤も余裕突破！」',
       '「一歩ずつ確実に進めば大きな実りになる！」',
@@ -140,11 +137,6 @@ export const FORTUNE_VARIATIONS = {
   5: {
     titles: ['小吉', '芽吉', '微吉', 'ほのぼの吉'],
     rarities: ['N+ ほのぼの運', 'N+ コツコツ蓄積運', 'N+ 小さな幸せ運', 'N+ じわ伸び成長運'],
-    items: [
-      { icon: '🍡', asset: 'emoji_dango.webp', name: '開運紅白お餅' },
-      { icon: '🧊', asset: 'emoji_ice_cube.webp', name: 'ひんやりクール氷' },
-      { icon: '🌿', asset: 'emoji_grass.webp', name: '四つ葉のタタ草' }
-    ],
     poems: [
       '「小さな経験値も集めれば大いなる進化へ！」',
       '「日々のちょっとしたラッキーを大切にしよう！」',
@@ -174,11 +166,6 @@ export const FORTUNE_VARIATIONS = {
   6: {
     titles: ['末吉', '伸びしろ吉', '逆転吉', '大器吉'],
     rarities: ['大器晩成運', '後半爆発チャージ運', '逆転ダッシュ待機運', '進化素材蓄積運'],
-    items: [
-      { icon: '🛡️', asset: 'emoji_shield.webp', name: 'コロカメの紅白甲羅' },
-      { icon: '🪨', asset: 'emoji_rock.webp', name: 'どっしり開運岩' },
-      { icon: '🥁', asset: 'emoji_taiko.webp', name: '逆転の開運和太鼓' }
-    ],
     poems: [
       '「今は力を蓄える時！後半に一気に逆転ダッシュ！」',
       '「伸びしろは無限大！ここから右肩上がりの一年！」',
@@ -215,7 +202,11 @@ export function pickRandomLine(arr, fallback = '') {
 export function generateFortuneForRank(rank) {
   const idx = Math.min(6, Math.max(1, rank || 1));
   const pool = FORTUNE_VARIATIONS[idx] || FORTUNE_VARIATIONS[3];
-  const chosenItem = pickRandomLine(pool.items, { icon: '🎍', asset: 'emoji_kadomatsu.webp', name: '黄金の開運門松' });
+  const chosenItem = pickRandomLine(COMMON_LUCKY_ITEMS, {
+    icon: '🎍',
+    asset: 'emoji_kadomatsu.webp',
+    name: '黄金の開運門松'
+  });
 
   return {
     rank: idx,
