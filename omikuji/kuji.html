@@ -433,7 +433,7 @@
   </div>
 
   <script type="module">
-    import { FORTUNE_VARIATIONS, pickRandomLine, generateFortuneForRank } from './fortune-data.js';[cite: 3]
+    import { FORTUNE_VARIATIONS, pickRandomLine, generateFortuneForRank } from './fortune-data.js';
 
     // 絵文字画像ヘルパー（./assets/ からwebp画像を取得し、未配置時は絵文字にフォールバック）
     function getEmojiImgHtml(assetFile, fallbackEmoji, sizeClass = 'w-4 h-4') {
@@ -843,7 +843,7 @@
         const fallbackSvg = createChibiTataDataUrl(cfg);
         const cachedUrl = loadedAssetCache[cfg.id];
         const assignedRank = fortuneRanks[idx];
-        const rankPool = FORTUNE_VARIATIONS[assignedRank] || FORTUNE_VARIATIONS[3];[cite: 3]
+        const rankPool = FORTUNE_VARIATIONS[assignedRank] || FORTUNE_VARIATIONS[3];
 
         const racerObj = {
           ...cfg,
@@ -851,7 +851,7 @@
           spriteSrc: cachedUrl || fallbackSvg,
           isAssetLoaded: !!cachedUrl,
           assignedFortuneRank: assignedRank,
-          assignedFortunePreviewTitle: pickRandomLine(rankPool.titles, '吉'),[cite: 3]
+          assignedFortunePreviewTitle: pickRandomLine(rankPool.titles, '吉'),
           x: 10,
           lane: idx,
           speed: 0,
@@ -1739,19 +1739,19 @@
       sound.playFanfare();
 
       let targetRacer = STATE.finishOrder[0];
-      let fortune = generateFortuneForRank(1);[cite: 3]
+      let fortune = generateFortuneForRank(1);
       let triggerText = '';
 
       if (STATE.ruleMode === 'oshi') {
         const oshiRacer = STATE.racers.find(r => r.id === STATE.selectedOshiId) || STATE.finishOrder[0];
         const rank = oshiRacer.finishRank || 1;
         targetRacer = oshiRacer;
-        fortune = generateFortuneForRank(rank);[cite: 3]
+        fortune = generateFortuneForRank(rank);
         triggerText = `推しタタ「${oshiRacer.name}」が ${rank}位 でゴール！`;
       } else {
         const winner = STATE.finishOrder[0];
         targetRacer = winner;
-        fortune = generateFortuneForRank(winner.assignedFortuneRank || 1);[cite: 3]
+        fortune = generateFortuneForRank(winner.assignedFortuneRank || 1);
         fortune.title = winner.assignedFortunePreviewTitle || fortune.title;
         triggerText = `1位ゴール「${winner.name}」が運んできた御神籤！`;
       }
