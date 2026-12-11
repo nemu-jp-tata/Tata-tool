@@ -433,17 +433,17 @@
   </div>
 
   <script type="module">
-    import { FORTUNE_VARIATIONS, pickRandomLine, generateFortuneForRank } from './fortune-data.js';[cite: 3]
+    import { FORTUNE_VARIATIONS, pickRandomLine, generateFortuneForRank } from './fortune-data.js';
 
     // 絵文字画像ヘルパー（./assets/ からwebp画像を取得し、未配置時は絵文字にフォールバック）
     function getEmojiImgHtml(assetFile, fallbackEmoji, sizeClass = 'w-4 h-4') {
       return `<img src="./assets/${assetFile}" alt="${fallbackEmoji}" class="emoji-asset-img ${sizeClass}" onerror="this.replaceWith(document.createTextNode('${fallbackEmoji}'))">`;
-    }[cite: 2]
+    }
 
     function renderEmojiInto(el, assetFile, fallbackEmoji, sizeClass = 'w-4 h-4') {
       if (!el) return;
       el.innerHTML = getEmojiImgHtml(assetFile, fallbackEmoji, sizeClass);
-    }[cite: 2]
+    }
 
     // Canvas描画用の絵文字画像プリロード（.webp）
     const canvasEmojiImgs = {};
@@ -455,7 +455,7 @@
       lion: { file: 'emoji_lion.webp', fallback: '🦁' },
       snowflake: { file: 'emoji_snowflake.webp', fallback: '❄️' },
       dango: { file: 'emoji_dango.webp', fallback: '🍡' }
-    };[cite: 2]
+    };
 
     Object.entries(CANVAS_EMOJI_MAP).forEach(([key, cfg]) => {
       const img = new Image();
@@ -463,7 +463,7 @@
         canvasEmojiImgs[key] = img;
       };
       img.src = `./assets/${cfg.file}`;
-    });[cite: 2]
+    });
 
     function drawCanvasEmoji(key, cx, cy, size) {
       const img = canvasEmojiImgs[key];
@@ -476,7 +476,7 @@
         ctx.textBaseline = 'middle';
         ctx.fillText(fallback, cx, cy);
       }
-    }[cite: 2]
+    }
 
     /**
      * ============================================================================
@@ -597,7 +597,7 @@
         removeBlackBg: false,
         scale: 1.0
       }
-    ];[cite: 2]
+    ];
 
     // ----------------------------------------------------------------------------
     // 1. Web Audio API お正月お囃子＆モンサバ効果音エンジン
@@ -700,9 +700,9 @@
           osc.stop(now + durs[idx]);
         });
       }
-    }[cite: 2]
+    }
 
-    const sound = new SoundEngine();[cite: 2]
+    const sound = new SoundEngine();
 
     // ----------------------------------------------------------------------------
     // 2. フォールバック用 ちびキャラSVG生成（GIF未配置時の自動表示用）
@@ -763,7 +763,7 @@
       </svg>`;
 
       return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-    }[cite: 2]
+    }
 
     // ----------------------------------------------------------------------------
     // 3. ゲーム状態管理（出走数は6体固定）
@@ -787,8 +787,9 @@
       clouds: [],
       lastTimestamp: 0,
       slowMoFactor: 1.0,
-      lastResultData: null
-    };[cite: 2]
+      lastResultData: null,
+      commentaryCooldown: 0
+    };
 
     const canvas = document.getElementById('raceCanvas');
     const ctx = canvas ? canvas.getContext('2d') : null;
@@ -803,7 +804,7 @@
     const distanceDisplay = document.getElementById('distanceDisplay');
     const overlayBanner = document.getElementById('overlayBanner');
     const overlayText = document.getElementById('overlayText');
-    const photoFinishBadge = document.getElementById('photoFinishBadge');[cite: 2]
+    const photoFinishBadge = document.getElementById('photoFinishBadge');
 
     // ----------------------------------------------------------------------------
     // 4. GitHub Pages `./assets/*.gif` 自動検出 ＆ レーサー初期化（6体ランダム選出）
@@ -908,7 +909,7 @@
         const j = Math.floor(Math.random() * (i + 1));
         [arr[i], arr[j]] = [arr[j], arr[i]];
       }
-    }[cite: 2, 3]
+    }
 
     // ----------------------------------------------------------------------------
     // 5. 歩くGIFアニメーションDOMオーバーレイ構築＆スタイル反映
@@ -1009,7 +1010,7 @@
           r.badgeEl.classList.add('hidden');
         }
       });
-    }[cite: 2]
+    }
 
     // ----------------------------------------------------------------------------
     // 6. コースギミック＆梅の花びら生成
@@ -1060,6 +1061,7 @@
       STATE.particles = [];
       STATE.floatingTexts = [];
       STATE.slowMoFactor = 1.0;
+      STATE.commentaryCooldown = 0;
 
       STATE.racers.forEach((r, idx) => {
         r.x = 10;
@@ -1087,7 +1089,7 @@
     function resetAndSwapRacers() {
       initRacers();
       showToast('出走タタを入れ替えてリセットしました！');
-    }[cite: 2]
+    }
 
     // ----------------------------------------------------------------------------
     // 7. 出走タタ選択カードUI（プレイヤー向け・設定ボタンなし）
@@ -1200,7 +1202,7 @@
           dot.style.zIndex = isOshi ? '10' : '1';
         }
       });
-    }[cite: 2]
+    }
 
     // ----------------------------------------------------------------------------
     // 8. レース進行エンジン
@@ -1233,6 +1235,12 @@
       }, 850);
     }
 
+    function updateCommentary(htmlText) {
+      if (STATE.commentaryCooldown > 0) return;
+      raceCommentary.innerHTML = htmlText;
+      STATE.commentaryCooldown = 1.3;
+    }
+
     function updateRace(dt) {
       STATE.sakuraPetals.forEach(p => {
         p.x += p.vx * dt;
@@ -1246,6 +1254,10 @@
       });
 
       if (STATE.status !== 'RACING') return;
+
+      if (STATE.commentaryCooldown > 0) {
+        STATE.commentaryCooldown = Math.max(0, STATE.commentaryCooldown - dt);
+      }
 
       const leaderX = Math.max(...STATE.racers.map(r => r.x));
       if (leaderX > STATE.trackLength - 65 && STATE.racersFinishedCount === 0) {
@@ -1279,7 +1291,7 @@
           sound.playBoost();
           spawnFloatingText(r.x, r.lane, `🎍${r.skill}！`, '#fef08a');
           spawnParticles(r.x, r.lane, r.color, 12);
-          raceCommentary.innerHTML = `${getEmojiImgHtml('emoji_sparkles.webp', '✨', 'w-5 h-5')}<span>${r.name} が「${r.skill}」を発動して急加速！</span>`;
+          updateCommentary(`${getEmojiImgHtml('emoji_sparkles.webp', '✨', 'w-5 h-5')}<span>${r.name} が「${r.skill}」を発動して急加速！</span>`);
         }
 
         let currentSpeed = r.baseSpeed + catchupBonus + randomSwing;
@@ -1305,7 +1317,7 @@
                 spawnFloatingText(r.x, r.lane, obs.label, '#fde047');
                 spawnParticles(r.x, r.lane, '#f59e0b', 10);
                 if (obs.type === 'ZOMBIE_APPEAR') {
-                  raceCommentary.innerHTML = `${getEmojiImgHtml('emoji_lion.webp', '🦁', 'w-6 h-6')}<span>コースにゾンビが登場！${r.name} が猛ダッシュ！</span>`;
+                  updateCommentary(`${getEmojiImgHtml('emoji_lion.webp', '🦁', 'w-6 h-6')}<span>コースにゾンビが登場！${r.name} が猛ダッシュ！</span>`);
                 }
               } else {
                 sound.playTrap();
@@ -1325,7 +1337,7 @@
           if (r.finishRank === 1) {
             sound.playTaiko(145, 0.4);
             spawnFloatingText(r.x, r.lane, '👑 1着ゴール！！', '#fde047');
-            raceCommentary.innerHTML = `${getEmojiImgHtml('emoji_party.webp', '🎉', 'w-5 h-5')}<span>1位は「${r.name}」！開運神社ゲートを突破！</span>`;
+            updateCommentary(`${getEmojiImgHtml('emoji_party.webp', '🎉', 'w-5 h-5')}<span>1位は「${r.name}」！開運神社ゲートを突破！</span>`);
           }
         }
       });
@@ -1335,7 +1347,7 @@
 
       const viewMeters = getViewMeters();
       const targetCamX = Math.max(0, Math.min(STATE.trackLength - viewMeters + 85, activeLeaderX - viewMeters * 0.65));
-      STATE.cameraX += (targetCamX - STATE.cameraX) * 5.2 * dt;
+      STATE.cameraX += (targetCamX - STATE.cameraX) * 3.6 * dt;
 
       updateMinimap();
 
@@ -1365,15 +1377,18 @@
     }
 
     function spawnFloatingText(meterX, lane, text, color) {
+      const originScreenX = meterToScreenX(meterX) + 18;
       STATE.floatingTexts.push({
         x: meterX,
+        anchorScreenX: originScreenX,
         lane: lane,
         text: text,
         color: color,
-        life: 1.25,
-        offsetY: 0
+        life: 1.55,
+        maxLife: 1.55,
+        offsetY: -10
       });
-    }[cite: 2]
+    }
 
     // ----------------------------------------------------------------------------
     // 9. お正月×モンサバ 初日の出＆開運神社アリーナ Canvas描画
@@ -1387,7 +1402,7 @@
     }
 
     function getViewMeters() {
-      return canvas.width < 640 ? 150 : 235;
+      return canvas.width < 640 ? 190 : 275;
     }
 
     function meterToScreenX(meterX) {
@@ -1615,22 +1630,45 @@
       for (let i = STATE.floatingTexts.length - 1; i >= 0; i--) {
         const ft = STATE.floatingTexts[i];
         ft.life -= dt;
-        ft.offsetY -= 24 * dt;
+        ft.offsetY -= 12 * dt;
         if (ft.life <= 0) {
           STATE.floatingTexts.splice(i, 1);
           continue;
         }
-        const fx = meterToScreenX(ft.x) + 18;
-        const fy = trackTop + (ft.lane + 0.25) * laneHeight + ft.offsetY;
+
+        const worldScreenX = meterToScreenX(ft.x) + 18;
+        const blendedX = worldScreenX * 0.25 + ft.anchorScreenX * 0.75;
+        const fx = Math.min(w - 95, Math.max(95, blendedX));
+        const fy = Math.max(trackTop + 18, trackTop + (ft.lane + 0.22) * laneHeight + ft.offsetY);
+        const alpha = Math.min(1, ft.life / 0.35);
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
         ctx.font = '900 13px "M PLUS Rounded 1c"';
         ctx.textAlign = 'center';
-        ctx.strokeStyle = '#2c1810';
-        ctx.lineWidth = 3.5;
-        ctx.strokeText(ft.text, fx, fy);
+        ctx.textBaseline = 'middle';
+
+        const textWidth = ctx.measureText(ft.text).width;
+        const padX = 10;
+        const boxW = textWidth + padX * 2;
+        const boxH = 22;
+        const rx = fx - boxW / 2;
+        const ry = fy - boxH / 2;
+        const radius = 11;
+
+        ctx.fillStyle = 'rgba(44, 24, 16, 0.88)';
+        ctx.strokeStyle = ft.color;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.roundRect(rx, ry, boxW, boxH, radius);
+        ctx.fill();
+        ctx.stroke();
+
         ctx.fillStyle = ft.color;
-        ctx.fillText(ft.text, fx, fy);
+        ctx.fillText(ft.text, fx, fy + 0.5);
+        ctx.restore();
       }
-    }[cite: 2]
+    }
 
     // ----------------------------------------------------------------------------
     // 10. おみくじ結果モーダル表示
@@ -1712,7 +1750,7 @@
       toast._timer = setTimeout(() => {
         toast.classList.add('hidden');
       }, 2800);
-    }[cite: 2, 3]
+    }
 
     // ----------------------------------------------------------------------------
     // 11. イベントリスナー登録
