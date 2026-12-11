@@ -337,7 +337,7 @@
             <img src="./assets/emoji_kadomatsu.webp" alt="🎍" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('🎍'))">
           </span>
           <span id="resultRarityBadge" class="bg-amber-400 text-[#2c1810] border-2 border-[#2c1810] text-xs font-pop-title px-3 py-0.5 rounded-full">
-            SSR 最高運！
+            SSR 初夢覚醒運！
           </span>
         </div>
 
@@ -359,7 +359,7 @@
         <!-- 神託メッセージ -->
         <div class="bg-rose-50 border-2 border-[#2c1810] rounded-2xl p-3 mb-3 text-center">
           <p class="font-extrabold text-sm sm:text-base text-[#2c1810]" id="resultPoem">
-            「T4進化の光がフィールドを包み、黄金の宝箱が次々と舞い降りる最高の一年になるぞ！」
+            「初日の出とT4覚醒の光で、最高の一年が開幕！」
           </p>
         </div>
 
@@ -384,20 +384,20 @@
         <!-- 運勢詳細（4項目） -->
         <div class="bg-white border-2 border-[#2c1810] rounded-2xl p-3 space-y-1.5 text-xs sm:text-sm font-bold mb-3">
           <div class="flex items-start gap-2">
-            <span class="bg-rose-500 text-white text-[11px] font-extrabold px-2 py-0.5 rounded-md border border-[#2c1810] shrink-0">勝負・ガチャ運</span>
-            <span class="text-[#2c1810]" id="resultGacha">神引き連発！欲しいタタが次々と仲間に加わる！</span>
+            <span class="bg-rose-500 text-white text-[11px] font-extrabold px-2 py-0.5 rounded-md border border-[#2c1810] shrink-0">ゾンビラッシュ運</span>
+            <span class="text-[#2c1810]" id="resultZombieRush">ゾンビラッシュ無双！大群も一気になぎ倒す！</span>
           </div>
           <div class="flex items-start gap-2">
             <span class="bg-amber-400 text-[#2c1810] text-[11px] font-extrabold px-2 py-0.5 rounded-md border border-[#2c1810] shrink-0">金運・お年玉</span>
-            <span class="text-[#2c1810]" id="resultMoney">ゴールドラッシュ到来！お年玉や臨時収入の予感。</span>
+            <span class="text-[#2c1810]" id="resultMoney">ゴールド大漁！お年玉や臨時収入の予感！</span>
           </div>
           <div class="flex items-start gap-2">
             <span class="bg-sky-400 text-[#2c1810] text-[11px] font-extrabold px-2 py-0.5 rounded-md border border-[#2c1810] shrink-0">仕事・学業</span>
-            <span class="text-[#2c1810]" id="resultWork">範囲スキルのように努力の成果が一気に広がる！</span>
+            <span class="text-[#2c1810]" id="resultWork">範囲スキル級に努力の成果が一気に広がる！</span>
           </div>
           <div class="flex items-start gap-2">
             <span class="bg-pink-400 text-[#2c1810] text-[11px] font-extrabold px-2 py-0.5 rounded-md border border-[#2c1810] shrink-0">対人・恋愛</span>
-            <span class="text-[#2c1810]" id="resultLove">プラビの応援ダンス並みに素敵なご縁が舞い込む！</span>
+            <span class="text-[#2c1810]" id="resultLove">プラビの応援ダンス並みにご縁と人気が集まる！</span>
           </div>
         </div>
 
@@ -432,16 +432,18 @@
     通知メッセージ
   </div>
 
-  <script>
+  <script type="module">
+    import { FORTUNE_VARIATIONS, pickRandomLine, generateFortuneForRank } from './fortune-data.js';[cite: 3]
+
     // 絵文字画像ヘルパー（./assets/ からwebp画像を取得し、未配置時は絵文字にフォールバック）
     function getEmojiImgHtml(assetFile, fallbackEmoji, sizeClass = 'w-4 h-4') {
       return `<img src="./assets/${assetFile}" alt="${fallbackEmoji}" class="emoji-asset-img ${sizeClass}" onerror="this.replaceWith(document.createTextNode('${fallbackEmoji}'))">`;
-    }
+    }[cite: 2]
 
     function renderEmojiInto(el, assetFile, fallbackEmoji, sizeClass = 'w-4 h-4') {
       if (!el) return;
       el.innerHTML = getEmojiImgHtml(assetFile, fallbackEmoji, sizeClass);
-    }
+    }[cite: 2]
 
     // Canvas描画用の絵文字画像プリロード（.webp）
     const canvasEmojiImgs = {};
@@ -453,7 +455,7 @@
       lion: { file: 'emoji_lion.webp', fallback: '🦁' },
       snowflake: { file: 'emoji_snowflake.webp', fallback: '❄️' },
       dango: { file: 'emoji_dango.webp', fallback: '🍡' }
-    };
+    };[cite: 2]
 
     Object.entries(CANVAS_EMOJI_MAP).forEach(([key, cfg]) => {
       const img = new Image();
@@ -461,7 +463,7 @@
         canvasEmojiImgs[key] = img;
       };
       img.src = `./assets/${cfg.file}`;
-    });
+    });[cite: 2]
 
     function drawCanvasEmoji(key, cx, cy, size) {
       const img = canvasEmojiImgs[key];
@@ -474,7 +476,7 @@
         ctx.textBaseline = 'middle';
         ctx.fillText(fallback, cx, cy);
       }
-    }
+    }[cite: 2]
 
     /**
      * ============================================================================
@@ -595,7 +597,7 @@
         removeBlackBg: false,
         scale: 1.0
       }
-    ];
+    ];[cite: 2]
 
     // ----------------------------------------------------------------------------
     // 1. Web Audio API お正月お囃子＆モンサバ効果音エンジン
@@ -698,9 +700,9 @@
           osc.stop(now + durs[idx]);
         });
       }
-    }
+    }[cite: 2]
 
-    const sound = new SoundEngine();
+    const sound = new SoundEngine();[cite: 2]
 
     // ----------------------------------------------------------------------------
     // 2. フォールバック用 ちびキャラSVG生成（GIF未配置時の自動表示用）
@@ -761,82 +763,10 @@
       </svg>`;
 
       return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-    }
+    }[cite: 2]
 
     // ----------------------------------------------------------------------------
-    // 3. お正月おみくじ運勢マスターデータ（6体レース向け・1位〜6位）
-    // ----------------------------------------------------------------------------
-    const FORTUNE_DATA = [
-      {
-        rank: 1,
-        title: '超大吉',
-        rarity: 'SSR 初夢覚醒運！',
-        poem: '「初日の出とT4進化の虹色オーラがあなたの全身を包み、最高の幸福が次々と舞い降りる伝説の年になるぞ！」',
-        itemIcon: '🎍', itemAsset: 'emoji_kadomatsu.webp', itemName: '黄金の開運門松',
-        gacha: '新春神引き連発！お目当てのタタもSSRも一発召喚の予感！',
-        money: 'ゴールドフィーバー到来！お年玉や臨時収入がザクザク！',
-        work: '範囲スキルのように努力の成果が周囲へ一気に広がる！',
-        love: 'プラビの応援ダンス並みに素敵なご縁と人気が集まる！'
-      },
-      {
-        rank: 2,
-        title: '大吉',
-        rarity: 'SR 新春絶好調！',
-        poem: '「お年玉ジェムが雨のように降り注ぎ、レベルアップの快進撃でライバルに大差をつける吉兆なり！」',
-        itemIcon: '🧧', itemAsset: 'emoji_red_envelope.webp', itemName: 'お年玉カードパック',
-        gacha: '引き強モード突入！欲しいピースが着実に揃う一年。',
-        money: '堅実な貯蓄とちょっとした幸運が重なりお財布ホクホク。',
-        work: 'チームの中心として大活躍！新しい挑戦も大成功。',
-        love: '笑顔と元気な新年の挨拶が最高の幸運を引き寄せる！'
-      },
-      {
-        rank: 3,
-        title: '吉',
-        rarity: 'R+ 快進撃運',
-        poem: '「属性相性を味方につければどんなウェーブも楽々突破！仲間のサポートで勝利を掴もう！」',
-        itemIcon: '🍊', itemAsset: 'emoji_tangerine.webp', itemName: 'ピカピカの実',
-        gacha: 'コツコツ回せば確定枠でしっかりお目当てをゲット！',
-        money: '必要な時に必要な分がしっかり入ってくる安定運。',
-        work: '得意分野を伸ばすことで周囲から頼られる存在に。',
-        love: '共通のゲームや趣味の話題から仲が深まる予感。'
-      },
-      {
-        rank: 4,
-        title: '中吉',
-        rarity: 'R 安定成長運',
-        poem: '「焦らず陣形を整えれば、終盤のボスラッシュも余裕を持って攻略できる充実の一年！」',
-        itemIcon: '🪁', itemAsset: 'emoji_kite.webp', itemName: '必勝開運たこ揚げ',
-        gacha: '深追いせずマイペースに楽しむと意外な当たりが来る！',
-        money: '計画的なお小遣い・予算管理で大きな買い物も成功。',
-        work: '丁寧な準備と確認が評価アップの秘訣。',
-        love: '自然体で接することで心地よい友情・愛情が育つ。'
-      },
-      {
-        rank: 5,
-        title: '小吉',
-        rarity: 'N+ ほのぼの運',
-        poem: '「小さな経験値も集めれば大いなる進化へ繋がる！日々の小さなラッキーを大切にしよう！」',
-        itemIcon: '🍡', itemAsset: 'emoji_dango.webp', itemName: '開運紅白お餅',
-        gacha: '無料ガチャやログインボーナスに思わぬ幸運あり！',
-        money: 'ちょっとした節約が後で大きな余裕を生む一年。',
-        work: '周りの人のサポートに回ると巡り巡って自分に返ってくる。',
-        love: '感謝の「ありがとう」を伝えると絆がグッと深まる。'
-      },
-      {
-        rank: 6,
-        title: '末吉',
-        rarity: '大器晩成運',
-        poem: '「今は力を蓄えて進化素材を集める時！後半に向けて一気に逆転ダッシュが決まるぞ！」',
-        itemIcon: '🛡️', itemAsset: 'emoji_shield.webp', itemName: 'コロカメの紅白甲羅',
-        gacha: '温存が吉！ここぞというイベントまで石を貯めよう。',
-        money: '衝動買いをグッと我慢すれば後半に大きなチャンス到来。',
-        work: '基礎固めに最適！じっくり学んだことが武器になる。',
-        love: '焦らずゆっくり距離を縮めることで信頼が生まれる。'
-      }
-    ];
-
-    // ----------------------------------------------------------------------------
-    // 4. ゲーム状態管理（出走数は6体固定）
+    // 3. ゲーム状態管理（出走数は6体固定）
     // ----------------------------------------------------------------------------
     const FIXED_RACER_COUNT = 6;
 
@@ -858,7 +788,7 @@
       lastTimestamp: 0,
       slowMoFactor: 1.0,
       lastResultData: null
-    };
+    };[cite: 2]
 
     const canvas = document.getElementById('raceCanvas');
     const ctx = canvas ? canvas.getContext('2d') : null;
@@ -873,10 +803,10 @@
     const distanceDisplay = document.getElementById('distanceDisplay');
     const overlayBanner = document.getElementById('overlayBanner');
     const overlayText = document.getElementById('overlayText');
-    const photoFinishBadge = document.getElementById('photoFinishBadge');
+    const photoFinishBadge = document.getElementById('photoFinishBadge');[cite: 2]
 
     // ----------------------------------------------------------------------------
-    // 5. GitHub Pages `./assets/*.gif` 自動検出 ＆ レーサー初期化（6体ランダム選出）
+    // 4. GitHub Pages `./assets/*.gif` 自動検出 ＆ レーサー初期化（6体ランダム選出）
     // ----------------------------------------------------------------------------
     const loadedAssetCache = {};
 
@@ -903,19 +833,22 @@
       STATE.racerCount = count;
 
       const selectedConfigs = pickRandomRacersConfig(count);
-      const fortuneIndices = Array.from({ length: count }, (_, i) => i);
-      shuffleArray(fortuneIndices);
+      const fortuneRanks = Array.from({ length: count }, (_, i) => i + 1);
+      shuffleArray(fortuneRanks);
 
       STATE.racers = selectedConfigs.map((cfg, idx) => {
         const fallbackSvg = createChibiTataDataUrl(cfg);
         const cachedUrl = loadedAssetCache[cfg.id];
+        const assignedRank = fortuneRanks[idx];
+        const rankPool = FORTUNE_VARIATIONS[assignedRank] || FORTUNE_VARIATIONS[3];
 
         const racerObj = {
           ...cfg,
           fallbackSrc: fallbackSvg,
           spriteSrc: cachedUrl || fallbackSvg,
           isAssetLoaded: !!cachedUrl,
-          assignedFortuneIdx: fortuneIndices[idx],
+          assignedFortuneRank: assignedRank,
+          assignedFortunePreviewTitle: pickRandomLine(rankPool.titles, '吉'),
           x: 10,
           lane: idx,
           speed: 0,
@@ -975,10 +908,10 @@
         const j = Math.floor(Math.random() * (i + 1));
         [arr[i], arr[j]] = [arr[j], arr[i]];
       }
-    }
+    }[cite: 2, 3]
 
     // ----------------------------------------------------------------------------
-    // 6. 歩くGIFアニメーションDOMオーバーレイ構築＆スタイル反映
+    // 5. 歩くGIFアニメーションDOMオーバーレイ構築＆スタイル反映
     // ----------------------------------------------------------------------------
     function buildRacerDomElements() {
       racerDomLayer.innerHTML = '';
@@ -1076,10 +1009,10 @@
           r.badgeEl.classList.add('hidden');
         }
       });
-    }
+    }[cite: 2]
 
     // ----------------------------------------------------------------------------
-    // 7. コースギミック＆梅の花びら生成
+    // 6. コースギミック＆梅の花びら生成
     // ----------------------------------------------------------------------------
     function generateTrackObjects() {
       STATE.obstacles = [];
@@ -1151,21 +1084,19 @@
       syncRacerDomPositions();
     }
 
-    // リセットボタン押下時：出走タタメンバーをシャッフルして入れ替え＆位置リセット
     function resetAndSwapRacers() {
       initRacers();
       showToast('出走タタを入れ替えてリセットしました！');
-    }
+    }[cite: 2]
 
     // ----------------------------------------------------------------------------
-    // 8. 出走タタ選択カードUI（プレイヤー向け・設定ボタンなし）
+    // 7. 出走タタ選択カードUI（プレイヤー向け・設定ボタンなし）
     // ----------------------------------------------------------------------------
     function renderRacerCards() {
       racerListGrid.innerHTML = '';
 
       STATE.racers.forEach((racer, idx) => {
         const isOshi = racer.id === STATE.selectedOshiId;
-        const assignedFortune = FORTUNE_DATA[racer.assignedFortuneIdx] || FORTUNE_DATA[0];
 
         const card = document.createElement('div');
         card.className = `monsaba-subpanel p-2.5 flex flex-col justify-between gap-2 transition cursor-pointer ${
@@ -1207,7 +1138,7 @@
             <span>${racer.element}</span>
           </span>
           <span class="text-[10px] font-extrabold text-rose-700">
-            ${STATE.ruleMode === 'first' ? `運勢: ${assignedFortune.title}` : `#${idx + 1}枠`}
+            ${STATE.ruleMode === 'first' ? `運勢: ${racer.assignedFortunePreviewTitle}` : `#${idx + 1}枠`}
           </span>
         `;
 
@@ -1269,10 +1200,10 @@
           dot.style.zIndex = isOshi ? '10' : '1';
         }
       });
-    }
+    }[cite: 2]
 
     // ----------------------------------------------------------------------------
-    // 9. レース進行エンジン
+    // 8. レース進行エンジン
     // ----------------------------------------------------------------------------
     function startRaceSequence() {
       if (STATE.status === 'COUNTDOWN' || STATE.status === 'RACING') return;
@@ -1442,10 +1373,10 @@
         life: 1.25,
         offsetY: 0
       });
-    }
+    }[cite: 2]
 
     // ----------------------------------------------------------------------------
-    // 10. お正月×モンサバ 初日の出＆開運神社アリーナ Canvas描画
+    // 9. お正月×モンサバ 初日の出＆開運神社アリーナ Canvas描画
     // ----------------------------------------------------------------------------
     function resizeCanvas() {
       if (!canvas || !ctx) return;
@@ -1699,36 +1630,39 @@
         ctx.fillStyle = ft.color;
         ctx.fillText(ft.text, fx, fy);
       }
-    }
+    }[cite: 2]
 
     // ----------------------------------------------------------------------------
-    // 11. おみくじ結果モーダル表示
+    // 10. おみくじ結果モーダル表示
     // ----------------------------------------------------------------------------
     function openOmikujiResultModal() {
       sound.playFanfare();
 
       let targetRacer = STATE.finishOrder[0];
-      let fortune = FORTUNE_DATA[0];
+      let fortune = generateFortuneForRank(1);
       let triggerText = '';
 
       if (STATE.ruleMode === 'oshi') {
         const oshiRacer = STATE.racers.find(r => r.id === STATE.selectedOshiId) || STATE.finishOrder[0];
         const rank = oshiRacer.finishRank || 1;
         targetRacer = oshiRacer;
-        const fIdx = Math.min(FORTUNE_DATA.length - 1, rank - 1);
-        fortune = FORTUNE_DATA[fIdx];
+        fortune = generateFortuneForRank(rank);
         triggerText = `推しタタ「${oshiRacer.name}」が ${rank}位 でゴール！`;
       } else {
         const winner = STATE.finishOrder[0];
         targetRacer = winner;
-        fortune = FORTUNE_DATA[winner.assignedFortuneIdx] || FORTUNE_DATA[0];
+        fortune = generateFortuneForRank(winner.assignedFortuneRank || 1);
+        fortune.title = winner.assignedFortunePreviewTitle || fortune.title;
         triggerText = `1位ゴール「${winner.name}」が運んできた御神籤！`;
       }
+
+      const fullPoem = `${fortune.poem}（${targetRacer.name}）`;
 
       STATE.lastResultData = {
         racerName: targetRacer.name,
         rank: targetRacer.finishRank,
         fortune: fortune,
+        fullPoem: fullPoem,
         triggerText: triggerText,
         elementIcon: targetRacer.elementIcon,
         element: targetRacer.element,
@@ -1744,12 +1678,12 @@
       document.getElementById('resultRarityBadge').textContent = fortune.rarity;
       document.getElementById('resultTriggerReason').textContent = triggerText;
       document.getElementById('resultFortuneTitle').textContent = fortune.title;
-      document.getElementById('resultPoem').textContent = fortune.poem;
+      document.getElementById('resultPoem').textContent = fullPoem;
       renderEmojiInto(document.getElementById('resultElementIcon'), targetRacer.elementAsset, targetRacer.elementIcon, 'w-6 h-6');
       document.getElementById('resultLuckySkill').textContent = `${targetRacer.element}属性 / ${targetRacer.skill}`;
       renderEmojiInto(document.getElementById('resultItemIcon'), fortune.itemAsset, fortune.itemIcon, 'w-6 h-6');
       document.getElementById('resultLuckyItem').textContent = fortune.itemName;
-      document.getElementById('resultGacha').textContent = fortune.gacha;
+      document.getElementById('resultZombieRush').textContent = fortune.zombieRush;
       document.getElementById('resultMoney').textContent = fortune.money;
       document.getElementById('resultWork').textContent = fortune.work;
       document.getElementById('resultLove').textContent = fortune.love;
@@ -1778,10 +1712,10 @@
       toast._timer = setTimeout(() => {
         toast.classList.add('hidden');
       }, 2800);
-    }
+    }[cite: 2, 3]
 
     // ----------------------------------------------------------------------------
-    // 12. イベントリスナー登録
+    // 11. イベントリスナー登録
     // ----------------------------------------------------------------------------
     window.addEventListener('resize', resizeCanvas);
 
@@ -1811,7 +1745,6 @@
       syncRacerDomPositions();
     });
 
-    // 運勢シャッフル押下時：運勢割り当ての再抽選に加えて、出走タタ6体の入れ替えも行う
     document.getElementById('btnRandomizeFortunes').addEventListener('click', () => {
       initRacers();
       showToast('出走タタと運勢をシャッフルして入れ替えました！');
@@ -1846,7 +1779,7 @@
         `【今年の運勢】${d.fortune.title}（${d.fortune.rarity}）\n` +
         `【ラッキー属性】${d.elementIcon}${d.element}属性（${d.skill}）\n` +
         `【開運アイテム】${d.fortune.itemIcon}${d.fortune.itemName}\n` +
-        `${d.fortune.poem}`;
+        `${d.fullPoem}`;
 
       const textarea = document.createElement('textarea');
       textarea.value = shareText;
@@ -1864,13 +1797,13 @@
     });
 
     // ----------------------------------------------------------------------------
-    // 13. アプリ起動
+    // 12. アプリ起動
     // ----------------------------------------------------------------------------
-    window.onload = function () {
+    window.addEventListener('load', () => {
       resizeCanvas();
       initRacers();
       requestAnimationFrame(renderLoop);
-    };
+    });
   </script>
 </body>
 </html>
