@@ -5,7 +5,7 @@ export const COMMON_LUCKY_ITEMS = [
   { icon: '👑', asset: 'emoji_cans.webp', name: 'エナジードリンク' },
   { icon: '🧧', asset: 'emoji_red_envelope.webp', name: 'カードパック' },
   { icon: '🍊', asset: 'emoji_tangerine.webp', name: 'ピカピカの実' },
-  { icon: '🥁', asset: 'emoji_taiko.webp', name: '逆転の開運和太鼓' }
+  { icon: '🥁', asset: 'emoji_hosinohukuro.webp', name: '星の袋' }
 ];
 
 export const FORTUNE_VARIATIONS = {
