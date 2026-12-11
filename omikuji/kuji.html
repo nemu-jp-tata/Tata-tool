@@ -789,7 +789,8 @@
       slowMoFactor: 1.0,
       lastResultData: null,
       commentaryCooldown: 0,
-      dramaCooldown: 0,
+      dramaTriggered: false,
+      guaranteedWinnerId: null,
       cutinTimer: null
     };
 
@@ -1097,7 +1098,8 @@
       STATE.floatingTexts = [];
       STATE.slowMoFactor = 1.0;
       STATE.commentaryCooldown = 0;
-      STATE.dramaCooldown = 0;
+      STATE.dramaTriggered = false;
+      STATE.guaranteedWinnerId = null;
 
       STATE.racers.forEach((r, idx) => {
         r.x = 10;
@@ -1240,7 +1242,7 @@
     }
 
     // ----------------------------------------------------------------------------
-    // 8. レース進行エンジン（一発逆転時のみカットイン発動）
+    // 8. レース進行エンジン（カットイン発動時は1位を確定させる）
     // ----------------------------------------------------------------------------
     function startRaceSequence() {
       if (STATE.status === 'COUNTDOWN' || STATE.status === 'RACING') return;
@@ -1261,6 +1263,16 @@
       STATE.commentaryCooldown = cooldownSec;
     }
 
+    function lockFirstPlaceToRacer(winnerId) {
+      STATE.guaranteedWinnerId = winnerId;
+      STATE.racers.forEach(other => {
+        if (other.id !== winnerId && !other.finished) {
+          other.stateEffect = null;
+          other.effectTimer = 0;
+        }
+      });
+    }
+
     function updateRace(dt) {
       STATE.sakuraPetals.forEach(p => {
         p.x += p.vx * dt;
@@ -1278,9 +1290,6 @@
       if (STATE.commentaryCooldown > 0) {
         STATE.commentaryCooldown = Math.max(0, STATE.commentaryCooldown - dt);
       }
-      if (STATE.dramaCooldown > 0) {
-        STATE.dramaCooldown = Math.max(0, STATE.dramaCooldown - dt);
-      }
 
       const activeRacers = STATE.racers.filter(r => !r.finished);
       const leaderX = Math.max(...STATE.racers.map(r => r.x));
@@ -1294,8 +1303,8 @@
 
       const effectiveDt = dt * STATE.slowMoFactor;
 
-      // 一発逆転ドラマ発生時のみカットインを表示
-      if (activeRacers.length >= 2 && STATE.dramaCooldown <= 0 && leaderX >= 780 && leaderX < STATE.trackLength - 15) {
+      // 一発逆転ドラマ発生時（1レースにつき1回まで）にカットインを表示し、1位を確定する
+      if (!STATE.dramaTriggered && STATE.racersFinishedCount === 0 && activeRacers.length >= 2 && leaderX >= 780 && leaderX < STATE.trackLength - 20) {
         const sortedActive = [...activeRacers].sort((a, b) => b.x - a.x);
         const frontRunner = sortedActive[0];
         const lastRunner = sortedActive[sortedActive.length - 1];
@@ -1303,27 +1312,38 @@
 
         if (gap >= 35) {
           const roll = Math.random();
-          if (roll < 0.014 && !frontRunner.stateEffect) {
+          if (roll < 0.022) {
+            const challenger = sortedActive.length >= 3
+              ? sortedActive[1 + Math.floor(Math.random() * (sortedActive.length - 1))]
+              : lastRunner;
+            STATE.dramaTriggered = true;
             frontRunner.stateEffect = 'BRAKE';
-            frontRunner.effectTimer = 1.5;
+            frontRunner.effectTimer = 999;
+            challenger.stateEffect = 'SUPER_SURGE';
+            challenger.effectTimer = 999;
+            lockFirstPlaceToRacer(challenger.id);
             sound.playTrap();
             triggerComebackCutin(`<span>🛑 一発逆転チャンス！先頭「${frontRunner.name}」大ブレーキ！</span>`, 'brake');
             spawnFloatingText(frontRunner.x, frontRunner.lane, '🛑 ゴール前大ブレーキ！！', '#fda4af');
             spawnParticles(frontRunner.x, frontRunner.lane, '#f43f5e', 10);
-            updateCommentary(`<span>🛑 なんと先頭の「${frontRunner.name}」がゴール前で大ブレーキ！</span>`, 2.2);
-            STATE.dramaCooldown = 6.5;
-          } else if (roll >= 0.014 && roll < 0.028 && !lastRunner.stateEffect) {
+            updateCommentary(`<span>🛑 なんと先頭の「${frontRunner.name}」がゴール前で大ブレーキ！1位は「${challenger.name}」か！？</span>`, 2.2);
+          } else if (roll >= 0.022 && roll < 0.044) {
+            STATE.dramaTriggered = true;
             lastRunner.stateEffect = 'SUPER_SURGE';
-            lastRunner.effectTimer = 2.0;
+            lastRunner.effectTimer = 999;
+            lockFirstPlaceToRacer(lastRunner.id);
             sound.playBoost();
             triggerComebackCutin(`${getEmojiImgHtml('emoji_fire.webp', '🔥', 'w-7 h-7')}<span>一発逆転！最後尾「${lastRunner.name}」爆走ごぼう抜き！！</span>`, 'surge');
             spawnFloatingText(lastRunner.x, lastRunner.lane, '🔥 最後尾から爆走ごぼう抜き！！', '#fde047');
             spawnParticles(lastRunner.x, lastRunner.lane, '#fb923c', 16);
-            updateCommentary(`${getEmojiImgHtml('emoji_fire.webp', '🔥', 'w-5 h-5')}<span>最後尾の「${lastRunner.name}」が爆走ごぼう抜きを開始！！</span>`, 2.2);
-            STATE.dramaCooldown = 6.5;
+            updateCommentary(`${getEmojiImgHtml('emoji_fire.webp', '🔥', 'w-5 h-5')}<span>最後尾の「${lastRunner.name}」が爆走ごぼう抜きで1位を奪取！！</span>`, 2.2);
           }
         }
       }
+
+      const guaranteedWinner = STATE.guaranteedWinnerId
+        ? STATE.racers.find(r => r.id === STATE.guaranteedWinnerId && !r.finished)
+        : null;
 
       STATE.racers.forEach(r => {
         if (r.finished) {
@@ -1331,7 +1351,7 @@
           return;
         }
 
-        if (r.effectTimer > 0) {
+        if (r.effectTimer > 0 && r.effectTimer < 100) {
           r.effectTimer -= effectiveDt;
           if (r.effectTimer <= 0) r.stateEffect = null;
         }
@@ -1343,7 +1363,7 @@
         const randomSwing = (Math.random() - 0.49) * 28;
 
         const boostChance = (isOshi ? 0.34 : 0.25) * effectiveDt;
-        if (!r.stateEffect && Math.random() < boostChance) {
+        if (!r.stateEffect && r.id !== STATE.guaranteedWinnerId && Math.random() < boostChance) {
           r.stateEffect = 'T3_BOOST';
           r.effectTimer = 1.25;
           sound.playBoost();
@@ -1354,7 +1374,7 @@
 
         let currentSpeed = r.baseSpeed + catchupBonus + oshiBonus + randomSwing;
         if (r.stateEffect === 'SUPER_SURGE') {
-          currentSpeed *= 2.05;
+          currentSpeed = Math.max(currentSpeed * 2.1, r.baseSpeed * 2.15);
         } else if (r.stateEffect === 'BRAKE') {
           currentSpeed *= 0.16;
         } else if (r.stateEffect === 'T3_BOOST') {
@@ -1363,12 +1383,26 @@
           currentSpeed *= 0.4;
         }
 
+        if (guaranteedWinner && r.id !== guaranteedWinner.id && STATE.racersFinishedCount === 0) {
+          const maxAllowedX = Math.max(10, guaranteedWinner.x - 4.5);
+          const nextX = r.x + Math.max(12, currentSpeed) * effectiveDt;
+          if (nextX > maxAllowedX) {
+            r.x = maxAllowedX;
+            r.speed = Math.max(0, (maxAllowedX - r.x) / Math.max(0.001, effectiveDt));
+            return;
+          }
+        }
+
         r.speed = Math.max(12, currentSpeed);
         r.x += r.speed * effectiveDt;
 
         STATE.obstacles.forEach(obs => {
           if (obs.lane === r.lane && !obs.triggeredBy.has(r.id) && Math.abs(r.x - obs.x) < 14) {
             obs.triggeredBy.add(r.id);
+            if (r.id === STATE.guaranteedWinnerId && obs.effect !== 'T3_BOOST') {
+              spawnFloatingText(r.x, r.lane, '🛡️開運オーラで弾いた！', '#38bdf8');
+              return;
+            }
             if ((obs.effect === 'FREEZE' || obs.effect === 'MOCHI') && (r.stateEffect === 'T3_BOOST' || r.stateEffect === 'SUPER_SURGE')) {
               spawnFloatingText(r.x, r.lane, '🛡️開運オーラで弾いた！', '#38bdf8');
             } else {
