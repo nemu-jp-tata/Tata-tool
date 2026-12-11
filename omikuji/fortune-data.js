@@ -2,18 +2,9 @@
 
 export const COMMON_LUCKY_ITEMS = [
   { icon: '🎍', asset: 'emoji_cardhole.webp', name: '報酬カード' },
-  { icon: '👑', asset: 'emoji_cans.webp', name: '覇者の黄金王冠' },
-  { icon: '🧧', asset: 'emoji_red_envelope.webp', name: 'お年玉カードパック' },
+  { icon: '👑', asset: 'emoji_cans.webp', name: 'エナジードリンク' },
+  { icon: '🧧', asset: 'emoji_red_envelope.webp', name: 'カードパック' },
   { icon: '🍊', asset: 'emoji_tangerine.webp', name: 'ピカピカの実' },
-  { icon: '⛩️', asset: 'emoji_torii.webp', name: '開運招福お守り' },
-  { icon: '✨', asset: 'emoji_sparkles.webp', name: '星屑のブースト鈴' },
-  { icon: '🪁', asset: 'emoji_kite.webp', name: '必勝開運たこ揚げ' },
-  { icon: '🍡', asset: 'emoji_dango.webp', name: '開運紅白お餅' },
-  { icon: '🐾', asset: 'emoji_paw.webp', name: 'タタの肉球チャーム' },
-  { icon: '🧊', asset: 'emoji_ice_cube.webp', name: 'ひんやりクール氷' },
-  { icon: '🌿', asset: 'emoji_grass.webp', name: '四つ葉のタタ草' },
-  { icon: '🛡️', asset: 'emoji_shield.webp', name: 'コロカメの紅白甲羅' },
-  { icon: '🪨', asset: 'emoji_rock.webp', name: 'どっしり開運岩' },
   { icon: '🥁', asset: 'emoji_taiko.webp', name: '逆転の開運和太鼓' }
 ];
 
