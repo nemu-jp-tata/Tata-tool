@@ -257,10 +257,10 @@
         <!-- アニメーションGIFをそのままのフレームレートで動かす専用DOMレイヤー -->
         <div id="racerDomLayer" class="pointer-events-none absolute inset-0 overflow-hidden z-10"></div>
 
-        <!-- カウントダウン・実況カットインバナー -->
+        <!-- 一発逆転専用カットインバナー -->
         <div id="overlayBanner" class="pointer-events-none absolute inset-0 flex items-center justify-center z-20 hidden">
-          <div id="overlayText" class="font-pop-title text-4xl sm:text-6xl text-amber-300 text-stroke-dark px-8 py-3 bg-rose-900/90 rounded-3xl border-4 border-amber-400 shadow-2xl transform transition-transform">
-            よーい…
+          <div id="overlayText" class="font-pop-title text-2xl sm:text-4xl text-amber-300 text-stroke-dark px-6 sm:px-8 py-3 bg-rose-900/95 rounded-3xl border-4 border-amber-400 shadow-2xl transform transition-transform text-center inline-flex items-center gap-2.5">
+            一発逆転！！
           </div>
         </div>
 
@@ -433,7 +433,7 @@
   </div>
 
   <script type="module">
-    import { FORTUNE_VARIATIONS, pickRandomLine, generateFortuneForRank } from './fortune-data.js';
+    import { FORTUNE_VARIATIONS, pickRandomLine, generateFortuneForRank } from './fortune-data.js';[cite: 3]
 
     // 絵文字画像ヘルパー（./assets/ からwebp画像を取得し、未配置時は絵文字にフォールバック）
     function getEmojiImgHtml(assetFile, fallbackEmoji, sizeClass = 'w-4 h-4') {
@@ -788,7 +788,9 @@
       lastTimestamp: 0,
       slowMoFactor: 1.0,
       lastResultData: null,
-      commentaryCooldown: 0
+      commentaryCooldown: 0,
+      dramaCooldown: 0,
+      cutinTimer: null
     };
 
     const canvas = document.getElementById('raceCanvas');
@@ -841,7 +843,7 @@
         const fallbackSvg = createChibiTataDataUrl(cfg);
         const cachedUrl = loadedAssetCache[cfg.id];
         const assignedRank = fortuneRanks[idx];
-        const rankPool = FORTUNE_VARIATIONS[assignedRank] || FORTUNE_VARIATIONS[3];
+        const rankPool = FORTUNE_VARIATIONS[assignedRank] || FORTUNE_VARIATIONS[3];[cite: 3]
 
         const racerObj = {
           ...cfg,
@@ -849,11 +851,11 @@
           spriteSrc: cachedUrl || fallbackSvg,
           isAssetLoaded: !!cachedUrl,
           assignedFortuneRank: assignedRank,
-          assignedFortunePreviewTitle: pickRandomLine(rankPool.titles, '吉'),
+          assignedFortunePreviewTitle: pickRandomLine(rankPool.titles, '吉'),[cite: 3]
           x: 10,
           lane: idx,
           speed: 0,
-          baseSpeed: 118 + Math.random() * 14,
+          baseSpeed: 76 + Math.random() * 10,
           stateEffect: null,
           effectTimer: 0,
           finished: false,
@@ -976,8 +978,8 @@
         r.imgEl.style.transform = r.flipX ? 'scaleX(-1)' : 'scaleX(1)';
 
         r.imgEl.classList.toggle('blend-remove-black', !!(r.removeBlackBg && r.isAssetLoaded));
-        r.imgEl.classList.toggle('aura-t3', r.stateEffect === 'T3_BOOST');
-        r.imgEl.classList.toggle('state-frozen', r.stateEffect === 'FREEZE');
+        r.imgEl.classList.toggle('aura-t3', r.stateEffect === 'T3_BOOST' || r.stateEffect === 'SUPER_SURGE');
+        r.imgEl.classList.toggle('state-frozen', r.stateEffect === 'FREEZE' || r.stateEffect === 'BRAKE');
 
         const isOshi = r.id === STATE.selectedOshiId && STATE.ruleMode === 'oshi';
         r.nameEl.innerHTML = isOshi
@@ -994,6 +996,14 @@
           r.badgeEl.className = `text-[11px] font-pop-title px-2 py-0.5 rounded-full border border-[#2c1810] mb-0.5 whitespace-nowrap z-10 inline-flex items-center gap-0.5 ${
             r.finishRank === 1 ? 'bg-amber-400 text-[#2c1810]' : 'bg-white text-[#2c1810]'
           }`;
+        } else if (r.stateEffect === 'BRAKE') {
+          r.badgeEl.classList.remove('hidden');
+          r.badgeEl.innerHTML = `<span>🛑ゴール前大ブレーキ！</span>`;
+          r.badgeEl.className = 'text-[10px] font-extrabold bg-rose-500 text-white border border-[#2c1810] px-1.5 rounded-full mb-0.5 whitespace-nowrap z-10 inline-flex items-center gap-0.5';
+        } else if (r.stateEffect === 'SUPER_SURGE') {
+          r.badgeEl.classList.remove('hidden');
+          r.badgeEl.innerHTML = `${getEmojiImgHtml('emoji_fire.webp', '🔥', 'w-3 h-3')}<span>爆走ごぼう抜き！！</span>`;
+          r.badgeEl.className = 'text-[10px] font-extrabold bg-orange-400 text-[#2c1810] border border-[#2c1810] px-1.5 rounded-full mb-0.5 whitespace-nowrap z-10 inline-flex items-center gap-0.5';
         } else if (r.stateEffect === 'FREEZE') {
           r.badgeEl.classList.remove('hidden');
           r.badgeEl.innerHTML = `${getEmojiImgHtml('emoji_ice_cube.webp', '🧊', 'w-3 h-3')}<span>カチコチ！</span>`;
@@ -1053,7 +1063,32 @@
       }));
     }
 
+    function clearCutinBanner() {
+      if (STATE.cutinTimer) {
+        clearTimeout(STATE.cutinTimer);
+        STATE.cutinTimer = null;
+      }
+      overlayBanner.classList.add('hidden');
+      overlayText.classList.remove('scale-110', 'bg-purple-950/95', 'border-orange-400', 'bg-rose-900/95', 'border-amber-400');
+    }
+
+    function triggerComebackCutin(htmlText, theme = 'surge') {
+      clearCutinBanner();
+      overlayBanner.classList.remove('hidden');
+      overlayText.innerHTML = htmlText;
+      overlayText.classList.add('scale-110');
+      if (theme === 'brake') {
+        overlayText.classList.add('bg-purple-950/95', 'border-orange-400');
+      } else {
+        overlayText.classList.add('bg-rose-900/95', 'border-amber-400');
+      }
+      STATE.cutinTimer = setTimeout(() => {
+        clearCutinBanner();
+      }, 1250);
+    }
+
     function resetRacePositions() {
+      clearCutinBanner();
       STATE.status = 'IDLE';
       STATE.cameraX = 0;
       STATE.racersFinishedCount = 0;
@@ -1062,12 +1097,13 @@
       STATE.floatingTexts = [];
       STATE.slowMoFactor = 1.0;
       STATE.commentaryCooldown = 0;
+      STATE.dramaCooldown = 0;
 
       STATE.racers.forEach((r, idx) => {
         r.x = 10;
         r.lane = idx;
         r.speed = 0;
-        r.baseSpeed = 118 + Math.random() * 14;
+        r.baseSpeed = 76 + Math.random() * 10;
         r.stateEffect = null;
         r.effectTimer = 0;
         r.finished = false;
@@ -1076,7 +1112,6 @@
 
       STATE.obstacles.forEach(o => o.triggeredBy.clear());
 
-      overlayBanner.classList.add('hidden');
       photoFinishBadge.classList.add('hidden');
       raceStatusLabel.innerHTML = `${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-7 h-7 sm:w-8 sm:h-8')}<span>新春出走スタンバイOK！</span>`;
       raceCommentary.innerHTML = `${getEmojiImgHtml('emoji_torii.webp', '⛩️', 'w-7 h-7 sm:w-8 sm:h-8')}<span>初日の出の開運神社ゲートを目指してタタたちが大激走！</span>`;
@@ -1205,40 +1240,25 @@
     }
 
     // ----------------------------------------------------------------------------
-    // 8. レース進行エンジン
+    // 8. レース進行エンジン（一発逆転時のみカットイン発動）
     // ----------------------------------------------------------------------------
     function startRaceSequence() {
       if (STATE.status === 'COUNTDOWN' || STATE.status === 'RACING') return;
 
       generateTrackObjects();
       resetRacePositions();
-      STATE.status = 'COUNTDOWN';
+      STATE.status = 'RACING';
       document.getElementById('btnStartRace').disabled = true;
       document.getElementById('btnShowLastResult').classList.add('hidden');
 
-      overlayBanner.classList.remove('hidden');
-      overlayText.innerHTML = `${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-12 h-12 sm:w-16 sm:h-16')}<span>よーい…</span>`;
-      sound.playTaiko(120, 0.3);
-
-      setTimeout(() => {
-        if (STATE.status !== 'COUNTDOWN') return;
-        overlayText.innerHTML = `${getEmojiImgHtml('emoji_taiko.webp', '🥁', 'w-10 h-10 sm:w-12 sm:h-12')}<span>ドン！！</span>`;
-        overlayText.classList.add('scale-125', 'text-rose-300');
-        sound.playTaiko(80, 0.45);
-        STATE.status = 'RACING';
-        raceStatusLabel.innerHTML = `${getEmojiImgHtml('emoji_fire.webp', '🔥', 'w-5 h-5')}<span>新春モンサバ大レース激走中！</span>`;
-
-        setTimeout(() => {
-          overlayBanner.classList.add('hidden');
-          overlayText.classList.remove('scale-125', 'text-rose-300');
-        }, 650);
-      }, 850);
+      sound.playTaiko(95, 0.4);
+      raceStatusLabel.innerHTML = `${getEmojiImgHtml('emoji_fire.webp', '🔥', 'w-5 h-5')}<span>新春モンサバ大レース激走中！</span>`;
     }
 
-    function updateCommentary(htmlText) {
+    function updateCommentary(htmlText, cooldownSec = 1.4) {
       if (STATE.commentaryCooldown > 0) return;
       raceCommentary.innerHTML = htmlText;
-      STATE.commentaryCooldown = 1.3;
+      STATE.commentaryCooldown = cooldownSec;
     }
 
     function updateRace(dt) {
@@ -1258,10 +1278,14 @@
       if (STATE.commentaryCooldown > 0) {
         STATE.commentaryCooldown = Math.max(0, STATE.commentaryCooldown - dt);
       }
+      if (STATE.dramaCooldown > 0) {
+        STATE.dramaCooldown = Math.max(0, STATE.dramaCooldown - dt);
+      }
 
+      const activeRacers = STATE.racers.filter(r => !r.finished);
       const leaderX = Math.max(...STATE.racers.map(r => r.x));
       if (leaderX > STATE.trackLength - 65 && STATE.racersFinishedCount === 0) {
-        STATE.slowMoFactor = 0.4;
+        STATE.slowMoFactor = 0.45;
         photoFinishBadge.classList.remove('hidden');
       } else {
         STATE.slowMoFactor = 1.0;
@@ -1270,9 +1294,40 @@
 
       const effectiveDt = dt * STATE.slowMoFactor;
 
+      // 一発逆転ドラマ発生時のみカットインを表示
+      if (activeRacers.length >= 2 && STATE.dramaCooldown <= 0 && leaderX >= 780 && leaderX < STATE.trackLength - 15) {
+        const sortedActive = [...activeRacers].sort((a, b) => b.x - a.x);
+        const frontRunner = sortedActive[0];
+        const lastRunner = sortedActive[sortedActive.length - 1];
+        const gap = frontRunner.x - lastRunner.x;
+
+        if (gap >= 35) {
+          const roll = Math.random();
+          if (roll < 0.014 && !frontRunner.stateEffect) {
+            frontRunner.stateEffect = 'BRAKE';
+            frontRunner.effectTimer = 1.5;
+            sound.playTrap();
+            triggerComebackCutin(`<span>🛑 一発逆転チャンス！先頭「${frontRunner.name}」大ブレーキ！</span>`, 'brake');
+            spawnFloatingText(frontRunner.x, frontRunner.lane, '🛑 ゴール前大ブレーキ！！', '#fda4af');
+            spawnParticles(frontRunner.x, frontRunner.lane, '#f43f5e', 10);
+            updateCommentary(`<span>🛑 なんと先頭の「${frontRunner.name}」がゴール前で大ブレーキ！</span>`, 2.2);
+            STATE.dramaCooldown = 6.5;
+          } else if (roll >= 0.014 && roll < 0.028 && !lastRunner.stateEffect) {
+            lastRunner.stateEffect = 'SUPER_SURGE';
+            lastRunner.effectTimer = 2.0;
+            sound.playBoost();
+            triggerComebackCutin(`${getEmojiImgHtml('emoji_fire.webp', '🔥', 'w-7 h-7')}<span>一発逆転！最後尾「${lastRunner.name}」爆走ごぼう抜き！！</span>`, 'surge');
+            spawnFloatingText(lastRunner.x, lastRunner.lane, '🔥 最後尾から爆走ごぼう抜き！！', '#fde047');
+            spawnParticles(lastRunner.x, lastRunner.lane, '#fb923c', 16);
+            updateCommentary(`${getEmojiImgHtml('emoji_fire.webp', '🔥', 'w-5 h-5')}<span>最後尾の「${lastRunner.name}」が爆走ごぼう抜きを開始！！</span>`, 2.2);
+            STATE.dramaCooldown = 6.5;
+          }
+        }
+      }
+
       STATE.racers.forEach(r => {
         if (r.finished) {
-          r.x += 22 * effectiveDt;
+          r.x += 16 * effectiveDt;
           return;
         }
 
@@ -1281,37 +1336,44 @@
           if (r.effectTimer <= 0) r.stateEffect = null;
         }
 
+        const isOshi = r.id === STATE.selectedOshiId && STATE.ruleMode === 'oshi';
         const rankRatio = 1 - (r.x / Math.max(1, leaderX));
-        const catchupBonus = rankRatio * 24;
-        const randomSwing = (Math.random() - 0.48) * 44;
+        const catchupBonus = rankRatio * 15;
+        const oshiBonus = isOshi ? 4.5 : 0;
+        const randomSwing = (Math.random() - 0.49) * 28;
 
-        if (!r.stateEffect && Math.random() < 0.36 * effectiveDt) {
+        const boostChance = (isOshi ? 0.34 : 0.25) * effectiveDt;
+        if (!r.stateEffect && Math.random() < boostChance) {
           r.stateEffect = 'T3_BOOST';
-          r.effectTimer = 1.35;
+          r.effectTimer = 1.25;
           sound.playBoost();
           spawnFloatingText(r.x, r.lane, `🎍${r.skill}！`, '#fef08a');
-          spawnParticles(r.x, r.lane, r.color, 12);
+          spawnParticles(r.x, r.lane, r.color, 10);
           updateCommentary(`${getEmojiImgHtml('emoji_sparkles.webp', '✨', 'w-5 h-5')}<span>${r.name} が「${r.skill}」を発動して急加速！</span>`);
         }
 
-        let currentSpeed = r.baseSpeed + catchupBonus + randomSwing;
-        if (r.stateEffect === 'T3_BOOST') {
-          currentSpeed *= 1.55;
+        let currentSpeed = r.baseSpeed + catchupBonus + oshiBonus + randomSwing;
+        if (r.stateEffect === 'SUPER_SURGE') {
+          currentSpeed *= 2.05;
+        } else if (r.stateEffect === 'BRAKE') {
+          currentSpeed *= 0.16;
+        } else if (r.stateEffect === 'T3_BOOST') {
+          currentSpeed *= 1.42;
         } else if (r.stateEffect === 'FREEZE' || r.stateEffect === 'MOCHI') {
-          currentSpeed *= 0.35;
+          currentSpeed *= 0.4;
         }
 
-        r.speed = Math.max(32, currentSpeed);
+        r.speed = Math.max(12, currentSpeed);
         r.x += r.speed * effectiveDt;
 
         STATE.obstacles.forEach(obs => {
           if (obs.lane === r.lane && !obs.triggeredBy.has(r.id) && Math.abs(r.x - obs.x) < 14) {
             obs.triggeredBy.add(r.id);
-            if ((obs.effect === 'FREEZE' || obs.effect === 'MOCHI') && r.stateEffect === 'T3_BOOST') {
+            if ((obs.effect === 'FREEZE' || obs.effect === 'MOCHI') && (r.stateEffect === 'T3_BOOST' || r.stateEffect === 'SUPER_SURGE')) {
               spawnFloatingText(r.x, r.lane, '🛡️開運オーラで弾いた！', '#38bdf8');
             } else {
               r.stateEffect = obs.effect;
-              r.effectTimer = obs.effect === 'T3_BOOST' ? 1.5 : 1.1;
+              r.effectTimer = obs.effect === 'T3_BOOST' ? 1.4 : 1.05;
               if (obs.effect === 'T3_BOOST') {
                 sound.playBoost();
                 spawnFloatingText(r.x, r.lane, obs.label, '#fde047');
@@ -1337,7 +1399,7 @@
           if (r.finishRank === 1) {
             sound.playTaiko(145, 0.4);
             spawnFloatingText(r.x, r.lane, '👑 1着ゴール！！', '#fde047');
-            updateCommentary(`${getEmojiImgHtml('emoji_party.webp', '🎉', 'w-5 h-5')}<span>1位は「${r.name}」！開運神社ゲートを突破！</span>`);
+            updateCommentary(`${getEmojiImgHtml('emoji_party.webp', '🎉', 'w-5 h-5')}<span>1位は「${r.name}」！開運神社ゲートを突破！</span>`, 2.5);
           }
         }
       });
@@ -1347,7 +1409,7 @@
 
       const viewMeters = getViewMeters();
       const targetCamX = Math.max(0, Math.min(STATE.trackLength - viewMeters + 85, activeLeaderX - viewMeters * 0.65));
-      STATE.cameraX += (targetCamX - STATE.cameraX) * 3.6 * dt;
+      STATE.cameraX += (targetCamX - STATE.cameraX) * 3.1 * dt;
 
       updateMinimap();
 
@@ -1384,8 +1446,8 @@
         lane: lane,
         text: text,
         color: color,
-        life: 1.55,
-        maxLife: 1.55,
+        life: 1.65,
+        maxLife: 1.65,
         offsetY: -10
       });
     }
@@ -1402,7 +1464,7 @@
     }
 
     function getViewMeters() {
-      return canvas.width < 640 ? 190 : 275;
+      return canvas.width < 640 ? 195 : 280;
     }
 
     function meterToScreenX(meterX) {
@@ -1677,19 +1739,19 @@
       sound.playFanfare();
 
       let targetRacer = STATE.finishOrder[0];
-      let fortune = generateFortuneForRank(1);
+      let fortune = generateFortuneForRank(1);[cite: 3]
       let triggerText = '';
 
       if (STATE.ruleMode === 'oshi') {
         const oshiRacer = STATE.racers.find(r => r.id === STATE.selectedOshiId) || STATE.finishOrder[0];
         const rank = oshiRacer.finishRank || 1;
         targetRacer = oshiRacer;
-        fortune = generateFortuneForRank(rank);
+        fortune = generateFortuneForRank(rank);[cite: 3]
         triggerText = `推しタタ「${oshiRacer.name}」が ${rank}位 でゴール！`;
       } else {
         const winner = STATE.finishOrder[0];
         targetRacer = winner;
-        fortune = generateFortuneForRank(winner.assignedFortuneRank || 1);
+        fortune = generateFortuneForRank(winner.assignedFortuneRank || 1);[cite: 3]
         fortune.title = winner.assignedFortunePreviewTitle || fortune.title;
         triggerText = `1位ゴール「${winner.name}」が運んできた御神籤！`;
       }
