@@ -91,11 +91,18 @@
          0px    3px   0 #2c1810;
     }
 
-    /* GIF・イラストが崩れないピクセル＆スムーズ混在最適化 */
+    /* GIF・イラスト・絵文字画像が崩れない最適化 */
     .tata-sprite-img {
       object-fit: contain;
       pointer-events: none;
       will-change: transform;
+    }
+
+    .emoji-asset-img {
+      display: inline-block;
+      object-fit: contain;
+      vertical-align: middle;
+      pointer-events: none;
     }
 
     /* デフォルトSVGキャラのトコトコ歩行アニメーション */
@@ -167,13 +174,15 @@
   <header class="bg-gradient-to-r from-rose-600 via-amber-400 to-rose-600 border-b-4 border-[#2c1810] px-3 py-2.5 shadow-md sticky top-0 z-30">
     <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
-        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-amber-300 border-2 border-[#2c1810] shadow-[0_2px_0_#2c1810] flex items-center justify-center text-2xl shrink-0">
-          🎍
+        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-amber-300 border-2 border-[#2c1810] shadow-[0_2px_0_#2c1810] flex items-center justify-center shrink-0 p-1.5">
+          <img src="./assets/emoji_kadomatsu.png" alt="🎍" class="emoji-asset-img w-full h-full" onerror="this.replaceWith(document.createTextNode('🎍'))">
         </div>
         <div>
           <div class="flex items-center gap-1.5 flex-wrap">
-            <span class="bg-[#2c1810] text-amber-300 text-[10px] sm:text-xs font-extrabold px-2 py-0.5 rounded-full">
-              🎍 謹賀新年・モンサバ開運祭 🎍
+            <span class="bg-[#2c1810] text-amber-300 text-[10px] sm:text-xs font-extrabold px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+              <img src="./assets/emoji_kadomatsu.png" alt="🎍" class="emoji-asset-img w-3.5 h-3.5" onerror="this.replaceWith(document.createTextNode('🎍'))">
+              <span>謹賀新年・モンサバ開運祭</span>
+              <img src="./assets/emoji_kadomatsu.png" alt="🎍" class="emoji-asset-img w-3.5 h-3.5" onerror="this.replaceWith(document.createTextNode('🎍'))">
             </span>
           </div>
           <h1 class="font-pop-title text-base sm:text-xl text-white text-stroke-dark leading-tight mt-0.5">
@@ -185,13 +194,17 @@
       <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
         <!-- ルール切替ボタン -->
         <button id="btnModeToggle" class="btn-monsaba-sm bg-white hover:bg-amber-50 text-[#2c1810] font-extrabold px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1.5">
-          <span id="modeIcon">⭐</span>
+          <span id="modeIcon" class="inline-flex items-center">
+            <img src="./assets/emoji_star.png" alt="⭐" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('⭐'))">
+          </span>
           <span id="modeText">推しタタ順位で運試し</span>
         </button>
 
         <!-- サウンド切替ボタン -->
         <button id="btnSoundToggle" class="btn-monsaba-sm bg-amber-300 hover:bg-amber-200 text-[#2c1810] font-extrabold px-2.5 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1" title="効果音 ON/OFF">
-          <span id="soundIcon">🔊</span>
+          <span id="soundIcon" class="inline-flex items-center">
+            <img src="./assets/emoji_sound_on.png" alt="🔊" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('🔊'))">
+          </span>
           <span class="hidden sm:inline" id="soundText">お囃子ON</span>
         </button>
       </div>
@@ -207,8 +220,14 @@
       <div class="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-rose-100 via-amber-100 to-rose-100 px-3 py-1.5 rounded-xl border-2 border-[#2c1810]">
         <div class="flex items-center gap-2 text-xs sm:text-sm font-extrabold">
           <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-600 border border-[#2c1810] animate-ping"></span>
-          <span class="text-rose-700" id="raceStatusLabel">🎍 新春出走スタンバイOK！</span>
-          <span class="text-[#2c1810] hidden md:inline" id="raceCommentary">⛩️ 初日の出の開運神社ゲートを目指してタタたちが大激走！</span>
+          <span class="text-rose-700 inline-flex items-center gap-1" id="raceStatusLabel">
+            <img src="./assets/emoji_kadomatsu.png" alt="🎍" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('🎍'))">
+            <span>新春出走スタンバイOK！</span>
+          </span>
+          <span class="text-[#2c1810] hidden md:inline-flex items-center gap-1" id="raceCommentary">
+            <img src="./assets/emoji_torii.png" alt="⛩️" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('⛩️'))">
+            <span>初日の出の開運神社ゲートを目指してタタたちが大激走！</span>
+          </span>
         </div>
         <div class="flex items-center gap-2 text-xs sm:text-sm font-extrabold">
           <span class="bg-[#2c1810] text-amber-300 px-2.5 py-0.5 rounded-full" id="distanceDisplay">
@@ -221,8 +240,12 @@
       <div class="relative w-full h-8 bg-rose-950 rounded-xl border-2 border-[#2c1810] px-3 flex items-center shadow-inner" id="minimapContainer">
         <div class="w-full h-2 bg-amber-950/90 rounded-full relative" id="minimapTrack">
           <!-- スタート＆ゴールアイコン -->
-          <span class="absolute -left-2 -top-3 text-sm">🎍</span>
-          <span class="absolute -right-2 -top-3 text-base">⛩️</span>
+          <span class="absolute -left-2 -top-3 inline-flex">
+            <img src="./assets/emoji_kadomatsu.png" alt="🎍" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('🎍'))">
+          </span>
+          <span class="absolute -right-2 -top-3 inline-flex">
+            <img src="./assets/emoji_torii.png" alt="⛩️" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('⛩️'))">
+          </span>
         </div>
       </div>
 
@@ -243,7 +266,7 @@
 
         <!-- 写真判定スローモーションバッジ -->
         <div id="photoFinishBadge" class="hidden absolute top-2.5 right-2.5 bg-rose-600 border-2 border-[#2c1810] text-white font-extrabold text-xs px-3 py-1 rounded-full shadow-md animate-bounce z-20">
-          📸 ゴール直前！スロー判定中！
+          ゴール直前！スロー判定中！
         </div>
       </div>
 
@@ -251,16 +274,18 @@
       <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
         <div class="flex items-center gap-2 flex-wrap">
           <button id="btnStartRace" class="btn-monsaba bg-gradient-to-b from-rose-500 to-rose-600 text-white font-pop-title px-5 py-2.5 rounded-2xl text-sm sm:text-base flex items-center gap-2">
-            <span>🥁</span>
+            <img src="./assets/emoji_taiko.png" alt="🥁" class="emoji-asset-img w-5 h-5" onerror="this.replaceWith(document.createTextNode('🥁'))">
             <span id="btnStartText">新春おみくじレース開始！</span>
           </button>
 
-          <button id="btnResetRace" class="btn-monsaba bg-gradient-to-b from-amber-300 to-amber-400 text-[#2c1810] font-extrabold px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm">
-            🔄 リセット
+          <button id="btnResetRace" class="btn-monsaba bg-gradient-to-b from-amber-300 to-amber-400 text-[#2c1810] font-extrabold px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm inline-flex items-center gap-1">
+            <img src="./assets/emoji_reset.png" alt="🔄" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('🔄'))">
+            <span>リセット</span>
           </button>
 
-          <button id="btnShowLastResult" class="hidden btn-monsaba bg-gradient-to-b from-emerald-400 to-emerald-500 text-[#2c1810] font-extrabold px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm">
-            📜 おみくじ結果を見る
+          <button id="btnShowLastResult" class="hidden btn-monsaba bg-gradient-to-b from-emerald-400 to-emerald-500 text-[#2c1810] font-extrabold px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm inline-flex items-center gap-1">
+            <img src="./assets/emoji_scroll.png" alt="📜" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('📜'))">
+            <span>おみくじ結果を見る</span>
           </button>
         </div>
 
@@ -270,8 +295,9 @@
           <span class="bg-white text-[#2c1810] border-2 border-[#2c1810] rounded-lg px-2 py-0.5 font-extrabold">
             6体固定
           </span>
-          <button id="btnRandomizeFortunes" class="btn-monsaba-sm bg-purple-400 hover:bg-purple-300 text-[#2c1810] px-2.5 py-1 rounded-lg text-xs">
-            🎲 運勢シャッフル
+          <button id="btnRandomizeFortunes" class="btn-monsaba-sm bg-purple-400 hover:bg-purple-300 text-[#2c1810] px-2.5 py-1 rounded-lg text-xs inline-flex items-center gap-1">
+            <img src="./assets/emoji_dice.png" alt="🎲" class="emoji-asset-img w-3.5 h-3.5" onerror="this.replaceWith(document.createTextNode('🎲'))">
+            <span>運勢シャッフル</span>
           </button>
         </div>
       </div>
@@ -282,7 +308,8 @@
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b-2 border-dashed border-[#2c1810]/30">
         <div>
           <h2 class="font-pop-title text-base sm:text-lg text-[#2c1810] flex items-center gap-2">
-            <span>🐾 出走タタ一覧 ＆ 推し選択</span>
+            <img src="./assets/emoji_paw.png" alt="🐾" class="emoji-asset-img w-5 h-5" onerror="this.replaceWith(document.createTextNode('🐾'))">
+            <span>出走タタ一覧 ＆ 推し選択</span>
           </h2>
           <p class="text-xs sm:text-sm font-bold text-amber-900 mt-0.5" id="ruleDescriptionText">
             「推しタタ」に選んだ子の<span class="text-rose-600 underline decoration-2">ゴール順位</span>で今年の運勢が決まるよ！
@@ -304,8 +331,10 @@
       <div class="omikuji-card-wrap rounded-3xl p-4 sm:p-6 relative overflow-hidden">
         <!-- 紅白とゴールドの和風リボン装飾 -->
         <div class="flex items-center justify-between mb-2">
-          <span class="bg-rose-600 text-white border-2 border-[#2c1810] text-xs font-extrabold px-3 py-0.5 rounded-full shadow-sm">
-            🎍 謹賀新年・モンサバ開運神社 御神籤 🎍
+          <span class="bg-rose-600 text-white border-2 border-[#2c1810] text-xs font-extrabold px-3 py-0.5 rounded-full shadow-sm inline-flex items-center gap-1">
+            <img src="./assets/emoji_kadomatsu.png" alt="🎍" class="emoji-asset-img w-3.5 h-3.5" onerror="this.replaceWith(document.createTextNode('🎍'))">
+            <span>謹賀新年・モンサバ開運神社 御神籤</span>
+            <img src="./assets/emoji_kadomatsu.png" alt="🎍" class="emoji-asset-img w-3.5 h-3.5" onerror="this.replaceWith(document.createTextNode('🎍'))">
           </span>
           <span id="resultRarityBadge" class="bg-amber-400 text-[#2c1810] border-2 border-[#2c1810] text-xs font-pop-title px-3 py-0.5 rounded-full">
             SSR 最高運！
@@ -315,7 +344,6 @@
         <!-- 結果メインヘッダー（歩くGIF ＋ 運勢タイトル） -->
         <div class="bg-white border-[3px] border-[#2c1810] rounded-2xl p-3 mb-3 flex items-center gap-3.5 shadow-[0_4px_0_#2c1810]">
           <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-b from-rose-100 via-amber-100 to-emerald-100 border-2 border-[#2c1810] flex items-center justify-center shrink-0 overflow-hidden p-1">
-            <!-- 結果画面でも歩くGIFがそのままアニメーションする -->
             <img id="resultTataGif" src="" alt="当選タタ" class="w-full h-full object-contain animate-waddle">
           </div>
           <div class="flex-1 min-w-0">
@@ -338,14 +366,14 @@
         <!-- ラッキー相棒タタ ＆ 開運お正月アイテム -->
         <div class="grid grid-cols-2 gap-2.5 mb-3 text-xs sm:text-sm">
           <div class="bg-amber-100 border-2 border-[#2c1810] rounded-2xl p-2.5 flex items-center gap-2">
-            <span class="text-2xl" id="resultElementIcon">🔥</span>
+            <span class="inline-flex items-center justify-center w-7 h-7 shrink-0" id="resultElementIcon"></span>
             <div>
               <div class="text-[11px] font-extrabold text-amber-900">ラッキー属性・スキル</div>
               <div class="font-extrabold text-[#2c1810]" id="resultLuckySkill">草属性 / ドラゴンフルーツ弾</div>
             </div>
           </div>
           <div class="bg-rose-100 border-2 border-[#2c1810] rounded-2xl p-2.5 flex items-center gap-2">
-            <span class="text-2xl" id="resultItemIcon">🎍</span>
+            <span class="inline-flex items-center justify-center w-7 h-7 shrink-0" id="resultItemIcon"></span>
             <div>
               <div class="text-[11px] font-extrabold text-rose-900">開運お正月アイテム</div>
               <div class="font-extrabold text-[#2c1810]" id="resultLuckyItem">黄金の開運門松</div>
@@ -375,19 +403,19 @@
 
         <!-- 最終ゴール順位バッジ一覧 -->
         <div class="bg-amber-100/80 border-2 border-[#2c1810] rounded-xl p-2 mb-4">
-          <div class="text-[11px] font-extrabold text-[#2c1810] mb-1">🏁 新春レース最終順位</div>
+          <div class="text-[11px] font-extrabold text-[#2c1810] mb-1">新春レース最終順位</div>
           <div id="resultRankingList" class="flex flex-wrap gap-1.5 text-xs font-extrabold"></div>
         </div>
 
         <!-- アクションボタン -->
         <div class="flex flex-wrap items-center justify-center gap-2">
           <button id="btnCopyShare" class="btn-monsaba flex-1 bg-sky-400 text-[#2c1810] font-extrabold py-2.5 px-3 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-1.5">
-            <span>📋</span>
+            <img src="./assets/emoji_clipboard.png" alt="📋" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('📋'))">
             <span>結果をコピーしてシェア</span>
           </button>
 
           <button id="btnRaceAgain" class="btn-monsaba flex-1 bg-rose-500 text-white font-extrabold py-2.5 px-3 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-1.5">
-            <span>🔄</span>
+            <img src="./assets/emoji_reset.png" alt="🔄" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('🔄'))">
             <span>もう一回レースする</span>
           </button>
 
@@ -405,14 +433,53 @@
   </div>
 
   <script>
+    // 絵文字画像ヘルパー（./assets/ から画像を取得し、未配置時は絵文字にフォールバック）
+    function getEmojiImgHtml(assetFile, fallbackEmoji, sizeClass = 'w-4 h-4') {
+      return `<img src="./assets/${assetFile}" alt="${fallbackEmoji}" class="emoji-asset-img ${sizeClass}" onerror="this.replaceWith(document.createTextNode('${fallbackEmoji}'))">`;
+    }
+
+    function renderEmojiInto(el, assetFile, fallbackEmoji, sizeClass = 'w-4 h-4') {
+      if (!el) return;
+      el.innerHTML = getEmojiImgHtml(assetFile, fallbackEmoji, sizeClass);
+    }
+
+    // Canvas描画用の絵文字画像プリロード
+    const canvasEmojiImgs = {};
+    const CANVAS_EMOJI_MAP = {
+      kadomatsu: { file: 'emoji_kadomatsu.png', fallback: '🎍' },
+      torii: { file: 'emoji_torii.png', fallback: '⛩️' },
+      envelope: { file: 'emoji_red_envelope.png', fallback: '🧧' },
+      tangerine: { file: 'emoji_tangerine.png', fallback: '🍊' },
+      lion: { file: 'emoji_lion.png', fallback: '🦁' },
+      snowflake: { file: 'emoji_snowflake.png', fallback: '❄️' },
+      dango: { file: 'emoji_dango.png', fallback: '🍡' }
+    };
+
+    Object.entries(CANVAS_EMOJI_MAP).forEach(([key, cfg]) => {
+      const img = new Image();
+      img.onload = () => {
+        canvasEmojiImgs[key] = img;
+      };
+      img.src = `./assets/${cfg.file}`;
+    });
+
+    function drawCanvasEmoji(key, cx, cy, size) {
+      const img = canvasEmojiImgs[key];
+      if (img) {
+        ctx.drawImage(img, cx - size / 2, cy - size / 2, size, size);
+      } else {
+        const fallback = CANVAS_EMOJI_MAP[key]?.fallback || '✨';
+        ctx.font = `${size}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(fallback, cx, cy);
+      }
+    }
+
     /**
      * ============================================================================
      * 【管理者専用：GitHub Pages 素材設定エリア】
      * リポジトリの `assets/` フォルダに歩くGIFを配置し、ここで各タタの設定を行います。
-     * - gifPaths: 読み込むGIFの相対パス（上から順に読み込みを試行し、無ければ内蔵イラスト表示）
-     * - flipX: 左右反転するかどうか（true = 右向きに反転 / false = そのまま）
-     * - removeBlackBg: 黒背景を透過合成するかどうか（黒背景素材の場合は true に設定）
-     * - scale: 表示サイズ倍率（1.0 が標準、0.8〜1.3 などで微調整）
      * ============================================================================
      */
     const ADMIN_TATA_CONFIG = [
@@ -421,6 +488,7 @@
         name: 'フルッグ',
         element: '草',
         elementIcon: '🍈',
+        elementAsset: 'emoji_melon.png',
         elementBadge: 'bg-lime-500 text-[#2c1810]',
         skill: 'ドラゴンフルーツ爆炎弾',
         color: '#84cc16',
@@ -434,6 +502,7 @@
         name: 'ヒモリ',
         element: '炎',
         elementIcon: '🔥',
+        elementAsset: 'emoji_fire.png',
         elementBadge: 'bg-rose-500 text-white',
         skill: '爆炎テールダッシュ',
         color: '#f43f5e',
@@ -447,6 +516,7 @@
         name: 'コパンダ',
         element: '草',
         elementIcon: '🌿',
+        elementAsset: 'emoji_herb.png',
         elementBadge: 'bg-emerald-500 text-white',
         skill: 'ころころバンブー転がり',
         color: '#10b981',
@@ -460,6 +530,7 @@
         name: 'ビリジカ',
         element: '雷',
         elementIcon: '⚡',
+        elementAsset: 'emoji_zap.png',
         elementBadge: 'bg-amber-400 text-[#2c1810]',
         skill: 'サンダーステップ',
         color: '#f59e0b',
@@ -473,6 +544,7 @@
         name: 'ガオデン',
         element: '雷',
         elementIcon: '🦁',
+        elementAsset: 'emoji_lion.png',
         elementBadge: 'bg-yellow-400 text-[#2c1810]',
         skill: '黄金たてがみ突進',
         color: '#eab308',
@@ -486,6 +558,7 @@
         name: 'ネコオリ',
         element: '氷',
         elementIcon: '❄️',
+        elementAsset: 'emoji_snowflake.png',
         elementBadge: 'bg-sky-400 text-[#2c1810]',
         skill: 'ブリザード肉球',
         color: '#38bdf8',
@@ -499,6 +572,7 @@
         name: 'プラビ',
         element: '草',
         elementIcon: '🐰',
+        elementAsset: 'emoji_rabbit.png',
         elementBadge: 'bg-pink-400 text-[#2c1810]',
         skill: 'チアフルラビット跳躍',
         color: '#f472b6',
@@ -512,6 +586,7 @@
         name: 'コロカメ',
         element: '岩',
         elementIcon: '🪨',
+        elementAsset: 'emoji_rock.png',
         elementBadge: 'bg-amber-700 text-white',
         skill: 'ヘビーシェルスピン',
         color: '#b45309',
@@ -546,7 +621,6 @@
         return this.enabled;
       }
 
-      // 和太鼓ドンッ！
       playTaiko(pitch = 110, duration = 0.38) {
         if (!this.enabled) return;
         this.init();
@@ -565,7 +639,6 @@
         osc.stop(now + duration);
       }
 
-      // 琴・三味線風お正月加速音
       playBoost() {
         if (!this.enabled) return;
         this.init();
@@ -586,7 +659,6 @@
         });
       }
 
-      // トラップ音
       playTrap() {
         if (!this.enabled) return;
         this.init();
@@ -605,7 +677,6 @@
         osc.stop(now + 0.25);
       }
 
-      // お正月・春の海風ファンファーレ
       playFanfare() {
         if (!this.enabled) return;
         this.init();
@@ -701,7 +772,7 @@
         title: '超大吉',
         rarity: 'SSR 初夢覚醒運！',
         poem: '「初日の出とT4進化の虹色オーラがあなたの全身を包み、最高の幸福が次々と舞い降りる伝説の年になるぞ！」',
-        itemIcon: '🎍', itemName: '黄金の開運門松',
+        itemIcon: '🎍', itemAsset: 'emoji_kadomatsu.png', itemName: '黄金の開運門松',
         gacha: '新春神引き連発！お目当てのタタもSSRも一発召喚の予感！',
         money: 'ゴールドフィーバー到来！お年玉や臨時収入がザクザク！',
         work: '範囲スキルのように努力の成果が周囲へ一気に広がる！',
@@ -712,7 +783,7 @@
         title: '大吉',
         rarity: 'SR 新春絶好調！',
         poem: '「お年玉ジェムが雨のように降り注ぎ、レベルアップの快進撃でライバルに大差をつける吉兆なり！」',
-        itemIcon: '🧧', itemName: '極上お年玉袋',
+        itemIcon: '🧧', itemAsset: 'emoji_red_envelope.png', itemName: '極上お年玉袋',
         gacha: '引き強モード突入！欲しいピースが着実に揃う一年。',
         money: '堅実な貯蓄とちょっとした幸運が重なりお財布ホクホク。',
         work: 'チームの中心として大活躍！新しい挑戦も大成功。',
@@ -723,7 +794,7 @@
         title: '吉',
         rarity: 'R+ 快進撃運',
         poem: '「属性相性を味方につければどんなウェーブも楽々突破！仲間のサポートで勝利を掴もう！」',
-        itemIcon: '🍊', itemName: '黄金鏡餅みかん',
+        itemIcon: '🍊', itemAsset: 'emoji_tangerine.png', itemName: '黄金鏡餅みかん',
         gacha: 'コツコツ回せば確定枠でしっかりお目当てをゲット！',
         money: '必要な時に必要な分がしっかり入ってくる安定運。',
         work: '得意分野を伸ばすことで周囲から頼られる存在に。',
@@ -734,7 +805,7 @@
         title: '中吉',
         rarity: 'R 安定成長運',
         poem: '「焦らず陣形を整えれば、終盤のボスラッシュも余裕を持って攻略できる充実の一年！」',
-        itemIcon: '🪁', itemName: '必勝開運たこ揚げ',
+        itemIcon: '🪁', itemAsset: 'emoji_kite.png', itemName: '必勝開運たこ揚げ',
         gacha: '深追いせずマイペースに楽しむと意外な当たりが来る！',
         money: '計画的なお小遣い・予算管理で大きな買い物も成功。',
         work: '丁寧な準備と確認が評価アップの秘訣。',
@@ -745,7 +816,7 @@
         title: '小吉',
         rarity: 'N+ ほのぼの運',
         poem: '「小さな経験値も集めれば大いなる進化へ繋がる！日々の小さなラッキーを大切にしよう！」',
-        itemIcon: '🍡', itemName: '開運紅白お餅',
+        itemIcon: '🍡', itemAsset: 'emoji_dango.png', itemName: '開運紅白お餅',
         gacha: '無料ガチャやログインボーナスに思わぬ幸運あり！',
         money: 'ちょっとした節約が後で大きな余裕を生む一年。',
         work: '周りの人のサポートに回ると巡り巡って自分に返ってくる。',
@@ -756,14 +827,14 @@
         title: '末吉',
         rarity: '大器晩成運',
         poem: '「今は力を蓄えて進化素材を集める時！後半に向けて一気に逆転ダッシュが決まるぞ！」',
-        itemIcon: '🛡️', itemName: 'コロカメの紅白甲羅',
+        itemIcon: '🛡️', itemAsset: 'emoji_shield.png', itemName: 'コロカメの紅白甲羅',
         gacha: '温存が吉！ここぞというイベントまで石を貯めよう。',
         money: '衝動買いをグッと我慢すれば後半に大きなチャンス到来。',
         work: '基礎固めに最適！じっくり学んだことが武器になる。',
         love: '焦らずゆっくり距離を縮めることで信頼が生まれる。'
       }
     ];
-    
+
     // ----------------------------------------------------------------------------
     // 4. ゲーム状態管理（出走数は6体固定）
     // ----------------------------------------------------------------------------
@@ -773,8 +844,8 @@
       racers: [],
       racerCount: FIXED_RACER_COUNT,
       selectedOshiId: 'furuggu',
-      ruleMode: 'oshi', // 'oshi' | 'first'
-      status: 'IDLE', // 'IDLE' | 'COUNTDOWN' | 'RACING' | 'FINISHED'
+      ruleMode: 'oshi',
+      status: 'IDLE',
       trackLength: 1000,
       cameraX: 0,
       racersFinishedCount: 0,
@@ -789,7 +860,6 @@
       lastResultData: null
     };
 
-    // DOM参照
     const canvas = document.getElementById('raceCanvas');
     const ctx = canvas ? canvas.getContext('2d') : null;
     if (!canvas || !ctx) {
@@ -810,8 +880,6 @@
     // ----------------------------------------------------------------------------
     const loadedAssetCache = {};
 
-    // 候補プール（ADMIN_TATA_CONFIG）から6体をランダム抽出する
-    // ※ 推しタタモード時は、選んだ推しタタが必ず6体の中に含まれるようにしています
     function pickRandomRacersConfig(count = FIXED_RACER_COUNT) {
       const pool = [...ADMIN_TATA_CONFIG];
       shuffleArray(pool);
@@ -848,7 +916,6 @@
           spriteSrc: cachedUrl || fallbackSvg,
           isAssetLoaded: !!cachedUrl,
           assignedFortuneIdx: fortuneIndices[idx],
-          // レース物理パラメータ
           x: 0,
           lane: idx,
           speed: 0,
@@ -909,6 +976,7 @@
         [arr[i], arr[j]] = [arr[j], arr[i]];
       }
     }
+
     // ----------------------------------------------------------------------------
     // 6. 歩くGIFアニメーションDOMオーバーレイ構築＆スタイル反映
     // ----------------------------------------------------------------------------
@@ -931,7 +999,7 @@
         img.className = `tata-sprite-img w-12 h-12 sm:w-14 sm:h-14 ${r.isAssetLoaded ? '' : 'animate-waddle'}`;
 
         const namePlate = document.createElement('div');
-        namePlate.className = 'text-[10px] sm:text-[11px] font-extrabold px-2 py-0.2 rounded-full border border-[#2c1810] shadow-sm whitespace-nowrap -mt-1 z-10';
+        namePlate.className = 'text-[10px] sm:text-[11px] font-extrabold px-2 py-0.2 rounded-full border border-[#2c1810] shadow-sm whitespace-nowrap -mt-1 z-10 inline-flex items-center gap-0.5';
         namePlate.textContent = r.name;
 
         wrapper.appendChild(topBadge);
@@ -968,7 +1036,6 @@
         r.domEl.style.display = 'flex';
         r.domEl.style.transform = `translate3d(${screenX.toFixed(1)}px, ${screenY.toFixed(1)}px, 0)`;
 
-        // 管理者設定の倍率・左右反転・黒背景透過を適用
         const scaledPx = baseCharPx * (r.scale || 1.0);
         r.imgEl.style.width = `${scaledPx}px`;
         r.imgEl.style.height = `${scaledPx}px`;
@@ -979,28 +1046,32 @@
         r.imgEl.classList.toggle('state-frozen', r.stateEffect === 'FREEZE');
 
         const isOshi = r.id === STATE.selectedOshiId && STATE.ruleMode === 'oshi';
-        r.nameEl.textContent = isOshi ? `⭐${r.name}` : r.name;
+        r.nameEl.innerHTML = isOshi
+          ? `${getEmojiImgHtml('emoji_star.png', '⭐', 'w-3 h-3')}<span>${r.name}</span>`
+          : `<span>${r.name}</span>`;
         r.nameEl.style.backgroundColor = isOshi ? '#facc15' : '#ffffff';
         r.nameEl.style.color = '#2c1810';
 
         if (r.finished && r.finishRank) {
           r.badgeEl.classList.remove('hidden');
-          r.badgeEl.textContent = r.finishRank === 1 ? '👑1位！' : `${r.finishRank}位`;
-          r.badgeEl.className = `text-[11px] font-pop-title px-2 py-0.5 rounded-full border border-[#2c1810] mb-0.5 whitespace-nowrap z-10 ${
+          r.badgeEl.innerHTML = r.finishRank === 1
+            ? `${getEmojiImgHtml('emoji_crown.png', '👑', 'w-3.5 h-3.5')}<span>1位！</span>`
+            : `<span>${r.finishRank}位</span>`;
+          r.badgeEl.className = `text-[11px] font-pop-title px-2 py-0.5 rounded-full border border-[#2c1810] mb-0.5 whitespace-nowrap z-10 inline-flex items-center gap-0.5 ${
             r.finishRank === 1 ? 'bg-amber-400 text-[#2c1810]' : 'bg-white text-[#2c1810]'
           }`;
         } else if (r.stateEffect === 'FREEZE') {
           r.badgeEl.classList.remove('hidden');
-          r.badgeEl.textContent = '🧊カチコチ！';
-          r.badgeEl.className = 'text-[10px] font-extrabold bg-sky-300 text-[#2c1810] border border-[#2c1810] px-1.5 rounded-full mb-0.5 whitespace-nowrap z-10';
+          r.badgeEl.innerHTML = `${getEmojiImgHtml('emoji_ice_cube.png', '🧊', 'w-3 h-3')}<span>カチコチ！</span>`;
+          r.badgeEl.className = 'text-[10px] font-extrabold bg-sky-300 text-[#2c1810] border border-[#2c1810] px-1.5 rounded-full mb-0.5 whitespace-nowrap z-10 inline-flex items-center gap-0.5';
         } else if (r.stateEffect === 'MOCHI') {
           r.badgeEl.classList.remove('hidden');
-          r.badgeEl.textContent = '🍡お餅ペタッ！';
-          r.badgeEl.className = 'text-[10px] font-extrabold bg-rose-200 text-[#2c1810] border border-[#2c1810] px-1.5 rounded-full mb-0.5 whitespace-nowrap z-10';
+          r.badgeEl.innerHTML = `${getEmojiImgHtml('emoji_dango.png', '🍡', 'w-3 h-3')}<span>お餅ペタッ！</span>`;
+          r.badgeEl.className = 'text-[10px] font-extrabold bg-rose-200 text-[#2c1810] border border-[#2c1810] px-1.5 rounded-full mb-0.5 whitespace-nowrap z-10 inline-flex items-center gap-0.5';
         } else if (r.stateEffect === 'T3_BOOST') {
           r.badgeEl.classList.remove('hidden');
-          r.badgeEl.textContent = '🎍開運T4覚醒！';
-          r.badgeEl.className = 'text-[10px] font-extrabold bg-amber-300 text-[#2c1810] border border-[#2c1810] px-1.5 rounded-full mb-0.5 whitespace-nowrap z-10';
+          r.badgeEl.innerHTML = `${getEmojiImgHtml('emoji_kadomatsu.png', '🎍', 'w-3 h-3')}<span>開運T4覚醒！</span>`;
+          r.badgeEl.className = 'text-[10px] font-extrabold bg-amber-300 text-[#2c1810] border border-[#2c1810] px-1.5 rounded-full mb-0.5 whitespace-nowrap z-10 inline-flex items-center gap-0.5';
         } else {
           r.badgeEl.classList.add('hidden');
         }
@@ -1013,11 +1084,11 @@
     function generateTrackObjects() {
       STATE.obstacles = [];
       const items = [
-        { type: 'OTOSHIDAMA', icon: '🧧', label: 'お年玉フィーバー加速！', effect: 'T3_BOOST' },
-        { type: 'KAGAMIMOCHI', icon: '🍊', label: '鏡餅パワーでT3覚醒！', effect: 'T3_BOOST' },
-        { type: 'SHISHIMAI', icon: '🦁', label: '獅子舞ダッシュ！', effect: 'T3_BOOST' },
-        { type: 'ICE', icon: '❄️', label: '初雪ひんやり減速！', effect: 'FREEZE' },
-        { type: 'MOCHI', icon: '🍡', label: 'のび〜るお餅トラップ！', effect: 'MOCHI' }
+        { type: 'OTOSHIDAMA', icon: '🧧', canvasKey: 'envelope', label: 'お年玉フィーバー加速！', effect: 'T3_BOOST' },
+        { type: 'KAGAMIMOCHI', icon: '🍊', canvasKey: 'tangerine', label: '鏡餅パワーでT3覚醒！', effect: 'T3_BOOST' },
+        { type: 'SHISHIMAI', icon: '🦁', canvasKey: 'lion', label: '獅子舞ダッシュ！', effect: 'T3_BOOST' },
+        { type: 'ICE', icon: '❄️', canvasKey: 'snowflake', label: '初雪ひんやり減速！', effect: 'FREEZE' },
+        { type: 'MOCHI', icon: '🍡', canvasKey: 'dango', label: 'のび〜るお餅トラップ！', effect: 'MOCHI' }
       ];
 
       for (let d = 130; d < STATE.trackLength - 65; d += 60) {
@@ -1072,8 +1143,8 @@
 
       overlayBanner.classList.add('hidden');
       photoFinishBadge.classList.add('hidden');
-      raceStatusLabel.textContent = '🎍 新春出走スタンバイOK！';
-      raceCommentary.textContent = '⛩️ 初日の出の開運神社ゲートを目指してタタたちが大激走！';
+      raceStatusLabel.innerHTML = `${getEmojiImgHtml('emoji_kadomatsu.png', '🎍', 'w-4 h-4')}<span>新春出走スタンバイOK！</span>`;
+      raceCommentary.innerHTML = `${getEmojiImgHtml('emoji_torii.png', '⛩️', 'w-4 h-4')}<span>初日の出の開運神社ゲートを目指してタタたちが大激走！</span>`;
       distanceDisplay.textContent = `0 / ${STATE.trackLength}m`;
       document.getElementById('btnStartRace').disabled = false;
       updateMinimap();
@@ -1106,7 +1177,6 @@
           }
         });
 
-        // 上段: キャラサムネイル + 属性 + キャラ名
         const topRow = document.createElement('div');
         topRow.className = 'flex items-center gap-2.5';
 
@@ -1126,8 +1196,9 @@
         const badgeLine = document.createElement('div');
         badgeLine.className = 'flex items-center justify-between gap-1';
         badgeLine.innerHTML = `
-          <span class="text-[10px] font-extrabold px-1.5 py-0.2 rounded border border-[#2c1810] ${racer.elementBadge}">
-            ${racer.elementIcon} ${racer.element}
+          <span class="text-[10px] font-extrabold px-1.5 py-0.2 rounded border border-[#2c1810] inline-flex items-center gap-1 ${racer.elementBadge}">
+            ${getEmojiImgHtml(racer.elementAsset, racer.elementIcon, 'w-3 h-3')}
+            <span>${racer.element}</span>
           </span>
           <span class="text-[10px] font-extrabold text-rose-700">
             ${STATE.ruleMode === 'first' ? `運勢: ${assignedFortune.title}` : `#${idx + 1}枠`}
@@ -1144,15 +1215,13 @@
         topRow.appendChild(thumbWrap);
         topRow.appendChild(infoCol);
 
-        // 中段: 固有スキル表示
         const midRow = document.createElement('div');
-        midRow.className = 'text-[11px] font-bold text-[#2c1810] bg-white/85 border border-[#2c1810]/30 px-2 py-1 rounded-lg truncate';
-        midRow.textContent = `✨ ${racer.skill}`;
+        midRow.className = 'text-[11px] font-bold text-[#2c1810] bg-white/85 border border-[#2c1810]/30 px-2 py-1 rounded-lg truncate flex items-center gap-1';
+        midRow.innerHTML = `${getEmojiImgHtml('emoji_sparkles.png', '✨', 'w-3.5 h-3.5 shrink-0')}<span class="truncate">${racer.skill}</span>`;
 
         card.appendChild(topRow);
         card.appendChild(midRow);
 
-        // 下段: 推し選択ボタン（推しタタモード時）
         if (STATE.ruleMode === 'oshi') {
           const oshiBtn = document.createElement('button');
           oshiBtn.type = 'button';
@@ -1161,7 +1230,9 @@
               ? 'bg-amber-400 text-[#2c1810]'
               : 'bg-white hover:bg-amber-100 text-[#2c1810]'
           }`;
-          oshiBtn.innerHTML = isOshi ? '<span>⭐</span><span>推しタタ選択中</span>' : '<span>☆</span><span>この子を推しにする</span>';
+          oshiBtn.innerHTML = isOshi
+            ? `${getEmojiImgHtml('emoji_star.png', '⭐', 'w-3.5 h-3.5')}<span>推しタタ選択中</span>`
+            : `${getEmojiImgHtml('emoji_star_outline.png', '☆', 'w-3.5 h-3.5')}<span>この子を推しにする</span>`;
           card.appendChild(oshiBtn);
         }
 
@@ -1169,7 +1240,6 @@
       });
     }
 
-    // ミニマップドット
     function renderMinimapDots() {
       minimapTrack.querySelectorAll('.racer-dot').forEach(el => el.remove());
       STATE.racers.forEach(r => {
@@ -1208,16 +1278,16 @@
       document.getElementById('btnShowLastResult').classList.add('hidden');
 
       overlayBanner.classList.remove('hidden');
-      overlayText.textContent = '🎍 よーい…';
+      overlayText.innerHTML = `${getEmojiImgHtml('emoji_kadomatsu.png', '🎍', 'w-9 h-9 sm:w-12 sm:h-12')}<span>よーい…</span>`;
       sound.playTaiko(120, 0.3);
 
       setTimeout(() => {
         if (STATE.status !== 'COUNTDOWN') return;
-        overlayText.textContent = '🥁 ドン！！';
+        overlayText.innerHTML = `${getEmojiImgHtml('emoji_taiko.png', '🥁', 'w-9 h-9 sm:w-12 sm:h-12')}<span>ドン！！</span>`;
         overlayText.classList.add('scale-125', 'text-rose-300');
         sound.playTaiko(80, 0.45);
         STATE.status = 'RACING';
-        raceStatusLabel.textContent = '🔥 新春モンサバ大レース激走中！';
+        raceStatusLabel.innerHTML = `${getEmojiImgHtml('emoji_fire.png', '🔥', 'w-4 h-4')}<span>新春モンサバ大レース激走中！</span>`;
 
         setTimeout(() => {
           overlayBanner.classList.add('hidden');
@@ -1272,7 +1342,7 @@
           sound.playBoost();
           spawnFloatingText(r.x, r.lane, `🎍${r.skill}！`, '#fef08a');
           spawnParticles(r.x, r.lane, r.color, 12);
-          raceCommentary.textContent = `✨ ${r.name} が「${r.skill}」を発動して急加速！`;
+          raceCommentary.innerHTML = `${getEmojiImgHtml('emoji_sparkles.png', '✨', 'w-4 h-4')}<span>${r.name} が「${r.skill}」を発動して急加速！</span>`;
         }
 
         let currentSpeed = r.baseSpeed + catchupBonus + randomSwing;
@@ -1315,7 +1385,7 @@
           if (r.finishRank === 1) {
             sound.playTaiko(145, 0.4);
             spawnFloatingText(r.x, r.lane, '👑 1着ゴール！！', '#fde047');
-            raceCommentary.textContent = `🎉 1位は「${r.name}」！開運神社ゲートを突破！`;
+            raceCommentary.innerHTML = `${getEmojiImgHtml('emoji_party.png', '🎉', 'w-4 h-4')}<span>1位は「${r.name}」！開運神社ゲートを突破！</span>`;
           }
         }
       });
@@ -1332,7 +1402,7 @@
       if (STATE.racersFinishedCount >= STATE.racers.length) {
         STATE.status = 'FINISHED';
         photoFinishBadge.classList.add('hidden');
-        raceStatusLabel.textContent = '🏁 全員ゴール！新春おみくじ発表！';
+        raceStatusLabel.textContent = '全員ゴール！新春おみくじ発表！';
         document.getElementById('btnStartRace').disabled = false;
 
         setTimeout(() => {
@@ -1404,7 +1474,6 @@
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
 
-      // 1. 初日の出の黄金朝焼け空グラデーション
       const skyHeight = Math.max(82, h * 0.24);
       const skyGrad = ctx.createLinearGradient(0, 0, 0, skyHeight);
       skyGrad.addColorStop(0, '#fb7185');
@@ -1413,7 +1482,6 @@
       ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, w, skyHeight);
 
-      // 富士山シルエット
       const fujiX = w * 0.65 - (STATE.cameraX * 0.04);
       ctx.fillStyle = '#3b82f6';
       ctx.beginPath();
@@ -1423,7 +1491,6 @@
       ctx.lineTo(fujiX + 110, skyHeight);
       ctx.closePath();
       ctx.fill();
-      // 富士山の雪化粧
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
       ctx.moveTo(fujiX - 22, skyHeight * 0.22);
@@ -1436,7 +1503,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // 初日の出
       const sunX = w * 0.85 - (STATE.cameraX * 0.02);
       ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
       ctx.beginPath();
@@ -1447,7 +1513,6 @@
       ctx.arc(sunX, skyHeight * 0.45, 20, 0, Math.PI * 2);
       ctx.fill();
 
-      // お正月しめ縄＆紅白幕
       ctx.strokeStyle = '#d97706';
       ctx.lineWidth = 3.5;
       ctx.beginPath();
@@ -1465,7 +1530,6 @@
         ctx.strokeRect(fx, 10, flagStep, 13);
       }
 
-      // 2. モンサバ風・鮮やかなエメラルド草原トラック
       const trackTop = skyHeight;
       const trackHeight = h - trackTop;
       const laneCount = STATE.racers.length;
@@ -1492,15 +1556,12 @@
         ctx.setLineDash([]);
       }
 
-      // スタート地点の門松装飾
       const startX = meterToScreenX(0);
       if (startX >= -50 && startX <= w + 50) {
-        ctx.font = '24px sans-serif';
-        ctx.fillText('🎍', startX - 14, trackTop + 20);
-        ctx.fillText('🎍', startX - 14, h - 8);
+        drawCanvasEmoji('kadomatsu', startX - 4, trackTop + 14, 22);
+        drawCanvasEmoji('kadomatsu', startX - 4, h - 14, 22);
       }
 
-      // 100mごとの距離看板＆中間鳥居ゲート
       for (let m = 100; m < STATE.trackLength; m += 100) {
         const sx = meterToScreenX(m);
         if (sx >= -40 && sx <= w + 40) {
@@ -1534,7 +1595,6 @@
         }
       }
 
-      // 3. ゴール地点の開運神社大鳥居＆門松
       const goalX = meterToScreenX(STATE.trackLength);
       if (goalX >= -90 && goalX <= w + 120) {
         const stripeH = 14;
@@ -1564,12 +1624,10 @@
         ctx.textAlign = 'center';
         ctx.fillText('開運', goalX, toriiY + 26);
 
-        ctx.font = '24px sans-serif';
-        ctx.fillText('🎍', goalX - 24, trackTop + 20);
-        ctx.fillText('🎍', goalX - 24, h - 8);
+        drawCanvasEmoji('kadomatsu', goalX - 14, trackTop + 14, 22);
+        drawCanvasEmoji('kadomatsu', goalX - 14, h - 14, 22);
       }
 
-      // 4. コース上のお正月アイテム描画
       STATE.obstacles.forEach(obs => {
         const ox = meterToScreenX(obs.x);
         if (ox < -30 || ox > w + 30) return;
@@ -1580,13 +1638,10 @@
         ctx.ellipse(ox, oy + 11, 14, 6, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.font = `${Math.min(24, laneHeight * 0.6)}px sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(obs.icon, ox, oy);
+        const itemSize = Math.min(24, laneHeight * 0.6);
+        drawCanvasEmoji(obs.canvasKey, ox, oy, itemSize);
       });
 
-      // 5. レーサー足元の影
       STATE.racers.forEach(r => {
         const rx = meterToScreenX(r.x);
         if (rx < -60 || rx > w + 60) return;
@@ -1605,7 +1660,6 @@
         }
       });
 
-      // 6. スキルパーティクル描画
       for (let i = STATE.particles.length - 1; i >= 0; i--) {
         const p = STATE.particles[i];
         p.life -= dt;
@@ -1625,7 +1679,6 @@
         ctx.stroke();
       }
 
-      // 7. 舞い散る梅の花びら＆金箔
       STATE.sakuraPetals.forEach(sp => {
         ctx.save();
         ctx.translate(sp.x % w, sp.y);
@@ -1637,7 +1690,6 @@
         ctx.restore();
       });
 
-      // 8. スキル・アイテム獲得ポップアップテキスト
       for (let i = STATE.floatingTexts.length - 1; i >= 0; i--) {
         const ft = STATE.floatingTexts[i];
         ft.life -= dt;
@@ -1702,9 +1754,9 @@
       document.getElementById('resultTriggerReason').textContent = triggerText;
       document.getElementById('resultFortuneTitle').textContent = fortune.title;
       document.getElementById('resultPoem').textContent = fortune.poem;
-      document.getElementById('resultElementIcon').textContent = targetRacer.elementIcon;
+      renderEmojiInto(document.getElementById('resultElementIcon'), targetRacer.elementAsset, targetRacer.elementIcon, 'w-6 h-6');
       document.getElementById('resultLuckySkill').textContent = `${targetRacer.element}属性 / ${targetRacer.skill}`;
-      document.getElementById('resultItemIcon').textContent = fortune.itemIcon;
+      renderEmojiInto(document.getElementById('resultItemIcon'), fortune.itemAsset, fortune.itemIcon, 'w-6 h-6');
       document.getElementById('resultLuckyItem').textContent = fortune.itemName;
       document.getElementById('resultGacha').textContent = fortune.gacha;
       document.getElementById('resultMoney').textContent = fortune.money;
@@ -1748,7 +1800,6 @@
       document.getElementById('omikujiModal').classList.remove('hidden');
     });
 
-    // ルール切替
     document.getElementById('btnModeToggle').addEventListener('click', () => {
       STATE.ruleMode = STATE.ruleMode === 'oshi' ? 'first' : 'oshi';
       const modeIcon = document.getElementById('modeIcon');
@@ -1756,11 +1807,11 @@
       const ruleDesc = document.getElementById('ruleDescriptionText');
 
       if (STATE.ruleMode === 'oshi') {
-        modeIcon.textContent = '⭐';
+        renderEmojiInto(modeIcon, 'emoji_star.png', '⭐', 'w-4 h-4');
         modeText.textContent = '推しタタ順位で運試し';
         ruleDesc.innerHTML = '「推しタタ」に選んだ子の<span class="text-rose-600 underline decoration-2">ゴール順位</span>で今年の運勢が決まるよ！';
       } else {
-        modeIcon.textContent = '🏆';
+        renderEmojiInto(modeIcon, 'emoji_trophy.png', '🏆', 'w-4 h-4');
         modeText.textContent = '1位タタの神託モード';
         ruleDesc.innerHTML = '<span class="text-rose-600 underline decoration-2">1位でゴールしたタタ</span>に割り当てられた運勢が今年の運勢になるよ！';
       }
@@ -1769,7 +1820,6 @@
       syncRacerDomPositions();
     });
 
-    // 運勢シャッフル
     document.getElementById('btnRandomizeFortunes').addEventListener('click', () => {
       const indices = Array.from({ length: STATE.racers.length }, (_, i) => i);
       shuffleArray(indices);
@@ -1780,15 +1830,18 @@
       showToast('各タタの運勢をシャッフルしました！');
     });
 
-    // サウンド切替
     document.getElementById('btnSoundToggle').addEventListener('click', () => {
       const isOn = sound.toggle();
-      document.getElementById('soundIcon').textContent = isOn ? '🔊' : '🔇';
+      renderEmojiInto(
+        document.getElementById('soundIcon'),
+        isOn ? 'emoji_sound_on.png' : 'emoji_sound_off.png',
+        isOn ? '🔊' : '🔇',
+        'w-4 h-4'
+      );
       document.getElementById('soundText').textContent = isOn ? 'お囃子ON' : 'お囃子OFF';
       if (isOn) sound.playBoost();
     });
 
-    // おみくじモーダル操作
     document.getElementById('btnCloseModal').addEventListener('click', () => {
       document.getElementById('omikujiModal').classList.add('hidden');
     });
@@ -1797,12 +1850,11 @@
       startRaceSequence();
     });
 
-    // シェアテキストコピー
     document.getElementById('btnCopyShare').addEventListener('click', () => {
       if (!STATE.lastResultData) return;
       const d = STATE.lastResultData;
       const shareText =
-        `🎍謹賀新年・モンスターサバイバル 新年タタおみくじ大レース🎍\n` +
+        `謹賀新年・モンスターサバイバル 新年タタおみくじ大レース\n` +
         `${d.triggerText}\n` +
         `【今年の運勢】${d.fortune.title}（${d.fortune.rarity}）\n` +
         `【ラッキー属性】${d.elementIcon}${d.element}属性（${d.skill}）\n` +
