@@ -783,7 +783,7 @@
         title: '大吉',
         rarity: 'SR 新春絶好調！',
         poem: '「お年玉ジェムが雨のように降り注ぎ、レベルアップの快進撃でライバルに大差をつける吉兆なり！」',
-        itemIcon: '🧧', itemAsset: 'emoji_red_envelope.webp', itemName: '極上お年玉袋',
+        itemIcon: '🧧', itemAsset: 'emoji_red_envelope.webp', itemName: 'お年玉カードパック',
         gacha: '引き強モード突入！欲しいピースが着実に揃う一年。',
         money: '堅実な貯蓄とちょっとした幸運が重なりお財布ホクホク。',
         work: 'チームの中心として大活躍！新しい挑戦も大成功。',
@@ -794,7 +794,7 @@
         title: '吉',
         rarity: 'R+ 快進撃運',
         poem: '「属性相性を味方につければどんなウェーブも楽々突破！仲間のサポートで勝利を掴もう！」',
-        itemIcon: '🍊', itemAsset: 'emoji_tangerine.webp', itemName: '黄金鏡餅みかん',
+        itemIcon: '🍊', itemAsset: 'emoji_tangerine.webp', itemName: 'ピカピカの実',
         gacha: 'コツコツ回せば確定枠でしっかりお目当てをゲット！',
         money: '必要な時に必要な分がしっかり入ってくる安定運。',
         work: '得意分野を伸ばすことで周囲から頼られる存在に。',
@@ -916,7 +916,8 @@
           spriteSrc: cachedUrl || fallbackSvg,
           isAssetLoaded: !!cachedUrl,
           assignedFortuneIdx: fortuneIndices[idx],
-          x: 0,
+          // スタート位置を少し右（+10m）にずらして名前・キャラが見えるように配置
+          x: 10,
           lane: idx,
           speed: 0,
           baseSpeed: 118 + Math.random() * 14,
@@ -986,8 +987,8 @@
       STATE.racers.forEach(r => {
         const wrapper = document.createElement('div');
         wrapper.className = 'absolute top-0 left-0 flex flex-col items-center will-change-transform';
-        wrapper.style.width = '84px';
-        wrapper.style.marginLeft = '-42px';
+        wrapper.style.width = '92px';
+        wrapper.style.marginLeft = '-46px';
         wrapper.style.marginTop = '-44px';
 
         const topBadge = document.createElement('div');
@@ -999,7 +1000,7 @@
         img.className = `tata-sprite-img w-12 h-12 sm:w-14 sm:h-14 ${r.isAssetLoaded ? '' : 'animate-waddle'}`;
 
         const namePlate = document.createElement('div');
-        namePlate.className = 'text-[10px] sm:text-[11px] font-extrabold px-2 py-0.2 rounded-full border border-[#2c1810] shadow-sm whitespace-nowrap -mt-1 z-10 inline-flex items-center gap-0.5';
+        namePlate.className = 'text-[10px] sm:text-[11px] font-extrabold px-2 py-0.5 rounded-full border border-[#2c1810] shadow-sm whitespace-nowrap mt-0.5 z-20 inline-flex items-center gap-0.5';
         namePlate.textContent = r.name;
 
         wrapper.appendChild(topBadge);
@@ -1026,7 +1027,8 @@
       STATE.racers.forEach(r => {
         if (!r.domEl) return;
 
-        const screenX = meterToScreenX(r.x);
+        // 画面上でも右方向へ少しオフセット（+18px）して名前を視認しやすくする
+        const screenX = meterToScreenX(r.x) + 18;
         const screenY = skyHeight + (r.lane + 0.5) * laneHeight;
 
         if (screenX < -100 || screenX > w + 100) {
@@ -1079,14 +1081,14 @@
     }
 
     // ----------------------------------------------------------------------------
-    // 7. お正月コースギミック＆梅の花びら生成
+    // 7. コースギミック＆梅の花びら生成
     // ----------------------------------------------------------------------------
     function generateTrackObjects() {
       STATE.obstacles = [];
       const items = [
-        { type: 'OTOSHIDAMA', icon: '🧧', canvasKey: 'envelope', label: 'お年玉フィーバー加速！', effect: 'T3_BOOST' },
-        { type: 'KAGAMIMOCHI', icon: '🍊', canvasKey: 'tangerine', label: '鏡餅パワーでT3覚醒！', effect: 'T3_BOOST' },
-        { type: 'SHISHIMAI', icon: '🦁', canvasKey: 'lion', label: '獅子舞ダッシュ！', effect: 'T3_BOOST' },
+        { type: 'OTOSHIDAMA_PACK', icon: '🧧', canvasKey: 'envelope', label: 'お年玉カードパック加速！', effect: 'T3_BOOST' },
+        { type: 'SHINY_FRUIT', icon: '🍊', canvasKey: 'tangerine', label: 'ピカピカの実でパワー覚醒！', effect: 'T3_BOOST' },
+        { type: 'ZOMBIE_APPEAR', icon: '🦁', canvasKey: 'lion', label: 'ゾンビ登場！大パニックダッシュ！', effect: 'T3_BOOST' },
         { type: 'ICE', icon: '❄️', canvasKey: 'snowflake', label: '初雪ひんやり減速！', effect: 'FREEZE' },
         { type: 'MOCHI', icon: '🍡', canvasKey: 'dango', label: 'のび〜るお餅トラップ！', effect: 'MOCHI' }
       ];
@@ -1129,7 +1131,7 @@
       STATE.slowMoFactor = 1.0;
 
       STATE.racers.forEach((r, idx) => {
-        r.x = 0;
+        r.x = 10;
         r.lane = idx;
         r.speed = 0;
         r.baseSpeed = 118 + Math.random() * 14;
@@ -1367,6 +1369,9 @@
                 sound.playBoost();
                 spawnFloatingText(r.x, r.lane, obs.label, '#fde047');
                 spawnParticles(r.x, r.lane, '#f59e0b', 10);
+                if (obs.type === 'ZOMBIE_APPEAR') {
+                  raceCommentary.innerHTML = `${getEmojiImgHtml('emoji_lion.webp', '🦁', 'w-4 h-4')}<span>コースにゾンビが登場！${r.name} が猛ダッシュ！</span>`;
+                }
               } else {
                 sound.playTrap();
                 spawnFloatingText(r.x, r.lane, obs.label, '#bae6fd');
@@ -1556,7 +1561,7 @@
         ctx.setLineDash([]);
       }
 
-      // スタート地点の門松装飾（大きめ配置）
+      // スタート地点の門松装飾
       const startX = meterToScreenX(0);
       if (startX >= -60 && startX <= w + 60) {
         drawCanvasEmoji('kadomatsu', startX - 2, trackTop + 18, 30);
@@ -1574,7 +1579,6 @@
           ctx.stroke();
 
           if (m % 300 === 0) {
-            // 中間開運鳥居（大きめ配置）
             drawCanvasEmoji('torii', sx, trackTop - 22, 42);
           }
 
@@ -1591,7 +1595,7 @@
         }
       }
 
-      // ゴール地点の開運神社大鳥居＆門松（大きめ配置）
+      // ゴール地点の開運神社大鳥居＆門松
       const goalX = meterToScreenX(STATE.trackLength);
       if (goalX >= -100 && goalX <= w + 120) {
         const stripeH = 14;
@@ -1606,22 +1610,31 @@
         drawCanvasEmoji('kadomatsu', goalX - 12, h - 18, 30);
       }
 
+      // コース上のギミック描画
       STATE.obstacles.forEach(obs => {
         const ox = meterToScreenX(obs.x);
         if (ox < -30 || ox > w + 30) return;
         const oy = trackTop + (obs.lane + 0.55) * laneHeight;
 
-        ctx.fillStyle = obs.effect === 'T3_BOOST' ? 'rgba(250, 204, 21, 0.48)' : 'rgba(56, 189, 248, 0.45)';
-        ctx.beginPath();
-        ctx.ellipse(ox, oy + 11, 14, 6, 0, 0, Math.PI * 2);
-        ctx.fill();
+        if (obs.type === 'ZOMBIE_APPEAR') {
+          ctx.fillStyle = 'rgba(168, 85, 247, 0.38)';
+          ctx.beginPath();
+          ctx.ellipse(ox, oy + 11, 16, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = obs.effect === 'T3_BOOST' ? 'rgba(250, 204, 21, 0.48)' : 'rgba(56, 189, 248, 0.45)';
+          ctx.beginPath();
+          ctx.ellipse(ox, oy + 11, 14, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
         const itemSize = Math.min(24, laneHeight * 0.6);
         drawCanvasEmoji(obs.canvasKey, ox, oy, itemSize);
       });
 
+      // レーサー足元の影（DOM側の+18pxオフセットに合わせる）
       STATE.racers.forEach(r => {
-        const rx = meterToScreenX(r.x);
+        const rx = meterToScreenX(r.x) + 18;
         if (rx < -60 || rx > w + 60) return;
         const ry = trackTop + (r.lane + 0.5) * laneHeight;
         const isOshi = r.id === STATE.selectedOshiId && STATE.ruleMode === 'oshi';
@@ -1646,7 +1659,7 @@
           continue;
         }
         p.x += p.vx * dt * 0.22;
-        const px = meterToScreenX(p.x);
+        const px = meterToScreenX(p.x) + 18;
         const py = trackTop + (p.lane + 0.5) * laneHeight + (Math.random() - 0.5) * 18;
         ctx.fillStyle = p.color;
         ctx.strokeStyle = '#2c1810';
@@ -1676,7 +1689,7 @@
           STATE.floatingTexts.splice(i, 1);
           continue;
         }
-        const fx = meterToScreenX(ft.x);
+        const fx = meterToScreenX(ft.x) + 18;
         const fy = trackTop + (ft.lane + 0.25) * laneHeight + ft.offsetY;
         ctx.font = '900 13px "M PLUS Rounded 1c"';
         ctx.textAlign = 'center';
