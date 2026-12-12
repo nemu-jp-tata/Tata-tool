@@ -99,10 +99,10 @@
         <canvas id="raceCanvas" class="w-full h-full block"></canvas>
         <div id="racerDomLayer" class="pointer-events-none absolute inset-0 overflow-hidden z-10"></div>
 
-        <!-- 一発逆転専用カットインバナー -->
+        <!-- よーいドン！＆一発逆転専用カットインバナー -->
         <div id="overlayBanner" class="pointer-events-none absolute inset-0 flex items-center justify-center z-20 hidden">
           <div id="overlayText" class="font-pop-title text-2xl sm:text-4xl text-amber-300 text-stroke-dark px-6 sm:px-8 py-3 bg-rose-900/95 rounded-3xl border-4 border-amber-400 shadow-2xl transform transition-transform text-center inline-flex items-center gap-2.5">
-            一発逆転！！
+            よーい…
           </div>
         </div>
 
@@ -159,7 +159,7 @@
         </div>
       </div>
 
-      <div id="racerListGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      <div id="racerListGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
     </section>
 
   </main>
@@ -306,6 +306,22 @@
         ctx.textBaseline = 'middle';
         ctx.fillText(fallback, cx, cy);
       }
+    }
+
+    // 嘘の調子・意気込みバリエーション（実際のレース速度には影響しないフレーバー演出）
+    const FAKE_CONDITION_POOL = [
+      { badge: '🔥 絶好調', badgeClass: 'bg-rose-500 text-white', motto: '「お餅3個食べたから今日は誰にも負けない！」' },
+      { badge: '⚡ バチバチ', badgeClass: 'bg-amber-400 text-[#2c1810]', motto: '「初日の出パワー全開！スタートダッシュはお任せ！」' },
+      { badge: '✨ ノリノリ', badgeClass: 'bg-emerald-400 text-[#2c1810]', motto: '「お年玉ゲットしてT4覚醒する気マンマン！」' },
+      { badge: '😎 余裕しゃくしゃく', badgeClass: 'bg-sky-400 text-[#2c1810]', motto: '「ゴール前の開運神社まで鼻歌まじりで走るよ〜」' },
+      { badge: '🍡 お餅モード', badgeClass: 'bg-pink-300 text-[#2c1810]', motto: '「ちょっと食べすぎたけど、転がれば速いはず！」' },
+      { badge: '💤 初夢の余韻', badgeClass: 'bg-purple-300 text-[#2c1810]', motto: '「ふぁ〜…夢の中で1位だったから多分いける…」' },
+      { badge: '🎍 神がかり', badgeClass: 'bg-yellow-300 text-[#2c1810]', motto: '「今朝のおみくじでラッキーカラーが自分だった！」' },
+      { badge: '💪 気合十分', badgeClass: 'bg-orange-400 text-[#2c1810]', motto: '「ゾンビラッシュより気合入れて突っ走るぞ！」' }
+    ];
+
+    function pickFakeCondition() {
+      return FAKE_CONDITION_POOL[Math.floor(Math.random() * FAKE_CONDITION_POOL.length)];
     }
 
     const ADMIN_TATA_CONFIG = [
@@ -548,7 +564,8 @@
       commentaryCooldown: 0,
       dramaTriggered: false,
       guaranteedWinnerId: null,
-      cutinTimer: null
+      cutinTimer: null,
+      countdownTimers: []
     };
 
     const canvas = document.getElementById('raceCanvas');
@@ -599,12 +616,16 @@
         const cachedUrl = loadedAssetCache[cfg.id];
         const assignedRank = fortuneRanks[idx];
         const rankPool = FORTUNE_VARIATIONS[assignedRank] || FORTUNE_VARIATIONS[3];
+        const fakeCondition = pickFakeCondition();
 
         const racerObj = {
           ...cfg,
           spriteSrc: cachedUrl || defaultGif,
           assignedFortuneRank: assignedRank,
           assignedFortunePreviewTitle: pickRandomLine(rankPool.titles, '吉'),
+          fakeConditionBadge: fakeCondition.badge,
+          fakeConditionClass: fakeCondition.badgeClass,
+          fakeMotto: fakeCondition.motto,
           x: 10,
           lane: idx,
           speed: 0,
@@ -808,32 +829,45 @@
       }));
     }
 
-    function clearCutinBanner() {
+    function clearAllBannersAndTimers() {
       if (STATE.cutinTimer) {
         clearTimeout(STATE.cutinTimer);
         STATE.cutinTimer = null;
+      }
+      if (STATE.countdownTimers && STATE.countdownTimers.length > 0) {
+        STATE.countdownTimers.forEach(id => clearTimeout(id));
+        STATE.countdownTimers = [];
       }
       overlayBanner.classList.add('hidden');
       overlayText.classList.remove('scale-110', 'bg-purple-950/95', 'border-orange-400', 'bg-rose-900/95', 'border-amber-400');
     }
 
-    function triggerComebackCutin(htmlText, theme = 'surge') {
-      clearCutinBanner();
+    function showBanner(htmlText, theme = 'default', autoHideMs = 0) {
+      if (STATE.cutinTimer) {
+        clearTimeout(STATE.cutinTimer);
+        STATE.cutinTimer = null;
+      }
       overlayBanner.classList.remove('hidden');
       overlayText.innerHTML = htmlText;
+      overlayText.classList.remove('scale-110', 'bg-purple-950/95', 'border-orange-400', 'bg-rose-900/95', 'border-amber-400');
       overlayText.classList.add('scale-110');
+
       if (theme === 'brake') {
         overlayText.classList.add('bg-purple-950/95', 'border-orange-400');
       } else {
         overlayText.classList.add('bg-rose-900/95', 'border-amber-400');
       }
-      STATE.cutinTimer = setTimeout(() => {
-        clearCutinBanner();
-      }, 1250);
+
+      if (autoHideMs > 0) {
+        STATE.cutinTimer = setTimeout(() => {
+          overlayBanner.classList.add('hidden');
+          overlayText.classList.remove('scale-110');
+        }, autoHideMs);
+      }
     }
 
     function resetRacePositions() {
-      clearCutinBanner();
+      clearAllBannersAndTimers();
       STATE.status = 'IDLE';
       STATE.cameraX = 0;
       STATE.racersFinishedCount = 0;
@@ -869,7 +903,7 @@
 
     function resetAndSwapRacers() {
       initRacers();
-      showToast('出走タタを入れ替えてリセットしました！');
+      showToast('出走タタと意気込みを入れ替えてリセットしました！');
     }
 
     function renderRacerCards() {
@@ -911,12 +945,17 @@
         infoCol.className = 'flex-1 min-w-0 flex flex-col gap-0.5';
 
         const badgeLine = document.createElement('div');
-        badgeLine.className = 'flex items-center justify-between gap-1';
+        badgeLine.className = 'flex items-center justify-between gap-1 flex-wrap';
         badgeLine.innerHTML = `
-          <span class="text-[10px] font-extrabold px-1.5 py-0.2 rounded border border-[#2c1810] inline-flex items-center gap-1 ${racer.elementBadge}">
-            ${getEmojiImgHtml(racer.elementAsset, racer.elementIcon, 'w-3 h-3')}
-            <span>${racer.element}</span>
-          </span>
+          <div class="flex items-center gap-1">
+            <span class="text-[10px] font-extrabold px-1.5 py-0.2 rounded border border-[#2c1810] inline-flex items-center gap-1 ${racer.elementBadge}">
+              ${getEmojiImgHtml(racer.elementAsset, racer.elementIcon, 'w-3 h-3')}
+              <span>${racer.element}</span>
+            </span>
+            <span class="text-[10px] font-extrabold px-1.5 py-0.2 rounded border border-[#2c1810] ${racer.fakeConditionClass}">
+              ${racer.fakeConditionBadge}
+            </span>
+          </div>
           <span class="text-[10px] font-extrabold text-rose-700">
             ${STATE.ruleMode === 'first' ? `運勢: ${racer.assignedFortunePreviewTitle}` : `#${idx + 1}枠`}
           </span>
@@ -932,9 +971,20 @@
         topRow.appendChild(thumbWrap);
         topRow.appendChild(infoCol);
 
+        // スキル表示 ＋ 本日の意気込み（嘘の調子コメント）
         const midRow = document.createElement('div');
-        midRow.className = 'text-[11px] font-bold text-[#2c1810] bg-white/85 border border-[#2c1810]/30 px-2 py-1 rounded-lg truncate flex items-center gap-1';
-        midRow.innerHTML = `${getEmojiImgHtml('emoji_sparkles.webp', '✨', 'w-3.5 h-3.5 shrink-0')}<span class="truncate">${racer.skill}</span>`;
+        midRow.className = 'flex flex-col gap-1';
+
+        const skillBox = document.createElement('div');
+        skillBox.className = 'text-[11px] font-bold text-[#2c1810] bg-white/85 border border-[#2c1810]/30 px-2 py-0.5 rounded-lg truncate flex items-center gap-1';
+        skillBox.innerHTML = `${getEmojiImgHtml('emoji_sparkles.webp', '✨', 'w-3.5 h-3.5 shrink-0')}<span class="truncate">特技: ${racer.skill}</span>`;
+
+        const mottoBox = document.createElement('div');
+        mottoBox.className = 'text-[11px] font-extrabold text-rose-800 bg-rose-50/90 border border-rose-300 px-2 py-1 rounded-lg leading-snug';
+        mottoBox.textContent = racer.fakeMotto;
+
+        midRow.appendChild(skillBox);
+        midRow.appendChild(mottoBox);
 
         card.appendChild(topRow);
         card.appendChild(midRow);
@@ -982,17 +1032,33 @@
       });
     }
 
+    // よーい…ドン！のカウントダウン付きスタート演出
     function startRaceSequence() {
       if (STATE.status === 'COUNTDOWN' || STATE.status === 'RACING') return;
 
       generateTrackObjects();
       resetRacePositions();
-      STATE.status = 'RACING';
+      STATE.status = 'COUNTDOWN';
       document.getElementById('btnStartRace').disabled = true;
       document.getElementById('btnShowLastResult').classList.add('hidden');
 
-      sound.playTaiko(95, 0.4);
-      raceStatusLabel.innerHTML = `${getEmojiImgHtml('emoji_fire.webp', '🔥', 'w-5 h-5')}<span>新春モンサバ大レース激走中！</span>`;
+      sound.playTaiko(140, 0.25);
+      raceStatusLabel.innerHTML = `${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-5 h-5')}<span>スタート位置につきました…！</span>`;
+      showBanner(`${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-7 h-7')}<span>よーい…</span>`, 'default', 0);
+
+      const t1 = setTimeout(() => {
+        sound.playTaiko(155, 0.25);
+        showBanner(`${getEmojiImgHtml('emoji_sparkles.webp', '✨', 'w-7 h-7')}<span>もうすぐ発走…！</span>`, 'default', 0);
+      }, 750);
+
+      const t2 = setTimeout(() => {
+        STATE.status = 'RACING';
+        sound.playTaiko(95, 0.45);
+        raceStatusLabel.innerHTML = `${getEmojiImgHtml('emoji_fire.webp', '🔥', 'w-5 h-5')}<span>新春モンサバ大レース激走中！</span>`;
+        showBanner(`${getEmojiImgHtml('emoji_taiko.webp', '🥁', 'w-7 h-7')}<span>ドン！！一斉スタート！！</span>`, 'default', 700);
+      }, 1500);
+
+      STATE.countdownTimers.push(t1, t2);
     }
 
     function updateCommentary(htmlText, cooldownSec = 1.4) {
@@ -1060,7 +1126,7 @@
             challenger.effectTimer = 999;
             lockFirstPlaceToRacer(challenger.id);
             sound.playTrap();
-            triggerComebackCutin(`<span>🛑 一発逆転チャンス！先頭「${frontRunner.name}」大ブレーキ！</span>`, 'brake');
+            showBanner(`<span>🛑 一発逆転チャンス！先頭「${frontRunner.name}」大ブレーキ！</span>`, 'brake', 1250);
             spawnFloatingText(frontRunner.x, frontRunner.lane, '🛑 ゴール前大ブレーキ！！', '#fda4af');
             spawnParticles(frontRunner.x, frontRunner.lane, '#f43f5e', 10);
             updateCommentary(`<span>🛑 なんと先頭の「${frontRunner.name}」がゴール前で大ブレーキ！1位は「${challenger.name}」か！？</span>`, 2.2);
@@ -1070,7 +1136,7 @@
             lastRunner.effectTimer = 999;
             lockFirstPlaceToRacer(lastRunner.id);
             sound.playBoost();
-            triggerComebackCutin(`${getEmojiImgHtml('emoji_fire.webp', '🔥', 'w-7 h-7')}<span>一発逆転！最後尾「${lastRunner.name}」爆走ごぼう抜き！！</span>`, 'surge');
+            showBanner(`${getEmojiImgHtml('emoji_fire.webp', '🔥', 'w-7 h-7')}<span>一発逆転！最後尾「${lastRunner.name}」爆走ごぼう抜き！！</span>`, 'surge', 1250);
             spawnFloatingText(lastRunner.x, lastRunner.lane, '🔥 最後尾から爆走ごぼう抜き！！', '#fde047');
             spawnParticles(lastRunner.x, lastRunner.lane, '#fb923c', 16);
             updateCommentary(`${getEmojiImgHtml('emoji_fire.webp', '🔥', 'w-5 h-5')}<span>最後尾の「${lastRunner.name}」が爆走ごぼう抜きで1位を奪取！！</span>`, 2.2);
@@ -1607,7 +1673,7 @@
 
     document.getElementById('btnRandomizeFortunes').addEventListener('click', () => {
       initRacers();
-      showToast('出走タタと運勢をシャッフルして入れ替えました！');
+      showToast('出走タタ・調子・運勢をシャッフルしました！');
     });
 
     document.getElementById('btnSoundToggle').addEventListener('click', () => {
