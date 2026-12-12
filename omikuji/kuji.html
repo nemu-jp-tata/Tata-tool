@@ -21,19 +21,19 @@
 
     <div class="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <!-- 左：シンボルアイコン ＋ タイトル群 -->
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-b from-amber-200 via-amber-300 to-amber-400 border-[3px] border-[#2c1810] shadow-[0_3px_0_#2c1810] flex items-center justify-center shrink-0 p-1.5">
+      <div class="flex items-center gap-3.5 min-w-0 flex-1">
+        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-b from-amber-200 via-amber-300 to-amber-400 border-[3px] border-[#2c1810] shadow-[0_3px_0_#2c1810] flex items-center justify-center shrink-0 p-1.5">
           <img src="./assets/emoji_kadomatsu.webp" alt="🎍" class="emoji-asset-img w-full h-full object-contain" onerror="this.replaceWith(document.createTextNode('🎍'))">
         </div>
 
-        <div class="min-w-0 flex-1">
-          <div class="inline-flex items-center gap-2 bg-[#2c1810]/90 text-amber-200 text-[11px] sm:text-xs font-extrabold px-3 py-1 rounded-full border border-amber-300/40 shadow-sm mb-1">
+        <div class="min-w-0 flex-1 flex flex-col items-center sm:items-start text-center sm:text-left">
+          <div class="inline-flex items-center justify-center gap-2 bg-[#2c1810]/90 text-amber-200 text-xs sm:text-sm font-extrabold px-3.5 py-1 rounded-full border border-amber-300/40 shadow-sm mb-1.5">
             <img src="./assets/emoji_kadomatsu.webp" alt="🎍" class="emoji-asset-img w-4 h-4 shrink-0" onerror="this.replaceWith(document.createTextNode('🎍'))">
             <span class="tracking-wide whitespace-nowrap">謹賀新年・モンサバ開運祭</span>
             <img src="./assets/emoji_kadomatsu.webp" alt="🎍" class="emoji-asset-img w-4 h-4 shrink-0" onerror="this.replaceWith(document.createTextNode('🎍'))">
           </div>
 
-          <h1 class="font-pop-title text-[17px] sm:text-xl md:text-2xl text-amber-50 text-stroke-dark leading-[1.25] tracking-tight [text-wrap:balance]">
+          <h1 class="font-pop-title text-xl sm:text-2xl md:text-3xl text-amber-50 text-stroke-dark leading-[1.22] tracking-tight [text-wrap:balance] w-full">
             モンスターサバイバル<br class="sm:hidden"> 新年タタおみくじ大レース
           </h1>
         </div>
@@ -269,6 +269,7 @@
     import { SoundEngine } from './sound-engine.js';
     import { getEmojiImgHtml, renderEmojiInto, showToast } from './ui-helpers.js';
     import { TRACK_OBSTACLE_ITEMS } from './track-data.js';
+    import { copyResultImageOrDownload } from './share-image.js';
 
     const canvasEmojiImgs = {};
     const CANVAS_EMOJI_MAP = {
@@ -1450,7 +1451,7 @@
       startRaceSequence();
     });
 
-    document.getElementById('btnCopyShare').addEventListener('click', () => {
+    document.getElementById('btnCopyShare').addEventListener('click', async () => {
       if (!STATE.lastResultData) return;
       const d = STATE.lastResultData;
       const shareText =
@@ -1469,11 +1470,12 @@
       textarea.select();
       try {
         document.execCommand('copy');
-        showToast('おみくじ結果をクリップボードにコピーしました！');
       } catch (err) {
-        showToast('コピーに失敗しました');
       }
       document.body.removeChild(textarea);
+
+      const currentSpriteSrc = document.getElementById('resultTataGif')?.src || '';
+      await copyResultImageOrDownload(d, STATE.finishOrder, currentSpriteSrc);
     });
 
     window.addEventListener('load', () => {
