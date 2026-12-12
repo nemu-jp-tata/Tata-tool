@@ -15,9 +15,8 @@
 </head>
 <body class="min-h-screen flex flex-col oshogatsu-bg">
 
-  <!-- トップヘッダー（深みのある紅白＆黄金グラデーション＋整った余白・改行） -->
+  <!-- トップヘッダー -->
   <header class="relative bg-gradient-to-br from-[#9f1239] via-[#b45309] to-[#881337] border-b-4 border-[#2c1810] px-3.5 py-3 shadow-lg sticky top-0 z-30">
-    <!-- 上辺の細い金箔ラインで高級感をプラス -->
     <div class="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-amber-200/80 to-transparent"></div>
 
     <div class="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -28,14 +27,12 @@
         </div>
 
         <div class="min-w-0 flex-1">
-          <!-- 上部ラベル（アイコンは程よいサイズに統一） -->
           <div class="inline-flex items-center gap-2 bg-[#2c1810]/90 text-amber-200 text-[11px] sm:text-xs font-extrabold px-3 py-1 rounded-full border border-amber-300/40 shadow-sm mb-1">
             <img src="./assets/emoji_kadomatsu.webp" alt="🎍" class="emoji-asset-img w-4 h-4 shrink-0" onerror="this.replaceWith(document.createTextNode('🎍'))">
             <span class="tracking-wide whitespace-nowrap">謹賀新年・モンサバ開運祭</span>
             <img src="./assets/emoji_kadomatsu.webp" alt="🎍" class="emoji-asset-img w-4 h-4 shrink-0" onerror="this.replaceWith(document.createTextNode('🎍'))">
           </div>
 
-          <!-- メインタイトル（中途半端な単語ぶった切り改行を防ぐ） -->
           <h1 class="font-pop-title text-[17px] sm:text-xl md:text-2xl text-amber-50 text-stroke-dark leading-[1.25] tracking-tight [text-wrap:balance]">
             モンスターサバイバル<br class="sm:hidden"> 新年タタおみくじ大レース
           </h1>
@@ -44,7 +41,6 @@
 
       <!-- 右：操作ボタン群 -->
       <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
-        <!-- ルール切替ボタン -->
         <button id="btnModeToggle" class="btn-monsaba-sm bg-amber-50 hover:bg-white text-[#2c1810] font-extrabold px-3 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-2 shadow-[0_2px_0_#2c1810]">
           <span id="modeIcon" class="inline-flex items-center justify-center w-4 h-4 shrink-0">
             <img src="./assets/emoji_star.webp" alt="⭐" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('⭐'))">
@@ -52,7 +48,6 @@
           <span id="modeText" class="whitespace-nowrap">推しタタ順位で運試し</span>
         </button>
 
-        <!-- サウンド切替ボタン -->
         <button id="btnSoundToggle" class="btn-monsaba-sm bg-gradient-to-b from-amber-300 to-amber-400 hover:from-amber-200 hover:to-amber-300 text-[#2c1810] font-extrabold px-3 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-[0_2px_0_#2c1810]" title="効果音 ON/OFF">
           <span id="soundIcon" class="inline-flex items-center justify-center w-4 h-4 shrink-0">
             <img src="./assets/emoji_sound_on.webp" alt="🔊" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('🔊'))">
@@ -68,7 +63,6 @@
 
     <!-- 1. レースフィールドセクション -->
     <section class="monsaba-panel p-2.5 sm:p-3.5 flex flex-col gap-2.5 relative">
-      <!-- お正月・紅白ライブ実況＆距離インジケーター -->
       <div class="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-rose-100 via-amber-100 to-rose-100 px-3 py-1.5 rounded-xl border-2 border-[#2c1810]">
         <div class="flex items-center gap-2 text-xs sm:text-sm font-extrabold">
           <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-600 border border-[#2c1810] animate-ping"></span>
@@ -88,10 +82,9 @@
         </div>
       </div>
 
-      <!-- ライブ順位＆進捗ミニマップ（紅白バー） -->
+      <!-- ライブ順位＆進捗ミニマップ -->
       <div class="relative w-full h-11 bg-rose-950 rounded-xl border-2 border-[#2c1810] px-4 flex items-center shadow-inner" id="minimapContainer">
         <div class="w-full h-2.5 bg-amber-950/90 rounded-full relative" id="minimapTrack">
-          <!-- スタート＆ゴールアイコン -->
           <span class="absolute -left-3.5 -top-4 inline-flex z-10">
             <img src="./assets/emoji_kadomatsu.webp" alt="🎍" class="emoji-asset-img w-8 h-8 sm:w-9 sm:h-9" onerror="this.replaceWith(document.createTextNode('🎍'))">
           </span>
@@ -101,7 +94,7 @@
         </div>
       </div>
 
-      <!-- メインレースビューポート（Canvas背景 ＋ 動くGIF用DOMレイヤー） -->
+      <!-- メインレースビューポート -->
       <div id="raceViewport" class="relative w-full h-[330px] sm:h-[400px] md:h-[440px] rounded-2xl overflow-hidden border-[3px] border-[#2c1810] bg-amber-100 shadow-inner">
         <canvas id="raceCanvas" class="w-full h-full block"></canvas>
         <div id="racerDomLayer" class="pointer-events-none absolute inset-0 overflow-hidden z-10"></div>
@@ -138,7 +131,6 @@
           </button>
         </div>
 
-        <!-- 出走数（6体固定）＆シャッフル設定 -->
         <div class="flex items-center gap-2 bg-amber-100 px-3 py-1.5 rounded-xl border-2 border-[#2c1810] text-xs sm:text-sm font-extrabold">
           <span class="text-[#2c1810]">出走タタ:</span>
           <span class="bg-white text-[#2c1810] border-2 border-[#2c1810] rounded-lg px-2 py-0.5 font-extrabold">
@@ -273,15 +265,10 @@
 
   <script type="module">
     import { FORTUNE_VARIATIONS, pickRandomLine, generateFortuneForRank } from './fortune-data.js';
-
-    function getEmojiImgHtml(assetFile, fallbackEmoji, sizeClass = 'w-4 h-4') {
-      return `<img src="./assets/${assetFile}" alt="${fallbackEmoji}" class="emoji-asset-img ${sizeClass}" onerror="this.replaceWith(document.createTextNode('${fallbackEmoji}'))">`;
-    }
-
-    function renderEmojiInto(el, assetFile, fallbackEmoji, sizeClass = 'w-4 h-4') {
-      if (!el) return;
-      el.innerHTML = getEmojiImgHtml(assetFile, fallbackEmoji, sizeClass);
-    }
+    import { FIXED_RACER_COUNT, ADMIN_TATA_CONFIG, pickFakeCondition } from './racers-data.js';
+    import { SoundEngine } from './sound-engine.js';
+    import { getEmojiImgHtml, renderEmojiInto, showToast } from './ui-helpers.js';
+    import { TRACK_OBSTACLE_ITEMS } from './track-data.js';
 
     const canvasEmojiImgs = {};
     const CANVAS_EMOJI_MAP = {
@@ -315,239 +302,7 @@
       }
     }
 
-    const FAKE_CONDITION_POOL = [
-      { badge: '🔥 絶好調', badgeClass: 'bg-rose-500 text-white', motto: '「お餅3個食べたから今日は誰にも負けない！」' },
-      { badge: '⚡ バチバチ', badgeClass: 'bg-amber-400 text-[#2c1810]', motto: '「初日の出パワー全開！スタートダッシュはお任せ！」' },
-      { badge: '✨ ノリノリ', badgeClass: 'bg-emerald-400 text-[#2c1810]', motto: '「お年玉ゲットしてT4覚醒する気マンマン！」' },
-      { badge: '😎 余裕しゃくしゃく', badgeClass: 'bg-sky-400 text-[#2c1810]', motto: '「ゴール前の開運神社まで鼻歌まじりで走るよ〜」' },
-      { badge: '🍡 お餅モード', badgeClass: 'bg-pink-300 text-[#2c1810]', motto: '「ちょっと食べすぎたけど、転がれば速いはず！」' },
-      { badge: '💤 初夢の余韻', badgeClass: 'bg-purple-300 text-[#2c1810]', motto: '「ふぁ〜…夢の中で1位だったから多分いける…」' },
-      { badge: '🎍 神がかり', badgeClass: 'bg-yellow-300 text-[#2c1810]', motto: '「今朝のおみくじでラッキーカラーが自分だった！」' },
-      { badge: '💪 気合十分', badgeClass: 'bg-orange-400 text-[#2c1810]', motto: '「ゾンビラッシュより気合入れて突っ走るぞ！」' }
-    ];
-
-    function pickFakeCondition() {
-      return FAKE_CONDITION_POOL[Math.floor(Math.random() * FAKE_CONDITION_POOL.length)];
-    }
-
-    const ADMIN_TATA_CONFIG = [
-      {
-        id: 'furuggu',
-        name: 'フルッグ',
-        element: '草',
-        elementIcon: '🌿',
-        elementAsset: 'emoji_grass.webp',
-        elementBadge: 'bg-lime-500 text-[#2c1810]',
-        skill: 'ドラゴンフルーツ',
-        color: '#84cc16',
-        gifPaths: ['./assets/01.gif', './assets/フルッグ.gif'],
-        flipX: false,
-        removeBlackBg: false,
-        scale: 1.05
-      },
-      {
-        id: 'himori',
-        name: 'ヒモリ',
-        element: '炎',
-        elementIcon: '🔥',
-        elementAsset: 'emoji_fire.webp',
-        elementBadge: 'bg-rose-500 text-white',
-        skill: 'フレイムボール',
-        color: '#f43f5e',
-        gifPaths: ['./assets/02.gif', './assets/ヒモリ.gif'],
-        flipX: false,
-        removeBlackBg: false,
-        scale: 1.0
-      },
-      {
-        id: 'kopanda',
-        name: 'コパンダ',
-        element: '草',
-        elementIcon: '🌿',
-        elementAsset: 'emoji_grass.webp',
-        elementBadge: 'bg-emerald-500 text-white',
-        skill: 'タケノコの術',
-        color: '#10b981',
-        gifPaths: ['./assets/03.gif', './assets/コロパンダ.gif'],
-        flipX: false,
-        removeBlackBg: false,
-        scale: 1.0
-      },
-      {
-        id: 'birijika',
-        name: 'ビリジカ',
-        element: '雷',
-        elementIcon: '⚡',
-        elementAsset: 'emoji_thunder.webp',
-        elementBadge: 'bg-amber-400 text-[#2c1810]',
-        skill: 'ビリリランス',
-        color: '#f59e0b',
-        gifPaths: ['./assets/04.gif', './assets/ビリジカ.gif'],
-        flipX: false,
-        removeBlackBg: false,
-        scale: 1.0
-      },
-      {
-        id: 'gaoden',
-        name: 'ガオデン',
-        element: '雷',
-        elementIcon: '⚡',
-        elementAsset: 'emoji_thunder.webp',
-        elementBadge: 'bg-yellow-400 text-[#2c1810]',
-        skill: 'ストレートウェーブ',
-        color: '#eab308',
-        gifPaths: ['./assets/05.gif', './assets/ガオデン.gif'],
-        flipX: false,
-        removeBlackBg: false,
-        scale: 1.0
-      },
-      {
-        id: 'nekoori',
-        name: 'ネコオリ',
-        element: '水',
-        elementIcon: '💧',
-        elementAsset: 'emoji_warter.webp',
-        elementBadge: 'bg-sky-400 text-[#2c1810]',
-        skill: 'アイスブロック',
-        color: '#38bdf8',
-        gifPaths: ['./assets/06.gif', './assets/ネコオリ.gif'],
-        flipX: false,
-        removeBlackBg: false,
-        scale: 1.0
-      },
-      {
-        id: 'purabi',
-        name: 'プラビ',
-        element: '雷',
-        elementIcon: '⚡',
-        elementAsset: 'emoji_thunder.webp',
-        elementBadge: 'bg-pink-400 text-[#2c1810]',
-        skill: 'ラビットダンス',
-        color: '#f472b6',
-        gifPaths: ['./assets/07.gif', './assets/プラビ.gif'],
-        flipX: false,
-        removeBlackBg: false,
-        scale: 1.0
-      },
-      {
-        id: 'korokame',
-        name: 'コロカメ',
-        element: '岩',
-        elementIcon: '🪨',
-        elementAsset: 'emoji_rock.webp',
-        elementBadge: 'bg-amber-700 text-white',
-        skill: 'コロコロスピン',
-        color: '#b45309',
-        gifPaths: ['./assets/08.gif', './assets/コロカメ.gif'],
-        flipX: false,
-        removeBlackBg: false,
-        scale: 1.0
-      }
-    ];
-
-    class SoundEngine {
-      constructor() {
-        this.ctx = null;
-        this.enabled = true;
-      }
-
-      init() {
-        if (!this.ctx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) this.ctx = new AudioCtx();
-        }
-        if (this.ctx && this.ctx.state === 'suspended') {
-          this.ctx.resume();
-        }
-      }
-
-      toggle() {
-        this.enabled = !this.enabled;
-        return this.enabled;
-      }
-
-      playTaiko(pitch = 110, duration = 0.38) {
-        if (!this.enabled) return;
-        this.init();
-        if (!this.ctx) return;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(pitch * 1.75, now);
-        osc.frequency.exponentialRampToValueAtTime(pitch * 0.48, now + duration);
-        gain.gain.setValueAtTime(0.58, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + duration);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + duration);
-      }
-
-      playBoost() {
-        if (!this.enabled) return;
-        this.init();
-        if (!this.ctx) return;
-        const now = this.ctx.currentTime;
-        const notes = [440, 493.88, 587.33, 659.25, 880];
-        notes.forEach((f, i) => {
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(f, now + i * 0.04);
-          gain.gain.setValueAtTime(0.15, now + i * 0.04);
-          gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.04 + 0.16);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(now + i * 0.04);
-          osc.stop(now + i * 0.04 + 0.16);
-        });
-      }
-
-      playTrap() {
-        if (!this.enabled) return;
-        this.init();
-        if (!this.ctx) return;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(240, now);
-        osc.frequency.linearRampToValueAtTime(90, now + 0.25);
-        gain.gain.setValueAtTime(0.12, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.25);
-      }
-
-      playFanfare() {
-        if (!this.enabled) return;
-        this.init();
-        if (!this.ctx) return;
-        const notes = [587.33, 659.25, 783.99, 880.00, 1174.66, 1046.50, 1174.66];
-        const times = [0, 0.1, 0.2, 0.32, 0.45, 0.62, 0.76];
-        const durs = [0.09, 0.09, 0.1, 0.12, 0.16, 0.12, 0.45];
-        notes.forEach((freq, idx) => {
-          const now = this.ctx.currentTime + times[idx];
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(freq, now);
-          gain.gain.setValueAtTime(0.22, now);
-          gain.gain.exponentialRampToValueAtTime(0.01, now + durs[idx]);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(now);
-          osc.stop(now + durs[idx]);
-        });
-      }
-    }
-
     const sound = new SoundEngine();
-
-    const FIXED_RACER_COUNT = 6;
 
     const STATE = {
       racers: [],
@@ -805,17 +560,10 @@
 
     function generateTrackObjects() {
       STATE.obstacles = [];
-      const items = [
-        { type: 'OTOSHIDAMA_PACK', icon: '🧧', canvasKey: 'envelope', label: 'お年玉カードパック加速！', effect: 'T3_BOOST' },
-        { type: 'SHINY_FRUIT', icon: '🍊', canvasKey: 'tangerine', label: 'ピカピカの実でパワー覚醒！', effect: 'T3_BOOST' },
-        { type: 'ZOMBIE_APPEAR', icon: '🦁', canvasKey: 'lion', label: 'ゾンビ登場！大パニックダッシュ！', effect: 'T3_BOOST' },
-        { type: 'ICE', icon: '❄️', canvasKey: 'snowflake', label: '初雪ひんやり減速！', effect: 'FREEZE' },
-        { type: 'MOCHI', icon: '🍡', canvasKey: 'dango', label: 'のび〜るお餅トラップ！', effect: 'MOCHI' }
-      ];
 
       for (let d = 130; d < STATE.trackLength - 65; d += 60) {
         const lane = Math.floor(Math.random() * STATE.racerCount);
-        const item = items[Math.floor(Math.random() * items.length)];
+        const item = TRACK_OBSTACLE_ITEMS[Math.floor(Math.random() * TRACK_OBSTACLE_ITEMS.length)];
         STATE.obstacles.push({
           x: d + (Math.random() * 24 - 12),
           lane: lane,
@@ -1647,16 +1395,6 @@
 
       document.getElementById('btnShowLastResult').classList.remove('hidden');
       document.getElementById('omikujiModal').classList.remove('hidden');
-    }
-
-    function showToast(msg) {
-      const toast = document.getElementById('toastMsg');
-      toast.textContent = msg;
-      toast.classList.remove('hidden');
-      clearTimeout(toast._timer);
-      toast._timer = setTimeout(() => {
-        toast.classList.add('hidden');
-      }, 2800);
     }
 
     window.addEventListener('resize', resizeCanvas);
