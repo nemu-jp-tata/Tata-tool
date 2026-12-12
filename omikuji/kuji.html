@@ -84,7 +84,7 @@
       <!-- ライブ順位＆進捗ミニマップ（紅白バー） -->
       <div class="relative w-full h-11 bg-rose-950 rounded-xl border-2 border-[#2c1810] px-4 flex items-center shadow-inner" id="minimapContainer">
         <div class="w-full h-2.5 bg-amber-950/90 rounded-full relative" id="minimapTrack">
-          <!-- スタート＆ゴールアイコン（さらに大きめ配置） -->
+          <!-- スタート＆ゴールアイコン -->
           <span class="absolute -left-3.5 -top-4 inline-flex z-10">
             <img src="./assets/emoji_kadomatsu.webp" alt="🎍" class="emoji-asset-img w-8 h-8 sm:w-9 sm:h-9" onerror="this.replaceWith(document.createTextNode('🎍'))">
           </span>
@@ -96,10 +96,7 @@
 
       <!-- メインレースビューポート（Canvas背景 ＋ 動くGIF用DOMレイヤー） -->
       <div id="raceViewport" class="relative w-full h-[330px] sm:h-[400px] md:h-[440px] rounded-2xl overflow-hidden border-[3px] border-[#2c1810] bg-amber-100 shadow-inner">
-        <!-- 背景・お正月アリーナ・鳥居・アイテム・パーティクル描画用Canvas -->
         <canvas id="raceCanvas" class="w-full h-full block"></canvas>
-
-        <!-- アニメーションGIFをそのままのフレームレートで動かす専用DOMレイヤー -->
         <div id="racerDomLayer" class="pointer-events-none absolute inset-0 overflow-hidden z-10"></div>
 
         <!-- 一発逆転専用カットインバナー -->
@@ -148,7 +145,7 @@
       </div>
     </section>
 
-    <!-- 2. 出走タタ選択パネル（プレイヤー向けシンプルUI） -->
+    <!-- 2. 出走タタ選択パネル -->
     <section class="monsaba-panel p-3 sm:p-4">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b-2 border-dashed border-[#2c1810]/30">
         <div>
@@ -162,10 +159,7 @@
         </div>
       </div>
 
-      <!-- タタカードグリッド -->
-      <div id="racerListGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <!-- JSで動的生成 -->
-      </div>
+      <div id="racerListGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
     </section>
 
   </main>
@@ -174,7 +168,6 @@
   <div id="omikujiModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 overflow-y-auto">
     <div class="max-w-lg w-full my-auto">
       <div class="omikuji-card-wrap rounded-3xl p-4 sm:p-6 relative overflow-hidden">
-        <!-- 紅白とゴールドの和風リボン装飾 -->
         <div class="flex items-center justify-between mb-2">
           <span class="bg-rose-600 text-white border-2 border-[#2c1810] text-xs font-extrabold px-3 py-0.5 rounded-full shadow-sm inline-flex items-center gap-1">
             <img src="./assets/emoji_kadomatsu.webp" alt="🎍" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('🎍'))">
@@ -186,10 +179,9 @@
           </span>
         </div>
 
-        <!-- 結果メインヘッダー（歩くGIF ＋ 運勢タイトル） -->
         <div class="bg-white border-[3px] border-[#2c1810] rounded-2xl p-3 mb-3 flex items-center gap-3.5 shadow-[0_4px_0_#2c1810]">
           <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-b from-rose-100 via-amber-100 to-emerald-100 border-2 border-[#2c1810] flex items-center justify-center shrink-0 overflow-hidden p-1">
-            <img id="resultTataGif" src="" alt="当選タタ" class="w-full h-full object-contain animate-waddle">
+            <img id="resultTataGif" src="" alt="当選タタ" class="w-full h-full object-contain">
           </div>
           <div class="flex-1 min-w-0">
             <p class="text-xs sm:text-sm font-extrabold text-rose-600 leading-snug" id="resultTriggerReason">
@@ -201,14 +193,12 @@
           </div>
         </div>
 
-        <!-- 神託メッセージ -->
         <div class="bg-rose-50 border-2 border-[#2c1810] rounded-2xl p-3 mb-3 text-center">
           <p class="font-extrabold text-sm sm:text-base text-[#2c1810]" id="resultPoem">
             「初日の出とT4覚醒の光で、最高の一年が開幕！」
           </p>
         </div>
 
-        <!-- ラッキー相棒タタ ＆ 開運お正月アイテム -->
         <div class="grid grid-cols-2 gap-2.5 mb-3 text-xs sm:text-sm">
           <div class="bg-amber-100 border-2 border-[#2c1810] rounded-2xl p-2.5 flex items-center gap-2">
             <span class="inline-flex items-center justify-center w-7 h-7 shrink-0" id="resultElementIcon"></span>
@@ -226,7 +216,6 @@
           </div>
         </div>
 
-        <!-- 運勢詳細（4項目） -->
         <div class="bg-white border-2 border-[#2c1810] rounded-2xl p-3 space-y-1.5 text-xs sm:text-sm font-bold mb-3">
           <div class="flex items-start gap-2">
             <span class="bg-rose-500 text-white text-[11px] font-extrabold px-2 py-0.5 rounded-md border border-[#2c1810] shrink-0">ゾンビラッシュ運</span>
@@ -246,13 +235,11 @@
           </div>
         </div>
 
-        <!-- 最終ゴール順位バッジ一覧 -->
         <div class="bg-amber-100/80 border-2 border-[#2c1810] rounded-xl p-2 mb-4">
           <div class="text-[11px] font-extrabold text-[#2c1810] mb-1">新春レース最終順位</div>
           <div id="resultRankingList" class="flex flex-wrap gap-1.5 text-xs font-extrabold"></div>
         </div>
 
-        <!-- アクションボタン -->
         <div class="flex flex-wrap items-center justify-center gap-2">
           <button id="btnCopyShare" class="btn-monsaba flex-1 bg-sky-400 text-[#2c1810] font-extrabold py-2.5 px-3 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-1.5">
             <img src="./assets/emoji_clipboard.webp" alt="📋" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('📋'))">
@@ -280,7 +267,6 @@
   <script type="module">
     import { FORTUNE_VARIATIONS, pickRandomLine, generateFortuneForRank } from './fortune-data.js';
 
-    // 絵文字画像ヘルパー（./assets/ からwebp画像を取得し、未配置時は絵文字にフォールバック）
     function getEmojiImgHtml(assetFile, fallbackEmoji, sizeClass = 'w-4 h-4') {
       return `<img src="./assets/${assetFile}" alt="${fallbackEmoji}" class="emoji-asset-img ${sizeClass}" onerror="this.replaceWith(document.createTextNode('${fallbackEmoji}'))">`;
     }
@@ -290,7 +276,6 @@
       el.innerHTML = getEmojiImgHtml(assetFile, fallbackEmoji, sizeClass);
     }
 
-    // Canvas描画用の絵文字画像プリロード（.webp）
     const canvasEmojiImgs = {};
     const CANVAS_EMOJI_MAP = {
       kadomatsu: { file: 'emoji_kadomatsu.webp', fallback: '🎍' },
@@ -323,12 +308,6 @@
       }
     }
 
-    /**
-     * ============================================================================
-     * 【管理者専用：GitHub Pages 素材設定エリア（5属性統一）】
-     * 5属性: 草(emoji_grass.webp) / 炎(emoji_fire.webp) / 雷(emoji_thunder.webp) / 水(emoji_warter.webp) / 岩(emoji_rock.webp)
-     * ============================================================================
-     */
     const ADMIN_TATA_CONFIG = [
       {
         id: 'furuggu',
@@ -444,9 +423,6 @@
       }
     ];
 
-    // ----------------------------------------------------------------------------
-    // 1. Web Audio API お正月お囃子＆モンサバ効果音エンジン
-    // ----------------------------------------------------------------------------
     class SoundEngine {
       constructor() {
         this.ctx = null;
@@ -549,70 +525,6 @@
 
     const sound = new SoundEngine();
 
-    // ----------------------------------------------------------------------------
-    // 2. フォールバック用 ちびキャラSVG生成（GIF未配置時の自動表示用）
-    // ----------------------------------------------------------------------------
-    function createChibiTataDataUrl(tata) {
-      if (tata.id === 'furuggu') {
-        const furugguSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 100">
-          <path d="M 38 78 Q 8 78 10 46 Q 12 22 34 26 Q 44 28 46 54 Z" fill="#dc2626" stroke="#2c1810" stroke-width="4"/>
-          <path d="M 36 72 Q 16 70 18 48 Q 20 32 35 35 Z" fill="#f59e0b"/>
-          <circle cx="25" cy="58" r="6" fill="#fde047"/>
-          <ellipse cx="48" cy="86" rx="10" ry="6" fill="#84cc16" stroke="#2c1810" stroke-width="3.5"/>
-          <ellipse cx="78" cy="86" rx="10" ry="6" fill="#84cc16" stroke="#2c1810" stroke-width="3.5"/>
-          <path d="M 38 38 L 36 10 L 56 26 Z" fill="#bef264" stroke="#2c1810" stroke-width="4" stroke-linejoin="round"/>
-          <path d="M 37 24 L 36 10 L 48 20 Z" fill="#f43f5e"/>
-          <path d="M 68 26 L 84 8 L 88 36 Z" fill="#bef264" stroke="#2c1810" stroke-width="4" stroke-linejoin="round"/>
-          <path d="M 76 18 L 84 8 L 86 22 Z" fill="#f43f5e"/>
-          <rect x="34" y="22" width="60" height="62" rx="26" fill="#bef264" stroke="#2c1810" stroke-width="4"/>
-          <ellipse cx="68" cy="70" rx="16" ry="13" fill="#ffffff"/>
-          <circle cx="62" cy="62" r="2.2" fill="#f43f5e"/>
-          <circle cx="69" cy="61" r="2.2" fill="#f43f5e"/>
-          <circle cx="76" cy="62" r="2.2" fill="#f43f5e"/>
-          <circle cx="52" cy="43" r="9.5" fill="#ffffff" stroke="#2c1810" stroke-width="3.5"/>
-          <circle cx="54" cy="43" r="5" fill="#2c1810"/>
-          <circle cx="56" cy="41" r="2" fill="#ffffff"/>
-          <circle cx="78" cy="41" r="9.5" fill="#ffffff" stroke="#2c1810" stroke-width="3.5"/>
-          <circle cx="80" cy="41" r="5" fill="#2c1810"/>
-          <circle cx="82" cy="39" r="2" fill="#ffffff"/>
-          <ellipse cx="67" cy="54" rx="10" ry="5" fill="#9f1239" stroke="#2c1810" stroke-width="2.5"/>
-        </svg>`;
-        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(furugguSvg);
-      }
-
-      const configs = {
-        himori: { body: '#fb7185', belly: '#fef08a', ear: '#e11d48', eyes: '#2c1810' },
-        kopanda: { body: '#ffffff', belly: '#dcfce7', ear: '#1e293b', eyes: '#1e293b' },
-        birijika: { body: '#fcd34d', belly: '#fef9c3', ear: '#b45309', eyes: '#2c1810' },
-        gaoden: { body: '#fbbf24', belly: '#fffbeb', ear: '#d97706', eyes: '#2c1810' },
-        nekoori: { body: '#bae6fd', belly: '#f0f9ff', ear: '#0284c7', eyes: '#0c4a6e' },
-        purabi: { body: '#f9a8d4', belly: '#fdf2f8', ear: '#ec4899', eyes: '#831843' },
-        korokame: { body: '#d97706', belly: '#fde68a', ear: '#78350f', eyes: '#2c1810' }
-      };
-      const c = configs[tata.id] || configs.himori;
-
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-        <ellipse cx="36" cy="84" rx="10" ry="7" fill="${c.ear}" stroke="#2c1810" stroke-width="4"/>
-        <ellipse cx="64" cy="84" rx="10" ry="7" fill="${c.ear}" stroke="#2c1810" stroke-width="4"/>
-        <circle cx="28" cy="24" r="13" fill="${c.ear}" stroke="#2c1810" stroke-width="4"/>
-        <circle cx="72" cy="24" r="13" fill="${c.ear}" stroke="#2c1810" stroke-width="4"/>
-        <rect x="18" y="20" width="64" height="62" rx="30" fill="${c.body}" stroke="#2c1810" stroke-width="4.5"/>
-        <ellipse cx="50" cy="62" rx="20" ry="15" fill="${c.belly}"/>
-        <ellipse cx="30" cy="52" rx="6" ry="4" fill="#fda4af"/>
-        <ellipse cx="70" cy="52" rx="6" ry="4" fill="#fda4af"/>
-        <circle cx="37" cy="44" r="6.5" fill="${c.eyes}"/>
-        <circle cx="39" cy="42" r="2.2" fill="#ffffff"/>
-        <circle cx="63" cy="44" r="6.5" fill="${c.eyes}"/>
-        <circle cx="65" cy="42" r="2.2" fill="#ffffff"/>
-        <path d="M 44 52 Q 50 58 56 52" fill="none" stroke="#2c1810" stroke-width="3.5" stroke-linecap="round"/>
-      </svg>`;
-
-      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-    }
-
-    // ----------------------------------------------------------------------------
-    // 3. ゲーム状態管理（出走数は6体固定）
-    // ----------------------------------------------------------------------------
     const FIXED_RACER_COUNT = 6;
 
     const STATE = {
@@ -654,9 +566,6 @@
     const overlayText = document.getElementById('overlayText');
     const photoFinishBadge = document.getElementById('photoFinishBadge');
 
-    // ----------------------------------------------------------------------------
-    // 4. GitHub Pages `./assets/*.gif` 自動検出 ＆ レーサー初期化（6体ランダム選出）
-    // ----------------------------------------------------------------------------
     const loadedAssetCache = {};
 
     function pickRandomRacersConfig(count = FIXED_RACER_COUNT) {
@@ -686,16 +595,14 @@
       shuffleArray(fortuneRanks);
 
       STATE.racers = selectedConfigs.map((cfg, idx) => {
-        const fallbackSvg = createChibiTataDataUrl(cfg);
+        const defaultGif = cfg.gifPaths?.[0] || '';
         const cachedUrl = loadedAssetCache[cfg.id];
         const assignedRank = fortuneRanks[idx];
         const rankPool = FORTUNE_VARIATIONS[assignedRank] || FORTUNE_VARIATIONS[3];
 
         const racerObj = {
           ...cfg,
-          fallbackSrc: fallbackSvg,
-          spriteSrc: cachedUrl || fallbackSvg,
-          isAssetLoaded: !!cachedUrl,
+          spriteSrc: cachedUrl || defaultGif,
           assignedFortuneRank: assignedRank,
           assignedFortunePreviewTitle: pickRandomLine(rankPool.titles, '吉'),
           x: 10,
@@ -739,10 +646,8 @@
       testImg.onload = () => {
         loadedAssetCache[racer.id] = candidatePath;
         racer.spriteSrc = candidatePath;
-        racer.isAssetLoaded = true;
         if (racer.imgEl) {
           racer.imgEl.src = racer.spriteSrc;
-          racer.imgEl.classList.remove('animate-waddle');
         }
         renderRacerCards();
       };
@@ -759,9 +664,6 @@
       }
     }
 
-    // ----------------------------------------------------------------------------
-    // 5. 歩くGIFアニメーションDOMオーバーレイ構築＆スタイル反映
-    // ----------------------------------------------------------------------------
     function buildRacerDomElements() {
       racerDomLayer.innerHTML = '';
 
@@ -778,7 +680,7 @@
         const img = document.createElement('img');
         img.src = r.spriteSrc;
         img.alt = r.name;
-        img.className = `tata-sprite-img w-12 h-12 sm:w-14 sm:h-14 ${r.isAssetLoaded ? '' : 'animate-waddle'}`;
+        img.className = 'tata-sprite-img w-12 h-12 sm:w-14 sm:h-14';
 
         const namePlate = document.createElement('div');
         namePlate.className = 'text-[10px] sm:text-[11px] font-extrabold px-2 py-0.5 rounded-full border border-[#2c1810] shadow-sm whitespace-nowrap mt-0.5 z-20 inline-flex items-center gap-0.5';
@@ -823,7 +725,7 @@
         r.imgEl.style.height = `${scaledPx}px`;
         r.imgEl.style.transform = r.flipX ? 'scaleX(-1)' : 'scaleX(1)';
 
-        r.imgEl.classList.toggle('blend-remove-black', !!(r.removeBlackBg && r.isAssetLoaded));
+        r.imgEl.classList.toggle('blend-remove-black', !!r.removeBlackBg);
         r.imgEl.classList.toggle('aura-t3', r.stateEffect === 'T3_BOOST' || r.stateEffect === 'SUPER_SURGE');
         r.imgEl.classList.toggle('state-frozen', r.stateEffect === 'FREEZE' || r.stateEffect === 'BRAKE');
 
@@ -868,9 +770,6 @@
       });
     }
 
-    // ----------------------------------------------------------------------------
-    // 6. コースギミック＆梅の花びら生成
-    // ----------------------------------------------------------------------------
     function generateTrackObjects() {
       STATE.obstacles = [];
       const items = [
@@ -973,9 +872,6 @@
       showToast('出走タタを入れ替えてリセットしました！');
     }
 
-    // ----------------------------------------------------------------------------
-    // 7. 出走タタ選択カードUI（プレイヤー向け・設定ボタンなし）
-    // ----------------------------------------------------------------------------
     function renderRacerCards() {
       racerListGrid.innerHTML = '';
 
@@ -1007,7 +903,7 @@
         const thumbImg = document.createElement('img');
         thumbImg.src = racer.spriteSrc;
         thumbImg.alt = racer.name;
-        thumbImg.className = `w-full h-full object-contain ${racer.isAssetLoaded ? '' : 'animate-waddle'} ${racer.removeBlackBg && racer.isAssetLoaded ? 'blend-remove-black' : ''}`;
+        thumbImg.className = `w-full h-full object-contain ${racer.removeBlackBg ? 'blend-remove-black' : ''}`;
         if (racer.flipX) thumbImg.style.transform = 'scaleX(-1)';
         thumbWrap.appendChild(thumbImg);
 
@@ -1086,9 +982,6 @@
       });
     }
 
-    // ----------------------------------------------------------------------------
-    // 8. レース進行エンジン（カットイン発動時は1位を確定させる）
-    // ----------------------------------------------------------------------------
     function startRaceSequence() {
       if (STATE.status === 'COUNTDOWN' || STATE.status === 'RACING') return;
 
@@ -1148,7 +1041,6 @@
 
       const effectiveDt = dt * STATE.slowMoFactor;
 
-      // 一発逆転ドラマ発生時（1レースにつき1回まで）にカットインを表示し、1位を確定する
       if (!STATE.dramaTriggered && STATE.racersFinishedCount === 0 && activeRacers.length >= 2 && leaderX >= 780 && leaderX < STATE.trackLength - 20) {
         const sortedActive = [...activeRacers].sort((a, b) => b.x - a.x);
         const frontRunner = sortedActive[0];
@@ -1331,9 +1223,6 @@
       });
     }
 
-    // ----------------------------------------------------------------------------
-    // 9. お正月×モンサバ 初日の出＆開運神社アリーナ Canvas描画
-    // ----------------------------------------------------------------------------
     function resizeCanvas() {
       if (!canvas || !ctx) return;
       const rect = canvas.parentElement.getBoundingClientRect();
@@ -1494,7 +1383,6 @@
         }
 
         drawCanvasEmoji('torii', goalX, trackTop - 30, 56);
-
         drawCanvasEmoji('kadomatsu', goalX - 12, trackTop + 18, 30);
         drawCanvasEmoji('kadomatsu', goalX - 12, h - 18, 30);
       }
@@ -1611,9 +1499,6 @@
       }
     }
 
-    // ----------------------------------------------------------------------------
-    // 10. おみくじ結果モーダル表示
-    // ----------------------------------------------------------------------------
     function openOmikujiResultModal() {
       sound.playFanfare();
 
@@ -1650,8 +1535,7 @@
 
       const resImg = document.getElementById('resultTataGif');
       resImg.src = targetRacer.spriteSrc;
-      resImg.classList.toggle('animate-waddle', !targetRacer.isAssetLoaded);
-      resImg.classList.toggle('blend-remove-black', !!(targetRacer.removeBlackBg && targetRacer.isAssetLoaded));
+      resImg.classList.toggle('blend-remove-black', !!targetRacer.removeBlackBg);
       resImg.style.transform = targetRacer.flipX ? 'scaleX(-1)' : 'scaleX(1)';
 
       document.getElementById('resultRarityBadge').textContent = fortune.rarity;
@@ -1693,9 +1577,6 @@
       }, 2800);
     }
 
-    // ----------------------------------------------------------------------------
-    // 11. イベントリスナー登録
-    // ----------------------------------------------------------------------------
     window.addEventListener('resize', resizeCanvas);
 
     document.getElementById('btnStartRace').addEventListener('click', startRaceSequence);
@@ -1775,9 +1656,6 @@
       document.body.removeChild(textarea);
     });
 
-    // ----------------------------------------------------------------------------
-    // 12. アプリ起動
-    // ----------------------------------------------------------------------------
     window.addEventListener('load', () => {
       resizeCanvas();
       initRacers();
