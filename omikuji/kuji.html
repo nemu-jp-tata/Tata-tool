@@ -572,6 +572,10 @@
     if (!canvas || !ctx) {
       console.error('レース用Canvasを初期化できませんでした。');
     }
+
+    let viewWidth = 0;
+    let viewHeight = 0;
+
     const racerDomLayer = document.getElementById('racerDomLayer');
     const racerListGrid = document.getElementById('racerListGrid');
     const minimapTrack = document.getElementById('minimapTrack');
@@ -719,8 +723,10 @@
     }
 
     function syncRacerDomPositions() {
-      const w = canvas.width;
-      const h = canvas.height;
+      const w = viewWidth;
+      const h = viewHeight;
+      if (!w || !h) return;
+
       const skyHeight = Math.max(82, h * 0.24);
       const trackHeight = h - skyHeight;
       const laneHeight = trackHeight / STATE.racers.length;
@@ -1030,7 +1036,6 @@
       });
     }
 
-    // よーい…ドン！のスタート演出（「もうすぐ発走」は削除）
     function startRaceSequence() {
       if (STATE.status === 'COUNTDOWN' || STATE.status === 'RACING') return;
 
@@ -1071,15 +1076,18 @@
     }
 
     function updateRace(dt) {
+      const h = viewHeight || 400;
+      const w = viewWidth || 640;
+
       STATE.sakuraPetals.forEach(p => {
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         p.rot += 2.2 * dt;
-        if (p.y > canvas.height) {
+        if (p.y > h) {
           p.y = -10;
-          p.x = Math.random() * canvas.width;
+          p.x = Math.random() * w;
         }
-        if (p.x < -10) p.x = canvas.width + 10;
+        if (p.x < -10) p.x = w + 10;
       });
 
       if (STATE.status !== 'RACING') return;
@@ -1285,18 +1293,25 @@
     function resizeCanvas() {
       if (!canvas || !ctx) return;
       const rect = canvas.parentElement.getBoundingClientRect();
-      canvas.width = rect.width;
-      canvas.height = rect.height;
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+
+      viewWidth = Math.max(1, Math.round(rect.width));
+      viewHeight = Math.max(1, Math.round(rect.height));
+
+      canvas.width = Math.round(viewWidth * dpr);
+      canvas.height = Math.round(viewHeight * dpr);
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       syncRacerDomPositions();
     }
 
     function getViewMeters() {
-      return canvas.width < 640 ? 195 : 280;
+      return viewWidth < 640 ? 195 : 280;
     }
 
     function meterToScreenX(meterX) {
       const viewMeters = getViewMeters();
-      const scale = canvas.width / viewMeters;
+      const scale = viewWidth / viewMeters;
       return (meterX - STATE.cameraX) * scale;
     }
 
@@ -1313,9 +1328,9 @@
     }
 
     function drawScene(dt) {
-      if (!canvas || !ctx) return;
-      const w = canvas.width;
-      const h = canvas.height;
+      if (!canvas || !ctx || !viewWidth || !viewHeight) return;
+      const w = viewWidth;
+      const h = viewHeight;
       ctx.clearRect(0, 0, w, h);
 
       const skyHeight = Math.max(82, h * 0.24);
@@ -1400,7 +1415,6 @@
         ctx.setLineDash([]);
       }
 
-      // スタート＆ゴール門松（大きめ設定）
       const kadomatsuSize = Math.min(46, Math.max(36, laneHeight * 0.95));
       const startX = meterToScreenX(0);
       if (startX >= -80 && startX <= w + 80) {
@@ -1435,7 +1449,6 @@
         }
       }
 
-      // ゴール鳥居＆門松（大きめ設定）
       const goalX = meterToScreenX(STATE.trackLength);
       if (goalX >= -110 && goalX <= w + 130) {
         const stripeH = 14;
@@ -1449,7 +1462,6 @@
         drawCanvasEmoji('kadomatsu', goalX - 14, h - kadomatsuSize * 0.45, kadomatsuSize);
       }
 
-      // コース上の障害物・アイテム（大きめ設定）
       STATE.obstacles.forEach(obs => {
         const ox = meterToScreenX(obs.x);
         if (ox < -40 || ox > w + 40) return;
