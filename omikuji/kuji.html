@@ -308,7 +308,6 @@
       }
     }
 
-    // 嘘の調子・意気込みバリエーション（実際のレース速度には影響しないフレーバー演出）
     const FAKE_CONDITION_POOL = [
       { badge: '🔥 絶好調', badgeClass: 'bg-rose-500 text-white', motto: '「お餅3個食べたから今日は誰にも負けない！」' },
       { badge: '⚡ バチバチ', badgeClass: 'bg-amber-400 text-[#2c1810]', motto: '「初日の出パワー全開！スタートダッシュはお任せ！」' },
@@ -971,7 +970,6 @@
         topRow.appendChild(thumbWrap);
         topRow.appendChild(infoCol);
 
-        // スキル表示 ＋ 本日の意気込み（嘘の調子コメント）
         const midRow = document.createElement('div');
         midRow.className = 'flex flex-col gap-1';
 
@@ -1032,7 +1030,7 @@
       });
     }
 
-    // よーい…ドン！のカウントダウン付きスタート演出
+    // よーい…ドン！のスタート演出（「もうすぐ発走」は削除）
     function startRaceSequence() {
       if (STATE.status === 'COUNTDOWN' || STATE.status === 'RACING') return;
 
@@ -1047,18 +1045,13 @@
       showBanner(`${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-7 h-7')}<span>よーい…</span>`, 'default', 0);
 
       const t1 = setTimeout(() => {
-        sound.playTaiko(155, 0.25);
-        showBanner(`${getEmojiImgHtml('emoji_sparkles.webp', '✨', 'w-7 h-7')}<span>もうすぐ発走…！</span>`, 'default', 0);
-      }, 750);
-
-      const t2 = setTimeout(() => {
         STATE.status = 'RACING';
         sound.playTaiko(95, 0.45);
         raceStatusLabel.innerHTML = `${getEmojiImgHtml('emoji_fire.webp', '🔥', 'w-5 h-5')}<span>新春モンサバ大レース激走中！</span>`;
         showBanner(`${getEmojiImgHtml('emoji_taiko.webp', '🥁', 'w-7 h-7')}<span>ドン！！一斉スタート！！</span>`, 'default', 700);
-      }, 1500);
+      }, 950);
 
-      STATE.countdownTimers.push(t1, t2);
+      STATE.countdownTimers.push(t1);
     }
 
     function updateCommentary(htmlText, cooldownSec = 1.4) {
@@ -1407,15 +1400,17 @@
         ctx.setLineDash([]);
       }
 
+      // スタート＆ゴール門松（大きめ設定）
+      const kadomatsuSize = Math.min(46, Math.max(36, laneHeight * 0.95));
       const startX = meterToScreenX(0);
-      if (startX >= -60 && startX <= w + 60) {
-        drawCanvasEmoji('kadomatsu', startX - 2, trackTop + 18, 30);
-        drawCanvasEmoji('kadomatsu', startX - 2, h - 18, 30);
+      if (startX >= -80 && startX <= w + 80) {
+        drawCanvasEmoji('kadomatsu', startX - 2, trackTop + kadomatsuSize * 0.45, kadomatsuSize);
+        drawCanvasEmoji('kadomatsu', startX - 2, h - kadomatsuSize * 0.45, kadomatsuSize);
       }
 
       for (let m = 100; m < STATE.trackLength; m += 100) {
         const sx = meterToScreenX(m);
-        if (sx >= -50 && sx <= w + 50) {
+        if (sx >= -60 && sx <= w + 60) {
           ctx.strokeStyle = 'rgba(44, 24, 16, 0.25)';
           ctx.lineWidth = 2;
           ctx.beginPath();
@@ -1424,7 +1419,7 @@
           ctx.stroke();
 
           if (m % 300 === 0) {
-            drawCanvasEmoji('torii', sx, trackTop - 22, 42);
+            drawCanvasEmoji('torii', sx, trackTop - 26, 58);
           }
 
           ctx.fillStyle = '#fef3c7';
@@ -1440,37 +1435,39 @@
         }
       }
 
+      // ゴール鳥居＆門松（大きめ設定）
       const goalX = meterToScreenX(STATE.trackLength);
-      if (goalX >= -100 && goalX <= w + 120) {
+      if (goalX >= -110 && goalX <= w + 130) {
         const stripeH = 14;
         for (let y = trackTop; y < h; y += stripeH) {
           ctx.fillStyle = Math.floor(y / stripeH) % 2 === 0 ? '#f43f5e' : '#ffffff';
           ctx.fillRect(goalX - 6, y, 12, stripeH);
         }
 
-        drawCanvasEmoji('torii', goalX, trackTop - 30, 56);
-        drawCanvasEmoji('kadomatsu', goalX - 12, trackTop + 18, 30);
-        drawCanvasEmoji('kadomatsu', goalX - 12, h - 18, 30);
+        drawCanvasEmoji('torii', goalX, trackTop - 36, 76);
+        drawCanvasEmoji('kadomatsu', goalX - 14, trackTop + kadomatsuSize * 0.45, kadomatsuSize);
+        drawCanvasEmoji('kadomatsu', goalX - 14, h - kadomatsuSize * 0.45, kadomatsuSize);
       }
 
+      // コース上の障害物・アイテム（大きめ設定）
       STATE.obstacles.forEach(obs => {
         const ox = meterToScreenX(obs.x);
-        if (ox < -30 || ox > w + 30) return;
+        if (ox < -40 || ox > w + 40) return;
         const oy = trackTop + (obs.lane + 0.55) * laneHeight;
+        const itemSize = Math.min(36, Math.max(26, laneHeight * 0.85));
 
         if (obs.type === 'ZOMBIE_APPEAR') {
           ctx.fillStyle = 'rgba(168, 85, 247, 0.38)';
           ctx.beginPath();
-          ctx.ellipse(ox, oy + 11, 16, 6, 0, 0, Math.PI * 2);
+          ctx.ellipse(ox, oy + itemSize * 0.42, itemSize * 0.62, itemSize * 0.22, 0, 0, Math.PI * 2);
           ctx.fill();
         } else {
           ctx.fillStyle = obs.effect === 'T3_BOOST' ? 'rgba(250, 204, 21, 0.48)' : 'rgba(56, 189, 248, 0.45)';
           ctx.beginPath();
-          ctx.ellipse(ox, oy + 11, 14, 6, 0, 0, Math.PI * 2);
+          ctx.ellipse(ox, oy + itemSize * 0.42, itemSize * 0.55, itemSize * 0.2, 0, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        const itemSize = Math.min(24, laneHeight * 0.6);
         drawCanvasEmoji(obs.canvasKey, ox, oy, itemSize);
       });
 
