@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -225,7 +224,7 @@ function createPanelHTML(side){
           >
             <img
               id="${side}-starPreview"
-              src="images/star-ranks/01.png"
+              src="./images/star-ranks/01.png"
               alt="星ランク"
             >
             <span id="${side}-starLabel">星ランクを選択</span>
@@ -535,7 +534,7 @@ function applyCharacter(side){
 
 // タタ画像のパス
 function getCharacterImagePath(character){
-  return `${encodeURIComponent(character.name)}.webp`;
+  return `./images/tatas/normal/${encodeURIComponent(character.name)}.webp`;
 }
 
 
@@ -766,7 +765,7 @@ function setupStars(){
       const imageNumber=String(starValue).padStart(2,'0');
 
       const img=document.createElement('img');
-      img.src=`images/star-ranks/${imageNumber}.png`;
+      img.src=`./images/star-ranks/${imageNumber}.png`;
       img.alt=`${value}星`;
 
       img.onerror=()=>{
@@ -809,7 +808,7 @@ function updateStarPicker(side){
   }else{
 
     const imagePath=
-      `images/star-ranks/${String(Number(value)).padStart(2,'0')}.png`;
+      `./images/star-ranks/${String(Number(value)).padStart(2,'0')}.png`;
 
     preview.style.display='block';
     preview.src=imagePath;
