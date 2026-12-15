@@ -187,7 +187,7 @@
 <script src="monsters.js"></script>
 <script src="recommendData.js"></script>
 <script>
-const IMAGE_BASE_URL = './';
+const IMAGE_BASE_URL = './images/tatas/normal/';
 
 const selectedTanks = new Set();
 const selectedSubMonsters = new Set();
@@ -965,27 +965,22 @@ function diagnoseT3() {
     );
   });
 
-  const displayTargets = (
-    unownedCandidates.length > 0
-      ? unownedCandidates
-      : candidateList
-  );
+  const displayTargets = (unownedCandidates.length > 0 ? unownedCandidates : candidateList);
 
-  let attrCardsHTML = "";
+  let recCardsHTML = "";
 
   displayTargets.forEach(item => {
-    const monster = rawMonstersData.find(m =>
-      (m.name.includes(item.nameKey) || m.species.includes(item.nameKey)) &&
-      m.T === 3
+    const monster = rawMonstersData.find(m => 
+      m.name.includes(item.nameKey) || m.species.includes(item.nameKey)
     );
 
-    const displayName = monster ? monster.name : item.nameKey + 'T3';
+    const displayName = monster ? monster.name : item.nameKey;
 
-    attrCardsHTML += `
+    recCardsHTML += `
       <div class="rec-card">
         <img src="${IMAGE_BASE_URL}${encodeURIComponent(displayName)}.webp" alt="${displayName}" onerror="this.onerror=null; this.src='https://via.placeholder.com/48?text=${encodeURIComponent(displayName)}';">
         <div>
-          <div style="font-size:11px; color:#2563eb; font-weight:bold;">【${targetAttr}属性】おすすめのT3</div>
+          <div style="font-size:11px; color:#2563eb; font-weight:bold;">【${targetAttr}属性】おすすめのT3タタ</div>
           <div style="font-size:13px; font-weight:bold; color:#1e293b;">${displayName}</div>
           <div style="font-size:11px; color:#475569; margin-top:2px;">${item.comment}</div>
         </div>
@@ -995,31 +990,21 @@ function diagnoseT3() {
 
   recommendationSections.push(`
     <div>
-      <div style="font-size:11px; color:#2563eb; font-weight:bold;">【3. 属性の補強おすすめ】</div>
-      <div style="font-size:12px; color:#1e293b; margin-top:2px;">
-        ${attrReasonHeader}
-      </div>
-      <div style="margin-top:6px;">
-        ${attrCardsHTML}
-      </div>
+      <div style="font-size:11px; color:#2563eb; font-weight:bold;">【3. 属性バランスの補強】</div>
+      <div style="font-size:12px; color:#1e293b; margin-top:2px;">${attrReasonHeader}</div>
+      <div style="margin-top:6px;">${recCardsHTML}</div>
     </div>
   `);
 
   const outputHTML = `
     <div style="text-align:center;">
       <span style="background:#2563eb; color:#fff; font-size:12px; font-weight:bold; padding:4px 8px; border-radius:4px;">診断結果</span>
-      <h3 style="margin:10px 0 5px 0; color:#1e293b; font-size:17px;">今後を見据えたT3育成アドバイス</h3>
+      <h3 style="margin:10px 0 5px 0; color:#1e293b; font-size:17px;">次のT3育成プラン</h3>
     </div>
-
     <div style="font-size:12px; color:#334155; line-height:1.6; background:#fff; padding:10px; border-radius:8px; border:1px solid #cbd5e1; margin-top:10px;">
       ${recommendationSections.join('')}
-
-      ${chartHTML}
-
-      <div style="margin-top:10px; padding-top:8px; border-top:1px dashed #cbd5e1; color:#2563eb; font-weight:bold;">
-        💡 各属性のT3を6体揃えると「その属性の道場5」が解放されます！長期的な目標として各属性のT3を6体揃えることを目指しましょう！
-      </div>
     </div>
+    ${chartHTML}
   `;
 
   document.getElementById('diag-output').innerHTML = outputHTML;
