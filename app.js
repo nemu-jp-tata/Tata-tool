@@ -20,6 +20,20 @@ let selectedChipsMap = {
 let levelMode = false;
 const MAX_LEVEL = 8;
 
+// ----------------------------------------
+// 画像パスヘルパー
+// ----------------------------------------
+function getTataImageUrl(name, ext = 'webp') {
+  const folder = /^p_/i.test(name)
+    ? './images/tatas/p'
+    : './images/tatas/normal';
+  return `${folder}/${name}.${ext}`;
+}
+
+function getTypeImageUrl(typeName) {
+  return `./images/types/${typeName}.webp`;
+}
+
 // ========================================
 // チップセットエリアの表示・非表示
 // ========================================
@@ -334,7 +348,7 @@ const monsterGrid = document.getElementById('monsterGrid');
 const GAODEN_TAP_MAX = 7;
 const GAODEN_TAP_WINDOW = 1500;
 const GAODEN_SPECIES = 'ガオデン種';
-const GAODEN_ACCESSORY_SRC = 'アクセガオデン.webp';
+const GAODEN_ACCESSORY_SRC = './images/tatas/p/アクセガオデン.webp';
 
 let gaodenRapidTapCount = 0;
 let gaodenLastTapTime = 0;
@@ -748,7 +762,7 @@ function fillCellWithMonster(cell, data) {
       draggable="false"
       style="max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; pointer-events: auto; touch-action: none; display: block; margin: auto;"
       onerror="if(!this.dataset.retry){this.dataset.retry=1;this.src='${data.src}'.replace(/\\.webp$/i,'.png');}else if(this.dataset.retry=='1'){this.dataset.retry=2;this.src='${data.src}'.replace(/\\.webp$/i,'.jpg');}else{this.outerHTML='<div class=\\'no-image-badge\\' data-species=\\'${data.species || ''}\\' data-tier=\\'${data.tier || ''}\\' data-player=\\'${data.player || ''}\\'>🌸 no image 🌸</div>';}">
-    ${type ? `<img class="placed-type-icon" src="${type}.webp" alt="${type}" draggable="false" onerror="this.style.display='none'">` : ''}
+    ${type ? `<img class="placed-type-icon" src="${getTypeImageUrl(type)}" alt="${type}" draggable="false" onerror="this.style.display='none'">` : ''}
     ${data.tier ? `<div class="tier-badge">T${data.tier}</div>` : ''}
   `;
 
@@ -1472,10 +1486,16 @@ function renderMonsters() {
       displayMonster.name;
 
     const imgUrl =
-      `${name}.webp`;
+      getTataImageUrl(name, 'webp');
+
+    const pngFallbackUrl =
+      getTataImageUrl(name, 'png');
+
+    const jpgFallbackUrl =
+      getTataImageUrl(name, 'jpg');
 
     const typeImgUrl =
-      `${baseM.type}.webp`;
+      getTypeImageUrl(baseM.type);
 
     const item =
       document.createElement('div');
@@ -1499,7 +1519,7 @@ function renderMonsters() {
     item.innerHTML = `
       <img class="monster-type-icon" src="${typeImgUrl}" alt="${baseM.type}" onerror="this.style.display='none'" draggable="false">
 
-      <img class="monster-thumb" src="${imgUrl}" alt="${name}" draggable="false" onerror="if(!this.dataset.retry){this.dataset.retry=1;this.src='${name}.png';}else if(this.dataset.retry=='1'){this.dataset.retry=2;this.src='${name}.jpg';}else{this.outerHTML='<div class=\\'no-image-badge\\'>🌸 no image 🌸</div>';}">
+      <img class="monster-thumb" src="${imgUrl}" alt="${name}" draggable="false" onerror="if(!this.dataset.retry){this.dataset.retry=1;this.src='${pngFallbackUrl}';}else if(this.dataset.retry=='1'){this.dataset.retry=2;this.src='${jpgFallbackUrl}';}else{this.outerHTML='<div class=\\'no-image-badge\\'>🌸 no image 🌸</div>';}">
 
       <div class="monster-name">${name}</div>
     `;
@@ -1570,7 +1590,7 @@ function renderMonsters() {
           species: species,
           tierNum: minTier,
           name: t1Monster.name,
-          imgUrl: `${t1Monster.name}.webp`,
+          imgUrl: getTataImageUrl(t1Monster.name, 'webp'),
           type: t1Monster.type
         };
       }
@@ -1705,7 +1725,7 @@ function renderMonsters() {
                   nextM.name;
 
                 currentSelected.imgUrl =
-                  `${nextM.name}.webp`;
+                  getTataImageUrl(nextM.name, 'webp');
 
                 currentSelected.type =
                   nextM.type;
