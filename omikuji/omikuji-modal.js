@@ -2,6 +2,13 @@ import { generateFortuneForRank } from './fortune-data.js';
 import { renderEmojiInto } from './ui-helpers.js';
 import { copyResultImageOrDownload } from './share-image.js';
 
+function cleanPoemText(text) {
+  return String(text || '')
+    .replace(/[（(][^）)]*[）)]\s*$/, '')
+    .replace(/^[（(]|[）)]$/g, '')
+    .trim();
+}
+
 export function createOmikujiModal(state, sound) {
   function openOmikujiResultModal() {
     sound.playFanfare();
@@ -24,12 +31,14 @@ export function createOmikujiModal(state, sound) {
       triggerText = `1位ゴール「${winner.name}」が運んできた御神籤！`;
     }
 
-    const fullPoem = `${fortune.poem}（クレイジー博士）`;
+    const poemBody = cleanPoemText(fortune.poem);
+    const fullPoem = `クレイジー博士のポエム\n${poemBody}`;
 
     state.lastResultData = {
       racerName: targetRacer.name,
       rank: targetRacer.finishRank,
       fortune: fortune,
+      poemBody: poemBody,
       fullPoem: fullPoem,
       triggerText: triggerText,
       elementIcon: targetRacer.elementIcon,
@@ -46,7 +55,17 @@ export function createOmikujiModal(state, sound) {
     document.getElementById('resultRarityBadge').textContent = fortune.rarity;
     document.getElementById('resultTriggerReason').textContent = triggerText;
     document.getElementById('resultFortuneTitle').textContent = fortune.title;
-    document.getElementById('resultPoem').textContent = fullPoem;
+
+    const poemEl = document.getElementById('resultPoem');
+    poemEl.innerHTML = '';
+    const labelDiv = document.createElement('div');
+    labelDiv.className = 'text-xs font-extrabold text-rose-700 mb-1';
+    labelDiv.textContent = 'クレイジー博士のポエム';
+    const bodyDiv = document.createElement('div');
+    bodyDiv.textContent = poemBody;
+    poemEl.appendChild(labelDiv);
+    poemEl.appendChild(bodyDiv);
+
     renderEmojiInto(document.getElementById('resultElementIcon'), targetRacer.elementAsset, targetRacer.elementIcon, 'w-9 h-9 object-contain');
     document.getElementById('resultLuckySkill').textContent = `${targetRacer.element}属性 / ${targetRacer.skill}`;
     renderEmojiInto(document.getElementById('resultItemIcon'), fortune.itemAsset, fortune.itemIcon, 'w-9 h-9 object-contain');
@@ -75,6 +94,7 @@ export function createOmikujiModal(state, sound) {
   async function shareCurrentResult() {
     if (!state.lastResultData) return;
     const d = state.lastResultData;
+    const poemText = d.poemBody || cleanPoemText(d.fortune?.poem);
     const shareText =
       `謹賀新年・モンスターサバイバル 新年タタおみくじ大レース
 ` +
@@ -86,7 +106,7 @@ export function createOmikujiModal(state, sound) {
 ` +
       `【開運アイテム】${d.fortune.itemIcon}${d.fortune.itemName}
 ` +
-      `${d.fullPoem}`;
+      `クレイジー博士のポエム：${poemText}`;
 
     const textarea = document.createElement('textarea');
     textarea.value = shareText;
