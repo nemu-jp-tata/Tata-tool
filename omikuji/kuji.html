@@ -12,6 +12,37 @@
   <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@700;800;900&family=Noto+Serif+JP:wght@700;900&display=swap" rel="stylesheet">
   <!-- 外部CSS -->
   <link rel="stylesheet" href="./style.css">
+  <style>
+    @keyframes midCutinSlideIn {
+      0% {
+        opacity: 0;
+        transform: translateX(115%) scale(0.96);
+      }
+      100% {
+        opacity: 1;
+        transform: translateX(0%) scale(1.08);
+      }
+    }
+
+    @keyframes midCutinSlideOut {
+      0% {
+        opacity: 1;
+        transform: translateX(0%) scale(1.08);
+      }
+      100% {
+        opacity: 0;
+        transform: translateX(-115%) scale(0.96);
+      }
+    }
+
+    .mid-cutin-in {
+      animation: midCutinSlideIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .mid-cutin-out {
+      animation: midCutinSlideOut 0.28s cubic-bezier(0.55, 0, 0.85, 0.36) forwards;
+    }
+  </style>
 </head>
 <body class="min-h-screen flex flex-col oshogatsu-bg">
 
@@ -324,6 +355,8 @@
       dramaTriggered: false,
       guaranteedWinnerId: null,
       cutinTimer: null,
+      hideBannerTimer: null,
+      midCutinPaused: false,
       countdownTimers: []
     };
 
@@ -592,22 +625,49 @@
         clearTimeout(STATE.cutinTimer);
         STATE.cutinTimer = null;
       }
+      if (STATE.hideBannerTimer) {
+        clearTimeout(STATE.hideBannerTimer);
+        STATE.hideBannerTimer = null;
+      }
       if (STATE.countdownTimers && STATE.countdownTimers.length > 0) {
         STATE.countdownTimers.forEach(id => clearTimeout(id));
         STATE.countdownTimers = [];
       }
+      STATE.midCutinPaused = false;
       overlayBanner.classList.add('hidden');
-      overlayText.classList.remove('scale-110', 'bg-purple-950/95', 'border-orange-400', 'bg-rose-900/95', 'border-amber-400');
+      overlayText.classList.remove(
+        'mid-cutin-in',
+        'mid-cutin-out',
+        'scale-110',
+        'bg-purple-950/95',
+        'border-orange-400',
+        'bg-rose-900/95',
+        'border-amber-400'
+      );
     }
 
+    // 「よーい…」「ドン！！」など通常バナー（従来通り）
     function showBanner(htmlText, theme = 'default', autoHideMs = 0) {
       if (STATE.cutinTimer) {
         clearTimeout(STATE.cutinTimer);
         STATE.cutinTimer = null;
       }
+      if (STATE.hideBannerTimer) {
+        clearTimeout(STATE.hideBannerTimer);
+        STATE.hideBannerTimer = null;
+      }
+      STATE.midCutinPaused = false;
       overlayBanner.classList.remove('hidden');
       overlayText.innerHTML = htmlText;
-      overlayText.classList.remove('scale-110', 'bg-purple-950/95', 'border-orange-400', 'bg-rose-900/95', 'border-amber-400');
+      overlayText.classList.remove(
+        'mid-cutin-in',
+        'mid-cutin-out',
+        'scale-110',
+        'bg-purple-950/95',
+        'border-orange-400',
+        'bg-rose-900/95',
+        'border-amber-400'
+      );
       overlayText.classList.add('scale-110');
 
       if (theme === 'brake') {
@@ -622,6 +682,53 @@
           overlayText.classList.remove('scale-110');
         }, autoHideMs);
       }
+    }
+
+    // レース途中のカットイン専用（横スライドイン＆スライドアウト＋表示中レース一時停止）
+    function showMidRaceCutin(htmlText, theme = 'brake', holdMs = 1100) {
+      if (STATE.cutinTimer) {
+        clearTimeout(STATE.cutinTimer);
+        STATE.cutinTimer = null;
+      }
+      if (STATE.hideBannerTimer) {
+        clearTimeout(STATE.hideBannerTimer);
+        STATE.hideBannerTimer = null;
+      }
+
+      STATE.midCutinPaused = true;
+      overlayBanner.classList.remove('hidden');
+      overlayText.innerHTML = htmlText;
+
+      overlayText.classList.remove(
+        'mid-cutin-in',
+        'mid-cutin-out',
+        'scale-110',
+        'bg-purple-950/95',
+        'border-orange-400',
+        'bg-rose-900/95',
+        'border-amber-400'
+      );
+
+      if (theme === 'brake') {
+        overlayText.classList.add('bg-purple-950/95', 'border-orange-400');
+      } else {
+        overlayText.classList.add('bg-rose-900/95', 'border-amber-400');
+      }
+
+      void overlayText.offsetWidth;
+      overlayText.classList.add('mid-cutin-in');
+
+      STATE.cutinTimer = setTimeout(() => {
+        overlayText.classList.remove('mid-cutin-in');
+        overlayText.classList.add('mid-cutin-out');
+
+        STATE.hideBannerTimer = setTimeout(() => {
+          overlayBanner.classList.add('hidden');
+          overlayText.classList.remove('mid-cutin-out');
+          STATE.midCutinPaused = false;
+          STATE.hideBannerTimer = null;
+        }, 280);
+      }, holdMs);
     }
 
     function resetRacePositions() {
@@ -844,6 +951,7 @@
       });
 
       if (STATE.status !== 'RACING') return;
+      if (STATE.midCutinPaused) return;
 
       if (STATE.commentaryCooldown > 0) {
         STATE.commentaryCooldown = Math.max(0, STATE.commentaryCooldown - dt);
@@ -880,20 +988,22 @@
             challenger.effectTimer = 999;
             lockFirstPlaceToRacer(challenger.id);
             sound.playTrap();
-            showBanner(`<span>🛑 一発逆転チャンス！先頭「${frontRunner.name}」大ブレーキ！</span>`, 'brake', 1250);
+            showMidRaceCutin(`<span>🛑 一発逆転チャンス！先頭「${frontRunner.name}」大ブレーキ！</span>`, 'brake', 1100);
             spawnFloatingText(frontRunner.x, frontRunner.lane, '🛑 ゴール前大ブレーキ！！', '#fda4af');
             spawnParticles(frontRunner.x, frontRunner.lane, '#f43f5e', 10);
             updateCommentary(`<span>🛑 なんと先頭の「${frontRunner.name}」がゴール前で大ブレーキ！1位は「${challenger.name}」か！？</span>`, 2.2);
+            return;
           } else if (roll >= 0.022 && roll < 0.044) {
             STATE.dramaTriggered = true;
             lastRunner.stateEffect = 'SUPER_SURGE';
             lastRunner.effectTimer = 999;
             lockFirstPlaceToRacer(lastRunner.id);
             sound.playBoost();
-            showBanner(`${getEmojiImgHtml('emoji_fire.webp', '🔥', 'w-7 h-7')}<span>一発逆転！最後尾「${lastRunner.name}」爆走ごぼう抜き！！</span>`, 'surge', 1250);
+            showMidRaceCutin(`${getEmojiImgHtml('emoji_fire.webp', '🔥', 'w-7 h-7')}<span>一発逆転！最後尾「${lastRunner.name}」爆走ごぼう抜き！！</span>`, 'surge', 1100);
             spawnFloatingText(lastRunner.x, lastRunner.lane, '🔥 最後尾から爆走ごぼう抜き！！', '#fde047');
             spawnParticles(lastRunner.x, lastRunner.lane, '#fb923c', 16);
             updateCommentary(`${getEmojiImgHtml('emoji_fire.webp', '🔥', 'w-5 h-5')}<span>最後尾の「${lastRunner.name}」が爆走ごぼう抜きで1位を奪取！！</span>`, 2.2);
+            return;
           }
         }
       }
