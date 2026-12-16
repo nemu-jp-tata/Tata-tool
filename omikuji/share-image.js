@@ -65,8 +65,11 @@ function resolveItemAsset(resultData) {
   return '';
 }
 
-function stripTrailingParentheses(text) {
-  return String(text || '').replace(/（[^）]*）\s*$/, '').trim();
+function cleanPoemText(text) {
+  return String(text || '')
+    .replace(/[（(][^）)]*[）)]\s*$/, '')
+    .replace(/^[（(]|[）)]$/g, '')
+    .trim();
 }
 
 export async function generateOmikujiImageBlob(
@@ -167,7 +170,7 @@ export async function generateOmikujiImageBlob(
     ctx.fillText(resultData.racerName, 194, 316);
   }
 
-  // 当選理由＆運勢タイトル（潰れ防止のため丸ゴシック900＋適度な縁取りで描画）
+  // 当選理由＆運勢タイトル
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#e11d48';
@@ -203,27 +206,38 @@ export async function generateOmikujiImageBlob(
   const clippedSkill = wrapTextLines(ctx, skillLabel, 365)[0] || skillLabel;
   ctx.fillText(clippedSkill, 346, skillY);
 
-  // 句・メッセージ枠（末尾は「（クレイジー博士）」で統一）
+  // ポエム枠（先頭に「クレイジー博士のポエム」を表示し、カッコなしで枠内に描画）
+  const poemBoxX = 76;
+  const poemBoxY = 456;
+  const poemBoxW = width - 152;
+  const poemBoxH = 128;
+
   ctx.fillStyle = '#fff1f2';
   ctx.strokeStyle = '#2c1810';
   ctx.lineWidth = 4;
-  drawRoundRect(ctx, 76, 460, width - 152, 122, 24);
+  drawRoundRect(ctx, poemBoxX, poemBoxY, poemBoxW, poemBoxH, 24);
   ctx.fill();
   ctx.stroke();
 
-  const basePoem = stripTrailingParentheses(resultData.fullPoem || resultData.fortune.poem || '');
-  const unifiedPoem = `${basePoem}（クレイジー博士）`;
+  const poemBody = cleanPoemText(resultData.fullPoem || resultData.fortune.poem || '');
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+
+  // 先頭ラベル：クレイジー博士のポエム
+  ctx.fillStyle = '#be123c';
+  ctx.font = '900 16px "M PLUS Rounded 1c", sans-serif';
+  ctx.fillText('クレイジー博士のポエム', width / 2, poemBoxY + 28);
+
+  // 本文：枠内に収まるよう行数を調整
   ctx.fillStyle = '#2c1810';
-  ctx.font = '900 21px "M PLUS Rounded 1c", sans-serif';
-  const poemLines = wrapTextLines(ctx, unifiedPoem, width - 196).slice(0, 2);
+  ctx.font = '900 20px "M PLUS Rounded 1c", sans-serif';
+  const poemLines = wrapTextLines(ctx, poemBody, poemBoxW - 48).slice(0, 2);
   if (poemLines.length === 1) {
-    ctx.fillText(poemLines[0], width / 2, 521);
+    ctx.fillText(poemLines[0], width / 2, poemBoxY + 78);
   } else {
     poemLines.forEach((line, i) => {
-      ctx.fillText(line, width / 2, 502 + i * 38);
+      ctx.fillText(line, width / 2, poemBoxY + 64 + i * 32);
     });
   }
 
