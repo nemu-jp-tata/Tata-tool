@@ -164,13 +164,13 @@
   <div id="omikujiModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 overflow-y-auto">
     <div class="max-w-lg w-full my-auto">
       <div class="omikuji-card-wrap rounded-3xl p-4 sm:p-6 relative overflow-hidden">
-        <div class="flex items-center justify-between mb-2">
-          <span class="bg-rose-600 text-white border-2 border-[#2c1810] text-xs font-extrabold px-3 py-0.5 rounded-full shadow-sm inline-flex items-center gap-1">
-            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('🎍'))">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="bg-rose-600 text-white border-2 border-[#2c1810] text-xs font-extrabold px-3 py-1 rounded-full shadow-sm inline-flex items-center gap-1.5">
+            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" class="emoji-asset-img w-6 h-6 shrink-0" onerror="this.replaceWith(document.createTextNode('🎍'))">
             <span>謹賀新年・モンサバ開運神社 御神籤</span>
-            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('🎍'))">
+            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" class="emoji-asset-img w-6 h-6 shrink-0" onerror="this.replaceWith(document.createTextNode('🎍'))">
           </span>
-          <span id="resultRarityBadge" class="bg-amber-400 text-[#2c1810] border-2 border-[#2c1810] text-xs font-pop-title px-3 py-0.5 rounded-full">
+          <span id="resultRarityBadge" class="bg-amber-400 text-[#2c1810] border-2 border-[#2c1810] text-xs font-pop-title px-3 py-0.5 rounded-full shrink-0">
             SSR 初夢覚醒運！
           </span>
         </div>
@@ -196,18 +196,18 @@
         </div>
 
         <div class="grid grid-cols-2 gap-2.5 mb-3 text-xs sm:text-sm">
-          <div class="bg-amber-100 border-2 border-[#2c1810] rounded-2xl p-2.5 flex items-center gap-2">
-            <span class="inline-flex items-center justify-center w-7 h-7 shrink-0" id="resultElementIcon"></span>
-            <div>
+          <div class="bg-amber-100 border-2 border-[#2c1810] rounded-2xl p-2.5 flex items-center gap-2.5">
+            <span class="inline-flex items-center justify-center w-10 h-10 shrink-0" id="resultElementIcon"></span>
+            <div class="min-w-0">
               <div class="text-[11px] font-extrabold text-amber-900">ラッキー属性・スキル</div>
-              <div class="font-extrabold text-[#2c1810]" id="resultLuckySkill">草属性 / ドラゴンフルーツ弾</div>
+              <div class="font-extrabold text-[#2c1810] truncate" id="resultLuckySkill">草属性 / ドラゴンフルーツ弾</div>
             </div>
           </div>
-          <div class="bg-rose-100 border-2 border-[#2c1810] rounded-2xl p-2.5 flex items-center gap-2">
-            <span class="inline-flex items-center justify-center w-7 h-7 shrink-0" id="resultItemIcon"></span>
-            <div>
+          <div class="bg-rose-100 border-2 border-[#2c1810] rounded-2xl p-2.5 flex items-center gap-2.5">
+            <span class="inline-flex items-center justify-center w-10 h-10 shrink-0" id="resultItemIcon"></span>
+            <div class="min-w-0">
               <div class="text-[11px] font-extrabold text-rose-900">開運お正月アイテム</div>
-              <div class="font-extrabold text-[#2c1810]" id="resultLuckyItem">黄金の開運門松</div>
+              <div class="font-extrabold text-[#2c1810] truncate" id="resultLuckyItem">黄金の開運門松</div>
             </div>
           </div>
         </div>
@@ -1348,7 +1348,7 @@
         triggerText = `1位ゴール「${winner.name}」が運んできた御神籤！`;
       }
 
-      const fullPoem = `${fortune.poem}（${targetRacer.name}）`;
+      const fullPoem = `${fortune.poem}（クレイジー博士）`;
 
       STATE.lastResultData = {
         racerName: targetRacer.name,
@@ -1357,6 +1357,7 @@
         fullPoem: fullPoem,
         triggerText: triggerText,
         elementIcon: targetRacer.elementIcon,
+        elementAsset: targetRacer.elementAsset,
         element: targetRacer.element,
         skill: targetRacer.skill
       };
@@ -1370,9 +1371,9 @@
       document.getElementById('resultTriggerReason').textContent = triggerText;
       document.getElementById('resultFortuneTitle').textContent = fortune.title;
       document.getElementById('resultPoem').textContent = fullPoem;
-      renderEmojiInto(document.getElementById('resultElementIcon'), targetRacer.elementAsset, targetRacer.elementIcon, 'w-6 h-6');
+      renderEmojiInto(document.getElementById('resultElementIcon'), targetRacer.elementAsset, targetRacer.elementIcon, 'w-9 h-9 object-contain');
       document.getElementById('resultLuckySkill').textContent = `${targetRacer.element}属性 / ${targetRacer.skill}`;
-      renderEmojiInto(document.getElementById('resultItemIcon'), fortune.itemAsset, fortune.itemIcon, 'w-6 h-6');
+      renderEmojiInto(document.getElementById('resultItemIcon'), fortune.itemAsset, fortune.itemIcon, 'w-9 h-9 object-contain');
       document.getElementById('resultLuckyItem').textContent = fortune.itemName;
       document.getElementById('resultZombieRush').textContent = fortune.zombieRush;
       document.getElementById('resultMoney').textContent = fortune.money;
