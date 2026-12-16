@@ -5,7 +5,13 @@ export const COMMON_LUCKY_ITEMS = [
   { icon: '👑', asset: 'emoji_cans.webp', name: 'エナジードリンク' },
   { icon: '🧧', asset: 'emoji_red_envelope.webp', name: 'カードパック' },
   { icon: '🍊', asset: 'emoji_tangerine.webp', name: 'ピカピカの実' },
-  { icon: '🥁', asset: 'emoji_hosinohukuro.webp', name: '星の袋' }
+  { icon: '🥁', asset: 'emoji_hosinohukuro.webp', name: '星の袋' },
+  { icon: '🎣', asset: 'emoji_fishing_rod.webp', name: '釣り竿' },
+  { icon: '⛏️', asset: 'emoji_pickaxe.webp', name: 'ツルハシ' },
+  { icon: '🪙', asset: 'emoji_hunt_coin.webp', name: 'ハントコイン' },
+  { icon: '🌱', asset: 'emoji_magic_fertilizer.webp', name: '魔法の肥料' },
+  { icon: '🔮', asset: 'emoji_marble.webp', name: 'ビー玉' },
+  { icon: '🔦', asset: 'emoji_torch.webp', name: 'たいまつ' }
 ];
 
 export const FORTUNE_VARIATIONS = {
