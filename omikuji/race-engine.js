@@ -160,10 +160,6 @@ export function createRaceEngine(state, dom, renderer, cutin, roster, sound, onA
       }
     }
 
-    const guaranteedWinner = state.guaranteedWinnerId
-      ? state.racers.find(r => r.id === state.guaranteedWinnerId && !r.finished)
-      : null;
-
     state.racers.forEach(r => {
       if (r.finished) {
         r.x += 16 * effectiveDt;
@@ -193,26 +189,16 @@ export function createRaceEngine(state, dom, renderer, cutin, roster, sound, onA
 
       let currentSpeed = r.baseSpeed + catchupBonus + oshiBonus + randomSwing;
       if (r.stateEffect === 'SUPER_SURGE') {
-        currentSpeed = Math.max(currentSpeed * 2.1, r.baseSpeed * 2.15);
+        currentSpeed = Math.max(currentSpeed * 1.55, r.baseSpeed * 1.65);
       } else if (r.stateEffect === 'BRAKE') {
-        currentSpeed *= 0.16;
+        currentSpeed *= 0.28;
       } else if (r.stateEffect === 'T3_BOOST') {
         currentSpeed *= 1.42;
       } else if (r.stateEffect === 'FREEZE' || r.stateEffect === 'MOCHI') {
         currentSpeed *= 0.4;
       }
 
-      if (guaranteedWinner && r.id !== guaranteedWinner.id && state.racersFinishedCount === 0) {
-        const maxAllowedX = Math.max(10, guaranteedWinner.x - 4.5);
-        const nextX = r.x + Math.max(12, currentSpeed) * effectiveDt;
-        if (nextX > maxAllowedX) {
-          r.x = maxAllowedX;
-          r.speed = Math.max(0, (maxAllowedX - r.x) / Math.max(0.001, effectiveDt));
-          return;
-        }
-      }
-
-      r.speed = Math.max(12, currentSpeed);
+      r.speed = Math.max(10, currentSpeed);
       r.x += r.speed * effectiveDt;
 
       state.obstacles.forEach(obs => {
