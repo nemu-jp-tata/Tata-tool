@@ -40,7 +40,7 @@ export const ADMIN_TATA_CONFIG = [
     gifPaths: ['./assets/02.gif', './assets/ヒモリ.gif'],
     flipX: false,
     removeBlackBg: false,
-    scale: 1.0
+    scale: 1.1
   },
   {
     id: 'kopanda',
@@ -324,7 +324,7 @@ export const ADMIN_TATA_CONFIG = [
   },
   {
     id: 'tata_23',
-    name: 'タタ23',
+    name: 'ボウズヘビ',
     element: '岩',
     elementIcon: '🪨',
     elementAsset: 'emoji_rock.webp',
