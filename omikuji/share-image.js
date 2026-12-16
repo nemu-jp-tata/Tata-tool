@@ -1,6 +1,14 @@
 // share-image.js
 import { showToast } from './ui-helpers.js';
 
+const ELEMENT_ASSET_FALLBACK = {
+  '草': 'emoji_grass.webp',
+  '炎': 'emoji_fire.webp',
+  '雷': 'emoji_thunder.webp',
+  '水': 'emoji_warter.webp',
+  '岩': 'emoji_rock.webp'
+};
+
 function drawRoundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, r);
@@ -43,13 +51,27 @@ function getAssetUrl(assetName) {
   return `./assets/${assetName}`;
 }
 
+function resolveElementAsset(resultData) {
+  if (resultData?.elementAsset) return resultData.elementAsset;
+  const domImgSrc = document.querySelector('#resultElementIcon img')?.getAttribute('src');
+  if (domImgSrc) return domImgSrc;
+  return ELEMENT_ASSET_FALLBACK[resultData?.element] || '';
+}
+
+function resolveItemAsset(resultData) {
+  if (resultData?.fortune?.itemAsset) return resultData.fortune.itemAsset;
+  const domImgSrc = document.querySelector('#resultItemIcon img')?.getAttribute('src');
+  if (domImgSrc) return domImgSrc;
+  return '';
+}
+
 function stripTrailingParentheses(text) {
   return String(text || '').replace(/（[^）]*）\s*$/, '').trim();
 }
 
 export async function generateOmikujiImageBlob(resultData, _finishOrder = [], spriteSrc = '') {
   const width = 800;
-  const height = 960;
+  const height = 1000;
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -83,7 +105,7 @@ export async function generateOmikujiImageBlob(resultData, _finishOrder = [], sp
   ctx.fillStyle = '#e11d48';
   ctx.strokeStyle = '#2c1810';
   ctx.lineWidth = 4;
-  drawRoundRect(ctx, 84, 80, width - 168, 52, 26);
+  drawRoundRect(ctx, 84, 78, width - 168, 52, 26);
   ctx.fill();
   ctx.stroke();
 
@@ -91,25 +113,25 @@ export async function generateOmikujiImageBlob(resultData, _finishOrder = [], sp
   ctx.font = '900 22px "M PLUS Rounded 1c", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('謹賀新年・モンスターサバイバル 新年タタおみくじ大レース', width / 2, 106);
+  ctx.fillText('謹賀新年・モンスターサバイバル 新年タタおみくじ大レース', width / 2, 104);
 
   // レアリティバッジ
   ctx.fillStyle = '#facc15';
   ctx.strokeStyle = '#2c1810';
   ctx.lineWidth = 3;
-  drawRoundRect(ctx, width / 2 - 180, 146, 360, 38, 19);
+  drawRoundRect(ctx, width / 2 - 190, 144, 380, 38, 19);
   ctx.fill();
   ctx.stroke();
 
   ctx.fillStyle = '#2c1810';
   ctx.font = '900 18px "M PLUS Rounded 1c", sans-serif';
-  ctx.fillText(resultData.fortune.rarity || '新春開運！', width / 2, 165);
+  ctx.fillText(resultData.fortune.rarity || '新春開運！', width / 2, 163);
 
   // メイン結果ボックス
   ctx.fillStyle = '#ffffff';
   ctx.strokeStyle = '#2c1810';
   ctx.lineWidth = 5;
-  drawRoundRect(ctx, 76, 200, width - 152, 238, 28);
+  drawRoundRect(ctx, 76, 198, width - 152, 244, 28);
   ctx.fill();
   ctx.stroke();
 
@@ -123,8 +145,8 @@ export async function generateOmikujiImageBlob(resultData, _finishOrder = [], sp
 
   const [charImg, elementImg, itemImg] = await Promise.all([
     loadImageSafe(spriteSrc),
-    loadImageSafe(getAssetUrl(resultData.elementAsset)),
-    loadImageSafe(getAssetUrl(resultData.fortune?.itemAsset))
+    loadImageSafe(getAssetUrl(resolveElementAsset(resultData))),
+    loadImageSafe(getAssetUrl(resolveItemAsset(resultData)))
   ]);
 
   if (charImg) {
@@ -140,40 +162,47 @@ export async function generateOmikujiImageBlob(resultData, _finishOrder = [], sp
     ctx.fillText(resultData.racerName, 194, 316);
   }
 
-  // 当選理由＆運勢タイトル（潰れ防止のため textBaseline = 'middle' で描画）
+  // 当選理由＆運勢タイトル（潰れ防止のため丸ゴシック900＋適度な縁取りで描画）
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#e11d48';
-  ctx.font = '900 21px "M PLUS Rounded 1c", sans-serif';
-  ctx.fillText(resultData.triggerText || '', 308, 248);
+  ctx.font = '900 20px "M PLUS Rounded 1c", sans-serif';
+  ctx.fillText(resultData.triggerText || '', 308, 246);
 
-  ctx.fillStyle = '#facc15';
-  ctx.strokeStyle = '#2c1810';
-  ctx.lineWidth = 6;
-  ctx.font = '900 56px "Dela Gothic One", "M PLUS Rounded 1c", sans-serif';
   const fortuneTitle = resultData.fortune.title || '吉';
-  ctx.strokeText(fortuneTitle, 308, 314);
-  ctx.fillText(fortuneTitle, 308, 314);
+  ctx.font = '900 48px "M PLUS Rounded 1c", sans-serif';
+  ctx.strokeStyle = '#2c1810';
+  ctx.lineWidth = 4;
+  ctx.strokeText(fortuneTitle, 310, 314);
+  ctx.fillStyle = '#facc15';
+  ctx.fillText(fortuneTitle, 310, 314);
 
   // ラッキー属性・スキル（アイコン画像＋テキスト）
-  const skillY = 382;
+  const skillY = 386;
+  const elemIconSize = 28;
   if (elementImg) {
-    ctx.drawImage(elementImg, 308, skillY - 14, 28, 28);
+    ctx.drawImage(elementImg, 308, skillY - elemIconSize / 2, elemIconSize, elemIconSize);
   } else {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
     ctx.font = '900 20px "M PLUS Rounded 1c", sans-serif';
-    ctx.fillText(resultData.elementIcon || '✨', 308, skillY);
+    ctx.fillStyle = '#2c1810';
+    ctx.fillText(resultData.elementIcon || '✨', 308 + elemIconSize / 2, skillY);
   }
+
   ctx.fillStyle = '#2c1810';
   ctx.font = '800 17px "M PLUS Rounded 1c", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
   const skillLabel = `ラッキー: ${resultData.element}属性 / ${resultData.skill}`;
-  const clippedSkill = wrapTextLines(ctx, skillLabel, 385)[0] || skillLabel;
-  ctx.fillText(clippedSkill, 344, skillY);
+  const clippedSkill = wrapTextLines(ctx, skillLabel, 365)[0] || skillLabel;
+  ctx.fillText(clippedSkill, 346, skillY);
 
   // 句・メッセージ枠（末尾は「（クレイジー博士）」で統一）
   ctx.fillStyle = '#fff1f2';
   ctx.strokeStyle = '#2c1810';
   ctx.lineWidth = 4;
-  drawRoundRect(ctx, 76, 454, width - 152, 118, 24);
+  drawRoundRect(ctx, 76, 460, width - 152, 122, 24);
   ctx.fill();
   ctx.stroke();
 
@@ -186,10 +215,10 @@ export async function generateOmikujiImageBlob(resultData, _finishOrder = [], sp
   ctx.font = '900 21px "M PLUS Rounded 1c", sans-serif';
   const poemLines = wrapTextLines(ctx, unifiedPoem, width - 196).slice(0, 2);
   if (poemLines.length === 1) {
-    ctx.fillText(poemLines[0], width / 2, 513);
+    ctx.fillText(poemLines[0], width / 2, 521);
   } else {
     poemLines.forEach((line, i) => {
-      ctx.fillText(line, width / 2, 495 + i * 36);
+      ctx.fillText(line, width / 2, 502 + i * 38);
     });
   }
 
@@ -201,64 +230,68 @@ export async function generateOmikujiImageBlob(resultData, _finishOrder = [], sp
     { label: '対人・恋愛', text: resultData.fortune.love, color: '#f472b6', textColor: '#2c1810' }
   ];
 
-  let yCursor = 590;
+  let yCursor = 602;
+  const badgeW = 168;
   items.forEach((it) => {
     ctx.fillStyle = '#ffffff';
     ctx.strokeStyle = '#2c1810';
     ctx.lineWidth = 3;
-    drawRoundRect(ctx, 76, yCursor, width - 152, 52, 16);
+    drawRoundRect(ctx, 76, yCursor, width - 152, 54, 16);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = it.color;
-    drawRoundRect(ctx, 90, yCursor + 11, 156, 30, 8);
+    drawRoundRect(ctx, 90, yCursor + 11, badgeW, 32, 8);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = it.textColor;
-    ctx.font = '900 15px "M PLUS Rounded 1c", sans-serif';
+    ctx.font = '900 14px "M PLUS Rounded 1c", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(it.label, 90 + 78, yCursor + 26);
+    ctx.fillText(it.label, 90 + badgeW / 2, yCursor + 27);
 
     ctx.fillStyle = '#2c1810';
     ctx.font = '800 16px "M PLUS Rounded 1c", sans-serif';
     ctx.textAlign = 'left';
-    const clipped = wrapTextLines(ctx, it.text, width - 355)[0] || '';
-    ctx.fillText(clipped, 260, yCursor + 26);
+    const clipped = wrapTextLines(ctx, it.text, width - 375)[0] || '';
+    ctx.fillText(clipped, 272, yCursor + 27);
 
-    yCursor += 62;
+    yCursor += 64;
   });
 
-  // 開運アイテム枠（最終順位は削除し、アイコン画像＋アイテム名を表示）
+  // 開運アイテム枠（枠線被り防止のため文字幅を正確に計測して中央配置）
   ctx.fillStyle = '#fef3c7';
   ctx.strokeStyle = '#2c1810';
   ctx.lineWidth = 3;
-  drawRoundRect(ctx, 76, 838, width - 152, 68, 18);
+  drawRoundRect(ctx, 76, 864, width - 152, 72, 18);
   ctx.fill();
   ctx.stroke();
 
-  const itemText = `開運アイテム: ${resultData.fortune.itemName}`;
   ctx.font = '900 20px "M PLUS Rounded 1c", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  const itemText = `開運アイテム: ${resultData.fortune.itemName || ''}`;
   const textW = ctx.measureText(itemText).width;
-  const iconSize = 30;
-  const gap = 10;
-  const totalW = iconSize + gap + textW;
+  const iconSize = 32;
+  const gap = 12;
+  const maxInnerW = width - 192;
+  const safeTextW = Math.min(textW, maxInnerW - iconSize - gap);
+  const totalW = iconSize + gap + safeTextW;
   const startX = (width - totalW) / 2;
-  const centerY = 872;
+  const centerY = 900;
 
   if (itemImg) {
     ctx.drawImage(itemImg, startX, centerY - iconSize / 2, iconSize, iconSize);
   } else {
     ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#2c1810';
     ctx.fillText(resultData.fortune.itemIcon || '🎁', startX + iconSize / 2, centerY);
+    ctx.textAlign = 'left';
   }
 
   ctx.fillStyle = '#2c1810';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(itemText, startX + iconSize + gap, centerY);
+  ctx.fillText(itemText, startX + iconSize + gap, centerY, safeTextW);
 
   return new Promise((resolve) => {
     canvas.toBlob((blob) => resolve(blob), 'image/png');
