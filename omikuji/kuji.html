@@ -1446,7 +1446,8 @@
     });
     document.getElementById('btnRaceAgain').addEventListener('click', () => {
       document.getElementById('omikujiModal').classList.add('hidden');
-      startRaceSequence();
+      initRacers();
+      showToast('出走タタ・調子・運勢をリセットして出走待機にしました！');
     });
 
     document.getElementById('btnCopyShare').addEventListener('click', async () => {
