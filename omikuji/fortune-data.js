@@ -11,7 +11,8 @@ export const COMMON_LUCKY_ITEMS = [
   { icon: '🪙', asset: 'emoji_hunt_coin.webp', name: 'ハントコイン' },
   { icon: '🌱', asset: 'emoji_magic_fertilizer.webp', name: '魔法の肥料' },
   { icon: '🔮', asset: 'emoji_marble.webp', name: 'ビー玉' },
-  { icon: '🔦', asset: 'emoji_torch.webp', name: 'たいまつ' }
+  { icon: '🔦', asset: 'emoji_torch.webp', name: 'たいまつ' },
+  { icon: '🛶', asset: 'emoji_raft_board.webp', name: 'ラフトボード' }
 ];
 
 export const FORTUNE_VARIATIONS = {
