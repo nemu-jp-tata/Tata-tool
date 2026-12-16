@@ -69,7 +69,12 @@ function stripTrailingParentheses(text) {
   return String(text || '').replace(/（[^）]*）\s*$/, '').trim();
 }
 
-export async function generateOmikujiImageBlob(resultData, _finishOrder = [], spriteSrc = '') {
+export async function generateOmikujiImageBlob(
+  resultData,
+  _finishOrder = [],
+  spriteSrc = '',
+  creditText = 'Created by nemu'
+) {
   const width = 800;
   const height = 1000;
   const canvas = document.createElement('canvas');
@@ -230,18 +235,18 @@ export async function generateOmikujiImageBlob(resultData, _finishOrder = [], sp
     { label: '対人・恋愛', text: resultData.fortune.love, color: '#f472b6', textColor: '#2c1810' }
   ];
 
-  let yCursor = 602;
+  let yCursor = 596;
   const badgeW = 168;
   items.forEach((it) => {
     ctx.fillStyle = '#ffffff';
     ctx.strokeStyle = '#2c1810';
     ctx.lineWidth = 3;
-    drawRoundRect(ctx, 76, yCursor, width - 152, 54, 16);
+    drawRoundRect(ctx, 76, yCursor, width - 152, 52, 16);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = it.color;
-    drawRoundRect(ctx, 90, yCursor + 11, badgeW, 32, 8);
+    drawRoundRect(ctx, 90, yCursor + 10, badgeW, 32, 8);
     ctx.fill();
     ctx.stroke();
 
@@ -249,22 +254,22 @@ export async function generateOmikujiImageBlob(resultData, _finishOrder = [], sp
     ctx.font = '900 14px "M PLUS Rounded 1c", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(it.label, 90 + badgeW / 2, yCursor + 27);
+    ctx.fillText(it.label, 90 + badgeW / 2, yCursor + 26);
 
     ctx.fillStyle = '#2c1810';
     ctx.font = '800 16px "M PLUS Rounded 1c", sans-serif';
     ctx.textAlign = 'left';
     const clipped = wrapTextLines(ctx, it.text, width - 375)[0] || '';
-    ctx.fillText(clipped, 272, yCursor + 27);
+    ctx.fillText(clipped, 272, yCursor + 26);
 
-    yCursor += 64;
+    yCursor += 62;
   });
 
   // 開運アイテム枠（枠線被り防止のため文字幅を正確に計測して中央配置）
   ctx.fillStyle = '#fef3c7';
   ctx.strokeStyle = '#2c1810';
   ctx.lineWidth = 3;
-  drawRoundRect(ctx, 76, 864, width - 152, 72, 18);
+  drawRoundRect(ctx, 76, 850, width - 152, 68, 18);
   ctx.fill();
   ctx.stroke();
 
@@ -279,7 +284,7 @@ export async function generateOmikujiImageBlob(resultData, _finishOrder = [], sp
   const safeTextW = Math.min(textW, maxInnerW - iconSize - gap);
   const totalW = iconSize + gap + safeTextW;
   const startX = (width - totalW) / 2;
-  const centerY = 900;
+  const centerY = 884;
 
   if (itemImg) {
     ctx.drawImage(itemImg, startX, centerY - iconSize / 2, iconSize, iconSize);
@@ -292,6 +297,17 @@ export async function generateOmikujiImageBlob(resultData, _finishOrder = [], sp
 
   ctx.fillStyle = '#2c1810';
   ctx.fillText(itemText, startX + iconSize + gap, centerY, safeTextW);
+
+  // 右下クレジット表記
+  if (creditText) {
+    ctx.save();
+    ctx.font = '800 14px "M PLUS Rounded 1c", sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(44, 24, 16, 0.72)';
+    ctx.fillText(creditText, width - 78, 944);
+    ctx.restore();
+  }
 
   return new Promise((resolve) => {
     canvas.toBlob((blob) => resolve(blob), 'image/png');
