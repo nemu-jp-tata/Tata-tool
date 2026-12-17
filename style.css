@@ -1662,3 +1662,74 @@ body.theme-light .cell.p2-cell:not(.drag-over) {
 
   text-shadow: none;
 }
+
+/* ========================================
+   プロトコルエリア
+======================================== */
+
+.protocol-container {
+  margin: 10px 0 0 0;
+  background: rgba(255, 255, 255, 0.03);
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid #334155;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.protocol-title {
+  font-size: 11px;
+  color: #94a3b8;
+  margin-bottom: 4px;
+  font-weight: bold;
+  letter-spacing: 0.5px;
+}
+
+.protocol-slots {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.protocol-slot {
+  width: calc((100% - 40px) / 6);
+  aspect-ratio: 1 / 1;
+  background: #1e293b;
+  border: 2px dashed #475569;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  position: relative;
+  transition: all 0.2s ease;
+  touch-action: pan-y;
+}
+
+.protocol-slot.active,
+.protocol-slot.selected {
+  border: 2px solid #4ade80 !important;
+  background: #1e293b !important;
+  box-shadow: 0 0 12px rgba(74, 222, 128, 0.6), inset 0 0 6px rgba(74, 222, 128, 0.3) !important;
+  transform: scale(1.05);
+  z-index: 5;
+}
+
+/* ホワイトモード：プロトコル */
+.theme-light .protocol-container {
+  background: #eef3f8;
+  border-color: #d5dfeb;
+}
+
+.theme-light .protocol-title {
+  color: #475569;
+}
+
+.theme-light .protocol-slot {
+  background: #e4ebf3;
+  border-color: #94a3b8;
+}
+
