@@ -42,20 +42,15 @@ function getTypeImageUrl(typeName) {
 }
 
 // ========================================
-// チップセット・プロトコルエリアの表示・非表示
+// ロードアウトバー（〇□□□ 隙間 〇□□□）の表示・非表示
 // ========================================
 function updateChipsetAreaVisibility(isZombieStage) {
-  const chipsetContainer = document.getElementById('chipsetContainer');
-  const protocolContainer = document.getElementById('protocolContainer');
+  const loadoutBar = document.getElementById('loadoutBar');
   const filterDetails = document.querySelector('.filter-details');
   const playerSwitch = document.getElementById('playerSwitchContainer');
 
-  if (chipsetContainer) {
-    chipsetContainer.style.display = isZombieStage ? 'block' : 'none';
-  }
-
-  if (protocolContainer) {
-    protocolContainer.style.display = isZombieStage ? 'block' : 'none';
+  if (loadoutBar) {
+    loadoutBar.style.display = isZombieStage ? 'flex' : 'none';
   }
 
   if (playerSwitch) {
@@ -89,7 +84,7 @@ function applyChipsToSlots() {
             src="${chip.img}"
             alt="${chip.name}"
             title="[${player}] ${chip.name}"
-            style="max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 4px; display: block; margin: auto;"
+            style="max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 3px; display: block; margin: auto;"
             onerror="this.outerHTML='<span style=\\'font-size:8px; color:#fff; line-height:1.1; text-align:center;\\'>${chip.name}</span>';">
         `;
       }
@@ -113,8 +108,8 @@ function applyProtocolToSlot() {
           src="${protocol.img}"
           alt="${protocol.name}"
           title="[${player}] ${protocol.name}"
-          style="max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 4px; display: block; margin: auto;"
-          onerror="this.outerHTML='<span style=\\'font-size:8px; color:#fff; line-height:1.1; text-align:center;\\'>${protocol.name}</span>';">
+          style="width: 86%; height: 86%; object-fit: contain; border-radius: 50%; display: block; margin: auto;"
+          onerror="this.outerHTML='<span style=\\'font-size:7px; color:#fff; line-height:1.1; text-align:center;\\'>${protocol.name}</span>';">
       `;
     }
   });
@@ -2725,11 +2720,10 @@ helpOverlay?.addEventListener('click', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
-    if (pickerOverlay?.classList.contains('open')) {
-      closePickerModal();
-    } else if (helpOverlay?.classList.contains('open')) {
-      closeHelpWindow();
-    }
+  if (
+    e.key === 'Escape' &&
+    helpOverlay?.classList.contains('open')
+  ) {
+    closeHelpWindow();
   }
 });
