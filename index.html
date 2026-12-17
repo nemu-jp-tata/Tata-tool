@@ -99,7 +99,12 @@
       </div>
     </div>
 
-    <div class="monster-grid" id="monsterGrid"></div>
+    <div class="monster-grid-wrapper">
+      <div class="monster-grid" id="monsterGrid"></div>
+      <div class="scroll-lane" id="scrollLane" aria-label="スクロール専用エリア" title="上下になぞってスクロール">
+        <div class="scroll-lane-thumb" id="scrollLaneThumb"></div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -259,7 +264,7 @@
               移動・削除する
             </div>
             <div class="help-step-text">
-              盤面のタタをドラッグすると別のマスへ移動できます。
+              盤面のタタや自由枠をドラッグすると別のマスへ移動できます。
               削除したいときはゴミ箱エリアへドラッグ＆ドロップしてください。
             </div>
           </div>
