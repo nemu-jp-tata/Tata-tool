@@ -26,28 +26,26 @@
         <button class="btn" id="saveBtn" style="background: #2563eb; border-color: #3b82f6; color: #fff;">画像保存</button>
         <span style="font-size: 11px; color: #94a3b8;">選択中: <strong id="selectedName" style="color:#4ade80;">なし</strong></span>
       </div>
-      
+
       <div class="header-actions">
+        <button
+          class="help-btn"
+          id="helpOpenBtn"
+          type="button"
+          aria-label="使い方を開く">
+          ？ 使い方
+        </button>
 
-  <button
-    class="help-btn"
-    id="helpOpenBtn"
-    type="button"
-    aria-label="使い方を開く">
-    ？ 使い方
-  </button>
-
-  <button
-    class="menu-btn"
-    id="menuOpenBtn"
-    type="button"
-    aria-label="メニューを開く">
-    <span></span>
-    <span></span>
-    <span></span>
-  </button>
-
-</div>
+        <button
+          class="menu-btn"
+          id="menuOpenBtn"
+          type="button"
+          aria-label="メニューを開く">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
     </div>
 
     <div class="player-switch-container" id="playerSwitchContainer">
@@ -60,7 +58,7 @@
       <div class="board-notice" id="boardNotice" style="display: none;">こちらからゾンビが来ます ▼</div>
       <div id="mainGrid"></div>
 
-            <!-- チップセット表示エリア -->
+      <!-- チップセット表示エリア -->
       <div class="chipset-container" id="chipsetContainer" style="display: none;">
         <div class="chipset-title">チップセット</div>
         <div class="chipset-slots">
@@ -73,15 +71,14 @@
         </div>
       </div>
 
-      <!-- プロトコル表示エリア（追加） -->
+      <!-- プロトコル表示エリア（1P / 2P 各1枠） -->
       <div class="protocol-container" id="protocolContainer" style="display: none;">
         <div class="protocol-title">プロトコル</div>
         <div class="protocol-slots" id="protocolSlots">
-          <div class="protocol-slot" id="protocolSlot"></div>
+          <div class="protocol-slot p1-slot" id="protocolSlot1P" data-player="1P"></div>
+          <div class="protocol-slot p2-slot" id="protocolSlot2P" data-player="2P"></div>
         </div>
       </div>
-    </div>
-
     </div>
   </div>
 
@@ -93,7 +90,7 @@
         <span>絞り込みフィルターを開く</span>
         <span class="summary-arrow">▼</span>
       </summary>
-      
+
       <div class="filter-section">
         <div class="filter-row" id="attrFilterGroup">
           <span class="filter-label">属性:</span>
@@ -121,10 +118,10 @@
     <div class="monster-grid" id="monsterGrid"></div>
   </div>
 </div>
+
 <!-- ========================================
      操作説明ウィンドウ
 ======================================== -->
-
 <div
   class="help-overlay"
   id="helpOverlay"
@@ -136,14 +133,11 @@
     aria-modal="true"
     aria-labelledby="helpTitle">
 
-    <!-- ヘッダー -->
     <div class="help-header">
-
       <div>
         <div class="help-eyebrow">
           HOW TO USE
         </div>
-
         <div class="help-title" id="helpTitle">
           タタ配置ツールの使い方
         </div>
@@ -156,33 +150,25 @@
         aria-label="閉じる">
         ×
       </button>
-
     </div>
 
-    <!-- 説明本文 -->
     <div class="help-content">
-
       <p class="help-intro">
         タタ配置ツールの基本操作を説明します。
         タタを配置・進化させて、自分だけの編成を作成しましょう。
       </p>
 
-
-      <!-- 基本操作 -->
       <section class="help-section">
-
         <div class="help-section-title">
           基本操作
         </div>
 
         <div class="help-step">
           <div class="help-number">1</div>
-
           <div class="help-step-body">
             <div class="help-step-title">
               タタを選択する
             </div>
-
             <div class="help-step-text">
               タタ一覧から好きなタタをタップすると選択できます。
               選択中のタタは緑色の枠で表示されます。
@@ -192,12 +178,10 @@
 
         <div class="help-step">
           <div class="help-number">2</div>
-
           <div class="help-step-body">
             <div class="help-step-title">
               タップで進化する
             </div>
-
             <div class="help-step-text">
               選択中のタタと同じタタをもう一度タップすると、
               次の進化段階に切り替わります。
@@ -208,12 +192,10 @@
 
         <div class="help-step">
           <div class="help-number">3</div>
-
           <div class="help-step-body">
             <div class="help-step-title">
               盤面に配置する
             </div>
-
             <div class="help-step-text">
               タタを選択した状態で盤面の空いているマスをタップすると配置できます。
               タタ一覧から盤面へ直接ドラッグして配置することもできます。
@@ -223,12 +205,10 @@
 
         <div class="help-step">
           <div class="help-number">4</div>
-
           <div class="help-step-body">
             <div class="help-step-title">
               移動・削除する
             </div>
-
             <div class="help-step-text">
               盤面に配置したタタをタップすると削除できます。
               ドラッグすると別のマスへ移動できます。
@@ -239,37 +219,29 @@
 
         <div class="help-step">
           <div class="help-number">5</div>
-
           <div class="help-step-body">
             <div class="help-step-title">
               絞り込みを使う
             </div>
-
             <div class="help-step-text">
               属性やタイプのボタンを選択すると、
               条件に合ったタタだけを表示できます。
             </div>
           </div>
         </div>
-
       </section>
 
-
-      <!-- ステージ -->
       <section class="help-section">
-
         <div class="help-section-title">
           ステージについて
         </div>
 
         <div class="help-step">
           <div class="help-number">5×5</div>
-
           <div class="help-step-body">
             <div class="help-step-title">
               ノーマルステージ
             </div>
-
             <div class="help-step-text">
               5×5の盤面です。
               タタは最大15体まで配置できます。
@@ -279,12 +251,10 @@
 
         <div class="help-step">
           <div class="help-number">6×6</div>
-
           <div class="help-step-body">
             <div class="help-step-title">
               ゾンビラッシュ
             </div>
-
             <div class="help-step-text">
               6×6の盤面です。
               1P・2Pそれぞれ最大15体まで配置できます。
@@ -295,56 +265,43 @@
 
         <div class="help-step">
           <div class="help-number">3×4</div>
-
           <div class="help-step-body">
             <div class="help-step-title">
               道場
             </div>
-
             <div class="help-step-text">
               3×4の盤面です。
               タタは最大12体まで配置できます。
             </div>
           </div>
         </div>
-
       </section>
 
-
-      <!-- ゾンビラッシュ -->
       <section class="help-section">
-
         <div class="help-section-title">
           ゾンビラッシュ専用機能
         </div>
 
         <div class="help-step">
           <div class="help-number">1</div>
-
           <div class="help-step-body">
             <div class="help-step-title">
-              チップ選択
+              チップ・プロトコル選択
             </div>
-
             <div class="help-step-text">
-              「タタ選択」と「チップ選択」を切り替えられます。
-              チップ選択では、使いたいチップをタップして選択します。
-              もう一度タップすると選択解除できます。
-              チップは最大3枚まで選択でき、
+              「タタ選択」「チップ選択」「プロトコル選択」を切り替えられます。
+              チップは最大3枚、プロトコルは1P・2Pそれぞれ1つずつ選択し、
               「セットする」を押すと反映されます。
-              1P・2Pそれぞれ別々に設定できます。
             </div>
           </div>
         </div>
 
         <div class="help-step">
           <div class="help-number">2</div>
-
           <div class="help-step-body">
             <div class="help-step-title">
               レベル設定
             </div>
-
             <div class="help-step-text">
               「レベル」ボタンを押してレベルモードにします。
               盤面のタタをタップするたびにLv.1からLv.8まで上がります。
@@ -352,25 +309,19 @@
             </div>
           </div>
         </div>
-
       </section>
 
-
-      <!-- その他 -->
       <section class="help-section">
-
         <div class="help-section-title">
           その他の機能
         </div>
 
         <div class="help-step">
           <div class="help-number">画像</div>
-
           <div class="help-step-body">
             <div class="help-step-title">
               画像保存
             </div>
-
             <div class="help-step-text">
               「画像保存」を押すと、
               現在の盤面を画像として保存できます。
@@ -381,37 +332,31 @@
 
         <div class="help-step">
           <div class="help-number">注意</div>
-
           <div class="help-step-body">
             <div class="help-step-title">
               盤面クリア
             </div>
-
             <div class="help-step-text">
               「盤面クリア」を押すと、
-              現在の盤面とチップ設定がリセットされます。
+              現在の盤面とチップ・プロトコル設定がリセットされます。
             </div>
           </div>
         </div>
-
       </section>
-
 
       <div class="help-note">
         タタ選択中に盤面以外をクリックすると、
         選択が解除される場合があります。
         また、盤面の外でドラッグを離すと元の位置に戻ります。
       </div>
-
     </div>
 
     <div class="help-footer">
       タタ配置ツール
     </div>
-
   </section>
-
 </div>
+
 <div id="dragGhost" class="drag-ghost"></div>
 
 <div class="drawer-overlay" id="drawerOverlay">
@@ -419,37 +364,35 @@
     <div>
       <div class="drawer-title">ステージ選択</div>
       <div class="theme-switch-panel">
-  <div class="theme-switch-label">表示モード</div>
+        <div class="theme-switch-label">表示モード</div>
 
-  <div class="theme-switch-buttons">
-    <button type="button" id="themeDarkBtn"
-      class="theme-option active" aria-pressed="true">
-      🌙 ダーク
-    </button>
+        <div class="theme-switch-buttons">
+          <button type="button" id="themeDarkBtn"
+            class="theme-option active" aria-pressed="true">
+            🌙 ダーク
+          </button>
 
-    <button type="button" id="themeLightBtn"
-      class="theme-option" aria-pressed="false">
-      ☀ ホワイト
-    </button>
-  </div>
+          <button type="button" id="themeLightBtn"
+            class="theme-option" aria-pressed="false">
+            ☀ ホワイト
+          </button>
+        </div>
 
-  <div class="theme-switch-note">
-    お好みの表示モードを選択できます
-  </div>
-</div>
+        <div class="theme-switch-note">
+          お好みの表示モードを選択できます
+        </div>
+      </div>
+
       <div class="drawer-item active" id="normalStageBtn">ノーマルステージ (5×5)</div>
       <div class="drawer-item" id="zombieStageBtn">ゾンビラッシュ (6×6)</div>
       <div class="drawer-item" id="dojoStageBtn">道場 (3×4)</div>
 
       <div class="drawer-help-box">
-
-  <div class="drawer-help-title">
-    操作ガイド
-  </div>
-
-  詳しい操作方法は、画面上部の「？ 使い方」から確認できます。
-
-</div>
+        <div class="drawer-help-title">
+          操作ガイド
+        </div>
+        詳しい操作方法は、画面上部の「？ 使い方」から確認できます。
+      </div>
     </div>
 
     <div class="drawer-footer" style="margin-top: auto; padding-top: 16px; text-align: center; font-size: 10px; color: #475569; letter-spacing: 0.5px;">
@@ -460,7 +403,7 @@
 
 <script src="monsters.js"></script>
 <script src="chipset.js"></script>
-<script src="Protocolset.js"></script>
+<script src="protocolset.js"></script>
 <script src="app.js"></script>
 
 </body>
