@@ -418,22 +418,12 @@ if (scrollLane && monsterGrid) {
   let laneStartY = 0;
   let laneStartScrollTop = 0;
 
-  function scrollByLanePoint(clientY) {
-    const rect = scrollLane.getBoundingClientRect();
-    const padTop = 14;
-    const padBottom = 8;
-    const usable = Math.max(1, rect.height - padTop - padBottom);
-    const ratio = Math.min(1, Math.max(0, (clientY - rect.top - padTop) / usable));
-    const maxScroll = Math.max(0, monsterGrid.scrollHeight - monsterGrid.clientHeight);
-    monsterGrid.scrollTop = ratio * maxScroll;
-    updateScrollLaneThumb();
-  }
-
   scrollLane.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
     if (e.button !== 0 && e.pointerType === 'mouse') {
       return;
     }
+    // どこをタップしても、今あるスクロールバーつまみを現在地から掴んで動かす
     isLaneDragging = true;
     laneStartY = e.clientY;
     laneStartScrollTop = monsterGrid.scrollTop;
@@ -441,7 +431,6 @@ if (scrollLane && monsterGrid) {
     try {
       scrollLane.setPointerCapture(e.pointerId);
     } catch (err) {}
-    scrollByLanePoint(e.clientY);
   });
 
   scrollLane.addEventListener('pointermove', (e) => {
@@ -452,12 +441,16 @@ if (scrollLane && monsterGrid) {
       e.preventDefault();
     }
     const maxScroll = Math.max(0, monsterGrid.scrollHeight - monsterGrid.clientHeight);
+    if (maxScroll <= 0) {
+      return;
+    }
     const rect = scrollLane.getBoundingClientRect();
-    const usable = Math.max(20, rect.height - 22);
+    const thumbHeight = scrollLaneThumb?.offsetHeight || 36;
+    const travel = Math.max(1, rect.height - 22 - thumbHeight);
     const dy = e.clientY - laneStartY;
     monsterGrid.scrollTop = Math.min(
       maxScroll,
-      Math.max(0, laneStartScrollTop + (dy / usable) * maxScroll)
+      Math.max(0, laneStartScrollTop + (dy / travel) * maxScroll)
     );
     updateScrollLaneThumb();
   });
@@ -476,6 +469,7 @@ if (scrollLane && monsterGrid) {
   scrollLane.addEventListener('pointerup', endLaneDrag);
   scrollLane.addEventListener('pointercancel', endLaneDrag);
 }
+
 
 // ========================================
 // 設置済みタタ編集モーダル制御
