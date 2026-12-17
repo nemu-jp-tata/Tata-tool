@@ -391,7 +391,6 @@ const cellTierTabs = document.getElementById('cellTierTabs');
 const cellLevelBlock = document.getElementById('cellLevelBlock');
 const cellLevelGrid = document.getElementById('cellLevelGrid');
 
-min(
 // ========================================
 // スマホ右側スクロール専用エリア制御
 // ========================================
@@ -447,11 +446,10 @@ if (scrollLane && monsterGrid) {
     const rect = scrollLane.getBoundingClientRect();
     const thumbHeight = scrollLaneThumb?.offsetHeight || 36;
     const travel = Math.max(1, rect.height - 22 - thumbHeight);
-    // 指を下に動かしたらタタ選択エリアは上へ（scrollTop減）、上に動かしたら下へ（scrollTop増）
     const dy = e.clientY - laneStartY;
     monsterGrid.scrollTop = Math.min(
       maxScroll,
-      Math.max(0, laneStartScrollTop - (dy / travel) * maxScroll)
+      Math.max(0, laneStartScrollTop + (dy / travel) * maxScroll)
     );
     updateScrollLaneThumb();
   });
