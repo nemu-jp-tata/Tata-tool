@@ -339,17 +339,61 @@ body {
   border-radius: 4px;
 }
 
-/* スマホ用：右側のスクロール専用エリア */
+/* スマホ用：右側のスクロール専用エリア＋縮小したタタ枠 */
 .scroll-lane {
   display: none;
 }
 
 @media (max-width: 600px) {
+  .monster-grid-wrapper {
+    gap: 5px;
+  }
+
+  .monster-grid,
+  .monster-list {
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 5px !important;
+    padding-right: 0 !important;
+    touch-action: pan-y !important;
+  }
+
+  .monster-item {
+    padding: 2px !important;
+    border-radius: 6px !important;
+  }
+
+  .monster-thumb {
+    width: 68% !important;
+    height: 68% !important;
+  }
+
+  .monster-type-icon {
+    width: 14px !important;
+    height: 14px !important;
+    top: 2px !important;
+    right: 2px !important;
+  }
+
+  .monster-name {
+    font-size: 8px !important;
+    margin-top: 1px !important;
+  }
+
+  .free-slot-icon {
+    font-size: 13px !important;
+    margin-bottom: 1px !important;
+  }
+
+  .monster-card {
+    padding: 2px !important;
+  }
+
   .scroll-lane {
     display: flex;
     justify-content: center;
-    width: 28px;
-    flex: 0 0 28px;
+    width: 26px;
+    flex: 0 0 26px;
     background: rgba(30, 41, 59, 0.75);
     border: 1px solid #334155;
     border-radius: 8px;
@@ -362,7 +406,7 @@ body {
   .scroll-lane::before {
     content: "↕";
     position: absolute;
-    top: 4px;
+    top: 3px;
     font-size: 10px;
     color: #94a3b8;
     pointer-events: none;
@@ -700,22 +744,6 @@ body {
     flex-direction: column;
     overflow: hidden;
     margin-top: 0 !important;
-  }
-}
-
-/* スマホ表示の最適化（600px以下） */
-@media (max-width: 600px) {
-  .monster-grid,
-  .monster-list {
-    display: grid !important;
-    grid-template-columns: repeat(4, 1fr) !important;
-    gap: 8px !important;
-    padding-right: 2px !important;
-    touch-action: pan-y !important;
-  }
-
-  .monster-card {
-    padding: 2px !important;
   }
 }
 
