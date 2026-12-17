@@ -58,25 +58,22 @@
       <div class="board-notice" id="boardNotice" style="display: none;">こちらからゾンビが来ます ▼</div>
       <div id="mainGrid"></div>
 
-      <!-- チップセット表示エリア（赤=1P 3枠 / 青=2P 3枠） -->
-      <div class="chipset-container" id="chipsetContainer" style="display: none;">
-        <div class="chipset-title">チップセット</div>
-        <div class="chipset-slots">
+      <!-- プロトコル(〇)＋チップセット(□□□) 1行バー（1P [隙間] 2P） -->
+      <div class="loadout-bar" id="loadoutBar" style="display: none;">
+        <div class="loadout-group p1-group">
+          <button type="button" class="protocol-slot p1-slot" id="protocolSlot1P" data-player="1P" aria-label="1P プロトコル"></button>
           <button type="button" class="chipset-slot p1-slot" data-player="1P" data-slot-index="0" aria-label="1P チップ 1枠目"></button>
           <button type="button" class="chipset-slot p1-slot" data-player="1P" data-slot-index="1" aria-label="1P チップ 2枠目"></button>
           <button type="button" class="chipset-slot p1-slot" data-player="1P" data-slot-index="2" aria-label="1P チップ 3枠目"></button>
+        </div>
+
+        <div class="loadout-gap" aria-hidden="true"></div>
+
+        <div class="loadout-group p2-group">
+          <button type="button" class="protocol-slot p2-slot" id="protocolSlot2P" data-player="2P" aria-label="2P プロトコル"></button>
           <button type="button" class="chipset-slot p2-slot" data-player="2P" data-slot-index="0" aria-label="2P チップ 1枠目"></button>
           <button type="button" class="chipset-slot p2-slot" data-player="2P" data-slot-index="1" aria-label="2P チップ 2枠目"></button>
           <button type="button" class="chipset-slot p2-slot" data-player="2P" data-slot-index="2" aria-label="2P チップ 3枠目"></button>
-        </div>
-      </div>
-
-      <!-- プロトコル表示エリア（赤=1P 1枠 / 青=2P 1枠） -->
-      <div class="protocol-container" id="protocolContainer" style="display: none;">
-        <div class="protocol-title">プロトコル</div>
-        <div class="protocol-slots" id="protocolSlots">
-          <button type="button" class="protocol-slot p1-slot" id="protocolSlot1P" data-player="1P" aria-label="1P プロトコル"></button>
-          <button type="button" class="protocol-slot p2-slot" id="protocolSlot2P" data-player="2P" aria-label="2P プロトコル"></button>
         </div>
       </div>
     </div>
@@ -329,10 +326,10 @@
           <div class="help-number">1</div>
           <div class="help-step-body">
             <div class="help-step-title">
-              チップ・プロトコル設定
+              プロトコル（〇）・チップ（□）設定
             </div>
             <div class="help-step-text">
-              赤枠（1P）・青枠（2P）のマスをタップすると選択画面が開きます。
+              〇□□□（隙間）〇□□□ の各枠をタップすると選択画面が開きます。
               タップすると即反映されます（同じプレイヤー内で同じチップは重複できません）。
             </div>
           </div>
