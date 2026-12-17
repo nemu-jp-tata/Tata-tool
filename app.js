@@ -3,7 +3,7 @@
 // ========================================
 // ----------------------------------------
 // 選択中のモード
-// 'monster' または 'chip'
+// 'monster' または 'chip' または 'protocol'
 // ----------------------------------------
 let currentSelectionMode = 'monster';
 
@@ -12,6 +12,9 @@ let selectedChipsMap = {
   '1P': [],
   '2P': []
 };
+
+// 選択されたプロトコル（1つ）
+let selectedProtocol = null;
 
 // ----------------------------------------
 // レベル機能
@@ -35,10 +38,11 @@ function getTypeImageUrl(typeName) {
 }
 
 // ========================================
-// チップセットエリアの表示・非表示
+// チップセット・プロトコルエリアの表示・非表示
 // ========================================
 function updateChipsetAreaVisibility(isZombieStage) {
   const chipsetContainer = document.getElementById('chipsetContainer');
+  const protocolContainer = document.getElementById('protocolContainer');
   const monsterTitle = document.querySelector('.monster-title');
   const filterDetails = document.querySelector('.filter-details');
   const playerSwitch = document.getElementById('playerSwitchContainer');
@@ -47,11 +51,30 @@ function updateChipsetAreaVisibility(isZombieStage) {
     chipsetContainer.style.display = isZombieStage ? 'block' : 'none';
   }
 
+  if (protocolContainer) {
+    protocolContainer.style.display = isZombieStage ? 'block' : 'none';
+  }
+
   if (playerSwitch) {
     playerSwitch.classList.toggle('zombie-mode', isZombieStage);
   }
 
   let modeSwitch = document.getElementById('selectionModeSwitch');
+
+  const syncModeButtonsAndFilter = () => {
+    const monsterBtn = document.getElementById('modeMonsterBtn');
+    const chipBtn = document.getElementById('modeChipBtn');
+    const protocolBtn = document.getElementById('modeProtocolBtn');
+    const fd = document.querySelector('.filter-details');
+
+    monsterBtn?.classList.toggle('active', currentSelectionMode === 'monster');
+    chipBtn?.classList.toggle('active', currentSelectionMode === 'chip');
+    protocolBtn?.classList.toggle('active', currentSelectionMode === 'protocol');
+
+    if (fd) {
+      fd.style.display = currentSelectionMode === 'monster' ? 'block' : 'none';
+    }
+  };
 
   if (isZombieStage) {
     if (!modeSwitch) {
@@ -59,72 +82,40 @@ function updateChipsetAreaVisibility(isZombieStage) {
         modeSwitch = document.createElement('div');
         modeSwitch.id = 'selectionModeSwitch';
         modeSwitch.style.cssText =
-          'display: flex; gap: 8px; margin-bottom: 10px; flex-shrink: 0;';
+          'display: flex; gap: 6px; margin-bottom: 10px; flex-shrink: 0;';
 
         modeSwitch.innerHTML = `
           <button id="modeMonsterBtn" class="filter-btn ${currentSelectionMode === 'monster' ? 'active' : ''}" style="flex: 1; padding: 6px; text-align: center; cursor: pointer;">タタ選択</button>
           <button id="modeChipBtn" class="filter-btn ${currentSelectionMode === 'chip' ? 'active' : ''}" style="flex: 1; padding: 6px; text-align: center; cursor: pointer;">チップ選択</button>
+          <button id="modeProtocolBtn" class="filter-btn ${currentSelectionMode === 'protocol' ? 'active' : ''}" style="flex: 1; padding: 6px; text-align: center; cursor: pointer;">プロトコル選択</button>
         `;
 
         monsterTitle.after(modeSwitch);
 
         document.getElementById('modeMonsterBtn')?.addEventListener('click', (e) => {
           e.stopPropagation();
-
           currentSelectionMode = 'monster';
-
-          document.getElementById('modeMonsterBtn')?.classList.add('active');
-          document.getElementById('modeChipBtn')?.classList.remove('active');
-
-          const fd = document.querySelector('.filter-details');
-
-          if (fd) {
-            fd.style.display = 'block';
-          }
-
+          syncModeButtonsAndFilter();
           renderMonsters();
         });
 
         document.getElementById('modeChipBtn')?.addEventListener('click', (e) => {
           e.stopPropagation();
-
           currentSelectionMode = 'chip';
-
-          document.getElementById('modeChipBtn')?.classList.add('active');
-          document.getElementById('modeMonsterBtn')?.classList.remove('active');
-
-          const fd = document.querySelector('.filter-details');
-
-          if (fd) {
-            fd.style.display = 'none';
-          }
-
+          syncModeButtonsAndFilter();
           renderChips();
+        });
+
+        document.getElementById('modeProtocolBtn')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          currentSelectionMode = 'protocol';
+          syncModeButtonsAndFilter();
+          renderProtocols();
         });
       }
     } else {
       modeSwitch.style.display = 'flex';
-
-      const monsterBtn = document.getElementById('modeMonsterBtn');
-      const chipBtn = document.getElementById('modeChipBtn');
-
-      if (monsterBtn && chipBtn) {
-        if (currentSelectionMode === 'monster') {
-          monsterBtn.classList.add('active');
-          chipBtn.classList.remove('active');
-
-          if (filterDetails) {
-            filterDetails.style.display = 'block';
-          }
-        } else {
-          chipBtn.classList.add('active');
-          monsterBtn.classList.remove('active');
-
-          if (filterDetails) {
-            filterDetails.style.display = 'none';
-          }
-        }
-      }
+      syncModeButtonsAndFilter();
     }
   } else {
     if (modeSwitch) {
@@ -176,6 +167,7 @@ function renderChips() {
   document.getElementById('setChipsBtn')?.addEventListener('click', (e) => {
     e.stopPropagation();
     applyChipsToSlots();
+    saveBoardState();
   });
 
   // ----------------------------------------
@@ -240,6 +232,7 @@ function renderChips() {
     monsterGrid.appendChild(item);
   });
 }
+
 // ========================================
 // チップをスロットへ反映
 // ========================================
@@ -273,6 +266,102 @@ function applyChipsToSlots() {
       `;
     }
   });
+}
+
+// ========================================
+// プロトコル一覧
+// ========================================
+function renderProtocols() {
+  monsterGrid.innerHTML = '';
+
+  const list = typeof protocolsetList !== 'undefined' ? protocolsetList : [];
+
+  const actionArea = document.createElement('div');
+  actionArea.className = 'chip-action-area protocol-action-area';
+
+  actionArea.innerHTML = `
+    <span class="chip-count">
+      選択中:
+      <strong class="chip-count-number" id="selectedProtocolName">
+        ${selectedProtocol ? selectedProtocol.name : 'なし'}
+      </strong>
+    </span>
+
+    <button
+      id="setProtocolBtn"
+      class="btn chip-set-btn"
+      type="button">
+      セットする
+    </button>
+  `;
+
+  monsterGrid.appendChild(actionArea);
+
+  document.getElementById('setProtocolBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    applyProtocolToSlot();
+    saveBoardState();
+  });
+
+  list.forEach(protocol => {
+    const isSelected = selectedProtocol && selectedProtocol.id === protocol.id;
+
+    const item = document.createElement('div');
+    item.className = `monster-item chip-item protocol-item ${isSelected ? 'active' : ''}`;
+
+    item.innerHTML = `
+      <img
+        class="monster-thumb"
+        src="${protocol.img}"
+        alt="${protocol.name}"
+        draggable="false"
+        loading="lazy"
+        decoding="async"
+        style="
+          max-width: 100%;
+          max-height: 100%;
+          width: auto;
+          height: auto;
+          object-fit: contain;
+          pointer-events: none;
+          display: block;
+          margin: auto;
+        "
+        onerror="this.outerHTML='<div class=\\'no-image-badge\\'>🌸 no image 🌸</div>';">
+    `;
+
+    item.addEventListener('click', (e) => {
+      e.stopPropagation();
+
+      if (selectedProtocol && selectedProtocol.id === protocol.id) {
+        selectedProtocol = null;
+      } else {
+        selectedProtocol = protocol;
+      }
+
+      renderProtocols();
+    });
+
+    monsterGrid.appendChild(item);
+  });
+}
+
+// ========================================
+// プロトコルをスロットへ反映
+// ========================================
+function applyProtocolToSlot() {
+  const slot = document.getElementById('protocolSlot');
+  if (!slot) {
+    return;
+  }
+
+  slot.innerHTML = '';
+
+  if (selectedProtocol) {
+    slot.innerHTML = `
+      <img src="${selectedProtocol.img}" alt="${selectedProtocol.name}" title="${selectedProtocol.name}" style="max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 4px; display: block; margin: auto;" onerror="this.outerHTML='<span style=\\'font-size:9px; color:#fff;\\'>${selectedProtocol.name}</span>';">
+    `;
+  }
 }
 
 // ========================================
@@ -358,12 +447,10 @@ let gaodenTapTimer = null;
 document.addEventListener('click', () => {
   const now = Date.now();
 
-  // すでに発動済みなら何もしない
   if (gaodenTrickActivated) {
     return;
   }
 
-  // 前回タップから時間が空きすぎたら1回目からやり直し
   if (
     gaodenLastTapTime === 0 ||
     now - gaodenLastTapTime > GAODEN_TAP_WINDOW
@@ -375,7 +462,6 @@ document.addEventListener('click', () => {
 
   gaodenLastTapTime = now;
 
-  // タイマーをリセット
   if (gaodenTapTimer) {
     clearTimeout(gaodenTapTimer);
   }
@@ -385,9 +471,6 @@ document.addEventListener('click', () => {
     gaodenLastTapTime = 0;
   }, GAODEN_TAP_WINDOW);
 
-  // ----------------------------------------
-  // 7回で発動
-  // ----------------------------------------
   if (gaodenRapidTapCount >= GAODEN_TAP_MAX) {
     gaodenTrickActivated = true;
 
@@ -412,19 +495,15 @@ document.addEventListener('click', () => {
         return;
       }
 
-      // 元画像を記録
       monsterEl.dataset.originalSrc =
         monsterEl.dataset.src || monsterEl.src;
 
-      // アクセガオデンへ変更
       monsterEl.src = GAODEN_ACCESSORY_SRC;
 
       changed = true;
     });
 
     if (changed) {
-      // localStorageには元のガオデン画像を保存する
-      // → リロードすると通常のガオデンへ戻る
       saveBoardState();
     }
   }
@@ -438,10 +517,6 @@ let dragPendingX = 0;
 let dragPendingY = 0;
 let dragUpdatePending = false;
 
-// ========================================
-// ドラッグ中のゴースト＋ホバー処理
-// 1フレームに1回だけ実行
-// ========================================
 function scheduleDragUpdate(x, y) {
   dragPendingX = x;
   dragPendingY = y;
@@ -468,9 +543,6 @@ function scheduleDragUpdate(x, y) {
   });
 }
 
-// ========================================
-// ドラッグ処理キャンセル
-// ========================================
 function cancelDragUpdate() {
   if (dragRafId !== null) {
     cancelAnimationFrame(dragRafId);
@@ -480,9 +552,6 @@ function cancelDragUpdate() {
   dragUpdatePending = false;
 }
 
-// ========================================
-// ドラッグ中のセル強調
-// ========================================
 let currentHoveredCell = null;
 
 function updateHoverHighlight(x, y) {
@@ -517,25 +586,14 @@ function clearHoverHighlight() {
   cancelDragUpdate();
 }
 
-// ========================================
-// 互換用ゴースト位置更新
-// ========================================
 function updateGhostPosition(x, y) {
   scheduleDragUpdate(x, y);
 }
 
-// ========================================
-// セル内の「キャラクター本体」を取得
-// タイプアイコンを追加したため重要
-// ========================================
 function getCellMonsterElement(cell) {
   return cell.querySelector('.placed-monster-image, .no-image-badge');
 }
 
-// ========================================
-// モンスターのタイプを取得
-// 古い保存データにも対応
-// ========================================
 function getMonsterType(data) {
   if (data.type) {
     return data.type;
@@ -647,8 +705,6 @@ function saveBoardState() {
 
       cellsData.push({
         index: index,
-
-        // アクセガオデン表示中でも元画像を保存
         src:
           monsterEl.dataset && monsterEl.dataset.originalSrc
             ? monsterEl.dataset.originalSrc
@@ -657,23 +713,17 @@ function saveBoardState() {
                   ? monsterEl.dataset.src
                   : (monsterEl.src || '')
               ),
-
         species: monsterEl.dataset
           ? monsterEl.dataset.species
           : '',
-
         tier: monsterEl.dataset
           ? monsterEl.dataset.tier
           : '',
-
         player: monsterEl.dataset
           ? monsterEl.dataset.player
           : '',
-
         type: type,
-
         level: cell.dataset.level || null,
-
         className: cell.className
       });
     }
@@ -694,6 +744,10 @@ function saveBoardState() {
     JSON.stringify(selectedChipsMap)
   );
 
+  localStorage.setItem(
+    'monsterBoard_protocol',
+    JSON.stringify(selectedProtocol)
+  );
 }
 
 // ========================================
@@ -725,6 +779,13 @@ function loadBoardState() {
   }
 
   applyChipsToSlots();
+
+  const savedProtocol = JSON.parse(
+    localStorage.getItem('monsterBoard_protocol') || 'null'
+  );
+
+  selectedProtocol = savedProtocol || null;
+  applyProtocolToSlot();
 }
 
 // ========================================
@@ -746,9 +807,6 @@ function fillCellWithMonster(cell, data) {
 
   delete cell.dataset.level;
 
-  // --------------------------------------
-  // HTML生成
-  // --------------------------------------
   cell.innerHTML = `
     <img
       class="placed-monster-image"
@@ -950,22 +1008,18 @@ function fillCellWithMonster(cell, data) {
             existingMonster.dataset.src
               ? existingMonster.dataset.src
               : existingMonster.src,
-
           species:
             existingMonster.dataset
               ? existingMonster.dataset.species
               : '',
-
           tier:
             existingMonster.dataset
               ? existingMonster.dataset.tier
               : '',
-
           player:
             existingMonster.dataset
               ? existingMonster.dataset.player
               : '',
-
           type:
             existingMonster.dataset &&
             existingMonster.dataset.type
@@ -980,11 +1034,9 @@ function fillCellWithMonster(cell, data) {
                       ? existingMonster.dataset.tier
                       : ''
                 }),
-
           level:
             targetCell.dataset.level ||
             null,
-
           className:
             targetCell.className
         };
@@ -1440,6 +1492,14 @@ function renderMonsters() {
     return;
   }
 
+  if (
+    currentSelectionMode === 'protocol' &&
+    currentGridType === '6'
+  ) {
+    renderProtocols();
+    return;
+  }
+
   monsterGrid.innerHTML = '';
 
   const filtered =
@@ -1561,16 +1621,12 @@ function renderMonsters() {
         paletteItemData = {
           species:
             currentSelected.species,
-
           tierNum:
             currentSelected.tierNum,
-
           name:
             currentSelected.name,
-
           imgUrl:
             currentSelected.imgUrl,
-
           type:
             currentSelected.type ||
             baseM.type
@@ -1618,18 +1674,14 @@ function renderMonsters() {
               type: 'palette',
               src:
                 paletteItemData.imgUrl,
-
               species:
                 paletteItemData.species,
-
               tier:
                 paletteItemData.tierNum,
-
               player:
                 currentGridType === '6'
                   ? currentPlayer
                   : '1P',
-
               monsterType:
                 paletteItemData.type
             };
@@ -1922,19 +1974,14 @@ function renderMonsters() {
             {
               src:
                 draggingItem.src,
-
               species:
                 draggingItem.species,
-
               tier:
                 draggingItem.tier,
-
               player:
                 draggingItem.player,
-
               type:
                 draggingItem.monsterType,
-
               className:
                 targetCell.className
             }
@@ -2070,12 +2117,19 @@ document
       'monsterBoard_chips'
     );
 
+    localStorage.removeItem(
+      'monsterBoard_protocol'
+    );
+
     selectedChipsMap = {
       '1P': [],
       '2P': []
     };
 
+    selectedProtocol = null;
+
     applyChipsToSlots();
+    applyProtocolToSlot();
     renderMonsters();
   });
 
@@ -2109,7 +2163,6 @@ document
       return;
     }
 
-    // ノーマルステージは画像化時のみ15体制限を確認
     if (currentGridType === '5') {
       const normalStageCount =
         Array.from(
@@ -2128,23 +2181,19 @@ document
       appTitleInput?.value?.trim() ||
       'タタ配置ツール';
     const isLightTheme =
-  document.body.classList.contains('theme-light');
+      document.body.classList.contains('theme-light');
 
-const captureBackground =
-  isLightTheme ? '#f1f5f9' : '#181a29';
+    const captureBackground =
+      isLightTheme ? '#f1f5f9' : '#181a29';
 
-const captureText =
-  isLightTheme ? '#26364b' : '#f8fafc';
+    const captureText =
+      isLightTheme ? '#26364b' : '#f8fafc';
 
-    // プレイヤー切り替えを一時的に非表示
     if (playerSwitchContainer) {
       playerSwitchContainer.style.visibility =
         'hidden';
     }
 
-    // ----------------------------------------
-    // キャプチャ用コンテナ作成
-    // ----------------------------------------
     const captureContainer =
       document.createElement('div');
 
@@ -2161,7 +2210,7 @@ const captureText =
       `${boardFrame.offsetWidth}px`;
 
     captureContainer.style.backgroundColor =
-  captureBackground;
+      captureBackground;
 
     captureContainer.style.zIndex =
       '-1';
@@ -2169,9 +2218,6 @@ const captureText =
     captureContainer.style.boxSizing =
       'border-box';
 
-    // ----------------------------------------
-    // 画像保存用タイトル作成
-    // ----------------------------------------
     const captureTitle =
       document.createElement('div');
 
@@ -2182,10 +2228,10 @@ const captureText =
       '100%';
 
     captureTitle.style.backgroundColor =
-  captureBackground;
+      captureBackground;
 
-captureTitle.style.color =
-  captureText;
+    captureTitle.style.color =
+      captureText;
 
     captureTitle.style.fontSize =
       '18px';
@@ -2214,15 +2260,9 @@ captureTitle.style.color =
     captureTitle.style.wordBreak =
       'break-word';
 
-    // ----------------------------------------
-    // 盤面を複製
-    // ----------------------------------------
     const boardClone =
       boardFrame.cloneNode(true);
 
-    // ----------------------------------------
-    // 盤面セルの画像表示調整
-    // ----------------------------------------
     const cells =
       boardClone.querySelectorAll(
         '.cell'
@@ -2270,9 +2310,6 @@ captureTitle.style.color =
       }
     });
 
-    // ----------------------------------------
-    // タイトル → 盤面の順番で追加
-    // ----------------------------------------
     captureContainer.appendChild(
       captureTitle
     );
@@ -2285,9 +2322,6 @@ captureTitle.style.color =
       captureContainer
     );
 
-    // ----------------------------------------
-    // DOMレンダリング確定待ち
-    // ----------------------------------------
     await new Promise(resolve =>
       requestAnimationFrame(
         () =>
@@ -2299,27 +2333,18 @@ captureTitle.style.color =
     );
 
     try {
-      // ----------------------------------------
-      // html2canvasで画像化
-      // ----------------------------------------
       const canvas =
         await html2canvas(
           captureContainer,
           {
             backgroundColor:
-  captureBackground,
-
+              captureBackground,
             scale: 3,
-
             useCORS: true,
-
             logging: false
           }
         );
 
-      // ----------------------------------------
-      // 後始末
-      // ----------------------------------------
       captureContainer.remove();
 
       if (playerSwitchContainer) {
@@ -2327,9 +2352,6 @@ captureTitle.style.color =
           '';
       }
 
-      // ----------------------------------------
-      // WebPとして保存
-      // ----------------------------------------
       const imageURL =
         canvas.toDataURL(
           'image/webp',
@@ -2436,10 +2458,10 @@ const drawerMenu =
   document.getElementById(
     'drawerMenu'
   );
+
 // ========================================
 // テーマ切り替え
 // ========================================
-
 const themeDarkBtn =
   document.getElementById('themeDarkBtn');
 
@@ -2481,7 +2503,6 @@ function applyAppTheme(theme) {
   );
 }
 
-// ボタン操作
 themeDarkBtn?.addEventListener('click', () => {
   applyAppTheme('dark');
 });
@@ -2490,13 +2511,13 @@ themeLightBtn?.addEventListener('click', () => {
   applyAppTheme('light');
 });
 
-// 保存済みテーマの復元
 const savedTheme =
   localStorage.getItem('monsterBoard_theme');
 
 applyAppTheme(
   savedTheme === 'light' ? 'light' : 'dark'
 );
+
 menuOpenBtn?.addEventListener(
   'click',
   (e) => {
@@ -2543,10 +2564,16 @@ normalStageBtn?.addEventListener(
         'monsterBoard_chips'
       );
 
+      localStorage.removeItem(
+        'monsterBoard_protocol'
+      );
+
       selectedChipsMap = {
         '1P': [],
         '2P': []
       };
+
+      selectedProtocol = null;
     }
 
     currentSelected = null;
@@ -2581,10 +2608,16 @@ zombieStageBtn?.addEventListener(
         'monsterBoard_chips'
       );
 
+      localStorage.removeItem(
+        'monsterBoard_protocol'
+      );
+
       selectedChipsMap = {
         '1P': [],
         '2P': []
       };
+
+      selectedProtocol = null;
     }
 
     currentSelected = null;
@@ -2619,10 +2652,16 @@ dojoStageBtn?.addEventListener(
         'monsterBoard_chips'
       );
 
+      localStorage.removeItem(
+        'monsterBoard_protocol'
+      );
+
       selectedChipsMap = {
         '1P': [],
         '2P': []
       };
+
+      selectedProtocol = null;
     }
 
     currentSelected = null;
@@ -2647,10 +2686,10 @@ dojoStageBtn?.addEventListener(
 // ========================================
 buildBoard(currentGridType);
 renderMonsters();
+
 // ========================================
 // 操作説明ウィンドウ
 // ========================================
-
 const helpOpenBtn =
   document.getElementById('helpOpenBtn');
 
@@ -2660,13 +2699,7 @@ const helpCloseBtn =
 const helpOverlay =
   document.getElementById('helpOverlay');
 
-
-// ----------------------------------------
-// 説明画面を開く
-// ----------------------------------------
-
 function openHelpWindow() {
-
   if (!helpOverlay) {
     return;
   }
@@ -2681,13 +2714,7 @@ function openHelpWindow() {
   helpCloseBtn?.focus();
 }
 
-
-// ----------------------------------------
-// 説明画面を閉じる
-// ----------------------------------------
-
 function closeHelpWindow() {
-
   if (!helpOverlay) {
     return;
   }
@@ -2702,55 +2729,27 @@ function closeHelpWindow() {
   helpOpenBtn?.focus();
 }
 
-
-// ----------------------------------------
-// ボタン操作
-// ----------------------------------------
-
 helpOpenBtn?.addEventListener('click', (e) => {
-
   e.stopPropagation();
-
   openHelpWindow();
-
 });
-
 
 helpCloseBtn?.addEventListener('click', (e) => {
-
   e.stopPropagation();
-
   closeHelpWindow();
-
 });
 
-
-// ----------------------------------------
-// 背景部分をクリックして閉じる
-// ----------------------------------------
-
 helpOverlay?.addEventListener('click', (e) => {
-
   if (e.target === helpOverlay) {
     closeHelpWindow();
   }
-
 });
 
-
-// ----------------------------------------
-// ESCキーで閉じる
-// ----------------------------------------
-
 document.addEventListener('keydown', (e) => {
-
   if (
     e.key === 'Escape' &&
     helpOverlay?.classList.contains('open')
   ) {
-
     closeHelpWindow();
-
   }
-
 });
