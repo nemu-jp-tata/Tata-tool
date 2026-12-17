@@ -51,7 +51,9 @@
     <div class="player-switch-container" id="playerSwitchContainer">
       <button class="player-btn p1 active" id="btn1P">1P 視点</button>
       <button class="player-btn p2" id="btn2P">2P 視点</button>
-      <button class="level-btn" id="levelBtn">レベル</button>
+      <div class="trash-zone" id="trashZone" aria-label="ゴミ箱（ドラッグして削除）" title="ここにドラッグして削除">
+        <span>🗑 削除</span>
+      </div>
     </div>
 
     <div class="board-frame" id="boardFrame">
@@ -77,42 +79,49 @@
         </div>
       </div>
     </div>
+
+    <!-- ノーマル・道場用のゴミ箱エリア（1P/2Pバーが出ないステージ用） -->
+    <div class="stage-trash-bar" id="stageTrashBar">
+      <div class="trash-zone standalone-trash" id="standaloneTrashZone" aria-label="ゴミ箱（ドラッグして削除）">
+        <span>🗑 ドラッグして削除</span>
+      </div>
+    </div>
   </div>
 
   <div class="monster-frame" id="monsterFrame">
-    <div class="monster-title">タタ選択</div>
-
-    <details class="filter-details">
-      <summary class="filter-summary">
-        <span>絞り込みフィルターを開く</span>
-        <span class="summary-arrow">▼</span>
-      </summary>
-
-      <div class="filter-section">
-        <div class="filter-row" id="attrFilterGroup">
-          <span class="filter-label">属性:</span>
-          <button class="filter-btn active" data-attr="all">すべて</button>
-          <button class="filter-btn" data-attr="水"><img src="./images/attrs/水属性.webp" alt="水" onerror="this.style.display='none'">水</button>
-          <button class="filter-btn" data-attr="炎"><img src="./images/attrs/炎属性.webp" alt="炎" onerror="this.style.display='none'">炎</button>
-          <button class="filter-btn" data-attr="草"><img src="./images/attrs/草属性.webp" alt="草" onerror="this.style.display='none'">草</button>
-          <button class="filter-btn" data-attr="岩"><img src="./images/attrs/岩属性.webp" alt="岩" onerror="this.style.display='none'">岩</button>
-          <button class="filter-btn" data-attr="雷"><img src="./images/attrs/雷属性.webp" alt="雷" onerror="this.style.display='none'">雷</button>
-        </div>
-
-        <div class="filter-row" id="typeFilterGroup">
-          <span class="filter-label">タイプ:</span>
-          <button class="filter-btn active" data-type="all">すべて</button>
-          <button class="filter-btn" data-type="タンク"><img src="./images/types/タンク.webp" alt="タンク" onerror="this.style.display='none'">タンク</button>
-          <button class="filter-btn" data-type="ファイター"><img src="./images/types/ファイター.webp" alt="ファイター" onerror="this.style.display='none'">ファイター</button>
-          <button class="filter-btn" data-type="ダメージ"><img src="./images/types/ダメージ.webp" alt="ダメージ" onerror="this.style.display='none'">ダメージ</button>
-          <button class="filter-btn" data-type="ヒール"><img src="./images/types/ヒール.webp" alt="ヒール" onerror="this.style.display='none'">ヒール</button>
-          <button class="filter-btn" data-type="サポート"><img src="./images/types/サポート.webp" alt="サポート" onerror="this.style.display='none'">サポート</button>
-          <button class="filter-btn" data-type="スペシャル"><img src="./images/types/スペシャル.webp" alt="スペシャル" onerror="this.style.display='none'">スペシャル</button>
-        </div>
+    <div class="monster-toolbar">
+      <span class="monster-title">タタ選択</span>
+      <div class="tier-bulk-bar" id="tierBulkBar" role="group" aria-label="進化段階一括切り替え">
+        <button type="button" class="tier-bulk-btn active" data-tier="1">T1</button>
+        <button type="button" class="tier-bulk-btn" data-tier="2">T2</button>
+        <button type="button" class="tier-bulk-btn" data-tier="3">T3</button>
+        <button type="button" class="tier-bulk-btn" data-tier="4">T4</button>
       </div>
-    </details>
+    </div>
 
     <div class="monster-grid" id="monsterGrid"></div>
+  </div>
+</div>
+
+<!-- ========================================
+     設置済みタタ編集用 小型モーダル
+======================================== -->
+<div class="cell-edit-popover" id="cellEditPopover" aria-hidden="true">
+  <div class="cell-edit-card" role="dialog" aria-label="配置タタの編集">
+    <div class="cell-edit-header">
+      <span class="cell-edit-name" id="cellEditName">タタ編集</span>
+      <button type="button" class="cell-edit-close" id="cellEditClose" aria-label="閉じる">×</button>
+    </div>
+
+    <div class="cell-edit-block" id="cellTierBlock">
+      <div class="cell-edit-label">進化度</div>
+      <div class="cell-tier-tabs" id="cellTierTabs" role="tablist"></div>
+    </div>
+
+    <div class="cell-edit-block" id="cellLevelBlock">
+      <div class="cell-edit-label">レベル</div>
+      <div class="cell-level-grid" id="cellLevelGrid"></div>
+    </div>
   </div>
 </div>
 
@@ -195,7 +204,7 @@
     <div class="help-content">
       <p class="help-intro">
         タタ配置ツールの基本操作を説明します。
-        タタを配置・進化させて、自分だけの編成を作成しましょう。
+        タタを配置・編集して、自分だけの編成を作成しましょう。
       </p>
 
       <section class="help-section">
@@ -207,31 +216,17 @@
           <div class="help-number">1</div>
           <div class="help-step-body">
             <div class="help-step-title">
-              タタを選択する
+              T1〜T4 一括切替とタタ選択
             </div>
             <div class="help-step-text">
-              タタ一覧から好きなタタをタップすると選択できます。
-              選択中のタタは緑色の枠で表示されます。
+              上部のT1〜T4ボタンで一覧の進化段階を一括切り替えできます（該当段階がない種族は非表示）。
+              「自由枠」も配置できます。
             </div>
           </div>
         </div>
 
         <div class="help-step">
           <div class="help-number">2</div>
-          <div class="help-step-body">
-            <div class="help-step-title">
-              タップで進化する
-            </div>
-            <div class="help-step-text">
-              選択中のタタと同じタタをもう一度タップすると、
-              次の進化段階に切り替わります。
-              最終段階の次にタップすると選択が解除されます。
-            </div>
-          </div>
-        </div>
-
-        <div class="help-step">
-          <div class="help-number">3</div>
           <div class="help-step-body">
             <div class="help-step-title">
               盤面に配置する
@@ -244,28 +239,28 @@
         </div>
 
         <div class="help-step">
+          <div class="help-number">3</div>
+          <div class="help-step-body">
+            <div class="help-step-title">
+              設置済みタタの編集（進化度・レベル）
+            </div>
+            <div class="help-step-text">
+              盤面に配置したタタをタップすると小さな編集窓が開き、
+              タブで進化度を切り替えたり、レベル（Lv.1〜Lv.8）を設定できます。
+              タタをドラッグ移動させると編集窓は自動で閉じます。
+            </div>
+          </div>
+        </div>
+
+        <div class="help-step">
           <div class="help-number">4</div>
           <div class="help-step-body">
             <div class="help-step-title">
               移動・削除する
             </div>
             <div class="help-step-text">
-              盤面に配置したタタをタップすると削除できます。
-              ドラッグすると別のマスへ移動できます。
-              移動先に別のタタがいる場合は入れ替わります。
-            </div>
-          </div>
-        </div>
-
-        <div class="help-step">
-          <div class="help-number">5</div>
-          <div class="help-step-body">
-            <div class="help-step-title">
-              絞り込みを使う
-            </div>
-            <div class="help-step-text">
-              属性やタイプのボタンを選択すると、
-              条件に合ったタタだけを表示できます。
+              盤面のタタをドラッグすると別のマスへ移動できます。
+              削除したいときはゴミ箱エリアへドラッグ＆ドロップしてください。
             </div>
           </div>
         </div>
@@ -298,7 +293,7 @@
             <div class="help-step-text">
               6×6の盤面です。
               1P・2Pそれぞれ最大15体まで配置できます。
-              画面上部のボタンでプレイヤーを切り替えます。
+              プロトコル（〇）とチップ（□）はタップでモーダル選択できます。
             </div>
           </div>
         </div>
@@ -312,72 +307,6 @@
             <div class="help-step-text">
               3×4の盤面です。
               タタは最大12体まで配置できます。
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="help-section">
-        <div class="help-section-title">
-          ゾンビラッシュ専用機能
-        </div>
-
-        <div class="help-step">
-          <div class="help-number">1</div>
-          <div class="help-step-body">
-            <div class="help-step-title">
-              プロトコル（〇）・チップ（□）設定
-            </div>
-            <div class="help-step-text">
-              〇□□□（隙間）〇□□□ の各枠をタップすると選択画面が開きます。
-              タップすると即反映されます（同じプレイヤー内で同じチップは重複できません）。
-            </div>
-          </div>
-        </div>
-
-        <div class="help-step">
-          <div class="help-number">2</div>
-          <div class="help-step-body">
-            <div class="help-step-title">
-              レベル設定
-            </div>
-            <div class="help-step-text">
-              「レベル」ボタンを押してレベルモードにします。
-              盤面のタタをタップするたびにLv.1からLv.8まで上がります。
-              Lv.8の次はレベル表示が解除されます。
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="help-section">
-        <div class="help-section-title">
-          その他の機能
-        </div>
-
-        <div class="help-step">
-          <div class="help-number">画像</div>
-          <div class="help-step-body">
-            <div class="help-step-title">
-              画像保存
-            </div>
-            <div class="help-step-text">
-              「画像保存」を押すと、
-              現在の盤面を画像として保存できます。
-              タイトル欄の文字も画像に反映されます。
-            </div>
-          </div>
-        </div>
-
-        <div class="help-step">
-          <div class="help-number">注意</div>
-          <div class="help-step-body">
-            <div class="help-step-title">
-              盤面クリア
-            </div>
-            <div class="help-step-text">
-              「盤面クリア」を押すと、
-              現在の盤面とチップ・プロトコル設定がリセットされます。
             </div>
           </div>
         </div>
