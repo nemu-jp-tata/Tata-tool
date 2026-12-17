@@ -369,7 +369,6 @@ let editingCell = null;
 
 const dragGhost = document.getElementById('dragGhost');
 const mainGrid = document.getElementById('mainGrid');
-const monsterFrame = document.getElementById('monsterFrame');
 const playerSwitchContainer = document.getElementById('playerSwitchContainer');
 const btn1P = document.getElementById('btn1P');
 const btn2P = document.getElementById('btn2P');
@@ -380,6 +379,8 @@ const selectedNameEl = document.getElementById('selectedName');
 const boardNotice = document.getElementById('boardNotice');
 const boardFrame = document.getElementById('boardFrame');
 const monsterGrid = document.getElementById('monsterGrid');
+const scrollLane = document.getElementById('scrollLane');
+const scrollLaneThumb = document.getElementById('scrollLaneThumb');
 
 // 設置済みタタ編集用小型モーダル要素
 const cellEditPopover = document.getElementById('cellEditPopover');
@@ -389,6 +390,92 @@ const cellTierBlock = document.getElementById('cellTierBlock');
 const cellTierTabs = document.getElementById('cellTierTabs');
 const cellLevelBlock = document.getElementById('cellLevelBlock');
 const cellLevelGrid = document.getElementById('cellLevelGrid');
+
+// ========================================
+// スマホ右側スクロール専用エリア制御
+// ========================================
+function updateScrollLaneThumb() {
+  if (!monsterGrid || !scrollLane || !scrollLaneThumb) {
+    return;
+  }
+  const maxScroll = monsterGrid.scrollHeight - monsterGrid.clientHeight;
+  const laneInnerHeight = scrollLane.clientHeight - 22;
+  const thumbHeight = scrollLaneThumb.offsetHeight || 36;
+  const travel = Math.max(0, laneInnerHeight - thumbHeight);
+
+  if (maxScroll <= 0 || travel <= 0) {
+    scrollLaneThumb.style.transform = 'translate3d(0, 0, 0)';
+    return;
+  }
+  const ratio = monsterGrid.scrollTop / maxScroll;
+  scrollLaneThumb.style.transform = `translate3d(0, ${Math.round(ratio * travel)}px, 0)`;
+}
+
+monsterGrid?.addEventListener('scroll', updateScrollLaneThumb, { passive: true });
+
+if (scrollLane && monsterGrid) {
+  let isLaneDragging = false;
+  let laneStartY = 0;
+  let laneStartScrollTop = 0;
+
+  function scrollByLanePoint(clientY) {
+    const rect = scrollLane.getBoundingClientRect();
+    const padTop = 14;
+    const padBottom = 8;
+    const usable = Math.max(1, rect.height - padTop - padBottom);
+    const ratio = Math.min(1, Math.max(0, (clientY - rect.top - padTop) / usable));
+    const maxScroll = Math.max(0, monsterGrid.scrollHeight - monsterGrid.clientHeight);
+    monsterGrid.scrollTop = ratio * maxScroll;
+    updateScrollLaneThumb();
+  }
+
+  scrollLane.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    if (e.button !== 0 && e.pointerType === 'mouse') {
+      return;
+    }
+    isLaneDragging = true;
+    laneStartY = e.clientY;
+    laneStartScrollTop = monsterGrid.scrollTop;
+    scrollLane.classList.add('active');
+    try {
+      scrollLane.setPointerCapture(e.pointerId);
+    } catch (err) {}
+    scrollByLanePoint(e.clientY);
+  });
+
+  scrollLane.addEventListener('pointermove', (e) => {
+    if (!isLaneDragging) {
+      return;
+    }
+    if (e.cancelable) {
+      e.preventDefault();
+    }
+    const maxScroll = Math.max(0, monsterGrid.scrollHeight - monsterGrid.clientHeight);
+    const rect = scrollLane.getBoundingClientRect();
+    const usable = Math.max(20, rect.height - 22);
+    const dy = e.clientY - laneStartY;
+    monsterGrid.scrollTop = Math.min(
+      maxScroll,
+      Math.max(0, laneStartScrollTop + (dy / usable) * maxScroll)
+    );
+    updateScrollLaneThumb();
+  });
+
+  function endLaneDrag(e) {
+    if (!isLaneDragging) {
+      return;
+    }
+    isLaneDragging = false;
+    scrollLane.classList.remove('active');
+    try {
+      scrollLane.releasePointerCapture(e.pointerId);
+    } catch (err) {}
+  }
+
+  scrollLane.addEventListener('pointerup', endLaneDrag);
+  scrollLane.addEventListener('pointercancel', endLaneDrag);
+}
 
 // ========================================
 // 設置済みタタ編集モーダル制御
@@ -1020,7 +1107,7 @@ function fillCellWithMonster(cell, data) {
       const dy = moveEvent.clientY - startY;
 
       if (!isDragging) {
-        if (dy < -6 || Math.hypot(dx, dy) > 8) {
+        if (dy < -6 || Math.hypot(dx, dy) > 7) {
           isDragging = true;
           closeCellEditModal();
 
@@ -1082,7 +1169,6 @@ function fillCellWithMonster(cell, data) {
       clearHoverHighlight();
 
       if (!isDragging) {
-        // タップ時は削除せず、進化度＆レベル選択の小型モーダルを開く
         openCellEditModal(cell);
         return;
       }
@@ -1387,7 +1473,7 @@ function renderMonsters() {
   // 先頭に「自由枠」アイテムを追加
   const freeItem = document.createElement('div');
   freeItem.className = 'monster-item free-slot-item';
-  freeItem.style.touchAction = 'none';
+  freeItem.style.touchAction = 'pan-y';
   if (currentSelected && currentSelected.species === FREE_SLOT_SPECIES) {
     freeItem.classList.add('active');
   }
@@ -1410,7 +1496,7 @@ function renderMonsters() {
     function onMove(moveEvent) {
       const dx = moveEvent.clientX - startX;
       const dy = moveEvent.clientY - startY;
-      if (!isDragging && Math.hypot(dx, dy) > 3) {
+      if (!isDragging && Math.hypot(dx, dy) > 10) {
         isDragging = true;
         try {
           freeItem.setPointerCapture(pointerId);
@@ -1565,7 +1651,7 @@ function renderMonsters() {
     const item = document.createElement('div');
     item.className = 'monster-item';
     item.dataset.attr = monsterObj.attr;
-    item.style.touchAction = 'none';
+    item.style.touchAction = 'pan-y';
 
     if (
       currentSelected &&
@@ -1605,7 +1691,7 @@ function renderMonsters() {
         const dx = moveEvent.clientX - startX;
         const dy = moveEvent.clientY - startY;
 
-        if (!isDragging && Math.hypot(dx, dy) > 3) {
+        if (!isDragging && Math.hypot(dx, dy) > 10) {
           isDragging = true;
 
           try {
@@ -1774,6 +1860,8 @@ function renderMonsters() {
 
     monsterGrid.appendChild(item);
   });
+
+  updateScrollLaneThumb();
 }
 
 // ========================================
