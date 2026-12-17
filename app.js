@@ -13,8 +13,11 @@ let selectedChipsMap = {
   '2P': []
 };
 
-// 選択されたプロトコル（1つ）
-let selectedProtocol = null;
+// プレイヤーごとの選択されたプロトコル（各1つ）
+let selectedProtocolMap = {
+  '1P': null,
+  '2P': null
+};
 
 // ----------------------------------------
 // レベル機能
@@ -81,13 +84,11 @@ function updateChipsetAreaVisibility(isZombieStage) {
       if (monsterTitle) {
         modeSwitch = document.createElement('div');
         modeSwitch.id = 'selectionModeSwitch';
-        modeSwitch.style.cssText =
-          'display: flex; gap: 6px; margin-bottom: 10px; flex-shrink: 0;';
 
         modeSwitch.innerHTML = `
-          <button id="modeMonsterBtn" class="filter-btn ${currentSelectionMode === 'monster' ? 'active' : ''}" style="flex: 1; padding: 6px; text-align: center; cursor: pointer;">タタ選択</button>
-          <button id="modeChipBtn" class="filter-btn ${currentSelectionMode === 'chip' ? 'active' : ''}" style="flex: 1; padding: 6px; text-align: center; cursor: pointer;">チップ選択</button>
-          <button id="modeProtocolBtn" class="filter-btn ${currentSelectionMode === 'protocol' ? 'active' : ''}" style="flex: 1; padding: 6px; text-align: center; cursor: pointer;">プロトコル選択</button>
+          <button id="modeMonsterBtn" class="filter-btn ${currentSelectionMode === 'monster' ? 'active' : ''}" type="button">タタ選択</button>
+          <button id="modeChipBtn" class="filter-btn ${currentSelectionMode === 'chip' ? 'active' : ''}" type="button">チップ選択</button>
+          <button id="modeProtocolBtn" class="filter-btn ${currentSelectionMode === 'protocol' ? 'active' : ''}" type="button">プロトコル選択</button>
         `;
 
         monsterTitle.after(modeSwitch);
@@ -138,11 +139,7 @@ function renderChips() {
 
   const selectedChips = selectedChipsMap[currentPlayer];
 
-  // ----------------------------------------
-  // チップ操作エリア
-  // ----------------------------------------
   const actionArea = document.createElement('div');
-
   actionArea.className = 'chip-action-area';
 
   actionArea.innerHTML = `
@@ -170,17 +167,11 @@ function renderChips() {
     saveBoardState();
   });
 
-  // ----------------------------------------
-  // チップ一覧
-  // ----------------------------------------
   chipsetList.forEach(chip => {
-
     const isSelected = selectedChips.some(c => c.id === chip.id);
 
     const item = document.createElement('div');
-
-    item.className =
-      `monster-item chip-item ${isSelected ? 'active' : ''}`;
+    item.className = `monster-item chip-item ${isSelected ? 'active' : ''}`;
 
     item.innerHTML = `
       <img
@@ -203,26 +194,18 @@ function renderChips() {
         onerror="this.outerHTML='<div class=\\'no-image-badge\\'>🌸 no image 🌸</div>';">
     `;
 
-    // --------------------------------------
-    // 選択・選択解除
-    // --------------------------------------
     item.addEventListener('click', (e) => {
-
       e.stopPropagation();
 
       const index = selectedChips.findIndex(c => c.id === chip.id);
 
       if (index > -1) {
-
         selectedChips.splice(index, 1);
-
       } else {
-
         if (selectedChips.length >= 3) {
           alert('チップは最大3枚までしか選択できません。');
           return;
         }
-
         selectedChips.push(chip);
       }
 
@@ -245,7 +228,6 @@ function applyChipsToSlots() {
 
     if (p1Chips[index]) {
       const chip = p1Chips[index];
-
       slot.innerHTML = `
         <img src="${chip.img}" alt="${chip.name}" title="[1P] ${chip.name}" style="max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 4px; display: block; margin: auto;" onerror="this.outerHTML='<span style=\\'font-size:9px; color:#fff;\\'>${chip.name}</span>';">
       `;
@@ -260,7 +242,6 @@ function applyChipsToSlots() {
 
     if (p2Chips[index]) {
       const chip = p2Chips[index];
-
       slot.innerHTML = `
         <img src="${chip.img}" alt="${chip.name}" title="[2P] ${chip.name}" style="max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 4px; display: block; margin: auto;" onerror="this.outerHTML='<span style=\\'font-size:9px; color:#fff;\\'>${chip.name}</span>';">
       `;
@@ -269,21 +250,22 @@ function applyChipsToSlots() {
 }
 
 // ========================================
-// プロトコル一覧
+// プロトコル一覧（1P / 2P 各1つ）
 // ========================================
 function renderProtocols() {
   monsterGrid.innerHTML = '';
 
   const list = typeof protocolsetList !== 'undefined' ? protocolsetList : [];
+  const currentProtocol = selectedProtocolMap[currentPlayer];
 
   const actionArea = document.createElement('div');
   actionArea.className = 'chip-action-area protocol-action-area';
 
   actionArea.innerHTML = `
     <span class="chip-count">
-      選択中:
+      [${currentPlayer}] 選択中:
       <strong class="chip-count-number" id="selectedProtocolName">
-        ${selectedProtocol ? selectedProtocol.name : 'なし'}
+        ${currentProtocol ? currentProtocol.name : 'なし'}
       </strong>
     </span>
 
@@ -303,8 +285,16 @@ function renderProtocols() {
     saveBoardState();
   });
 
+  if (list.length === 0) {
+    const emptyMsg = document.createElement('div');
+    emptyMsg.style.cssText = 'grid-column: 1 / -1; text-align: center; padding: 16px; font-size: 12px; color: #94a3b8;';
+    emptyMsg.textContent = 'プロトコルデータ（protocolset.js）が見つかりません。';
+    monsterGrid.appendChild(emptyMsg);
+    return;
+  }
+
   list.forEach(protocol => {
-    const isSelected = selectedProtocol && selectedProtocol.id === protocol.id;
+    const isSelected = currentProtocol && currentProtocol.id === protocol.id;
 
     const item = document.createElement('div');
     item.className = `monster-item chip-item protocol-item ${isSelected ? 'active' : ''}`;
@@ -333,10 +323,10 @@ function renderProtocols() {
     item.addEventListener('click', (e) => {
       e.stopPropagation();
 
-      if (selectedProtocol && selectedProtocol.id === protocol.id) {
-        selectedProtocol = null;
+      if (selectedProtocolMap[currentPlayer] && selectedProtocolMap[currentPlayer].id === protocol.id) {
+        selectedProtocolMap[currentPlayer] = null;
       } else {
-        selectedProtocol = protocol;
+        selectedProtocolMap[currentPlayer] = protocol;
       }
 
       renderProtocols();
@@ -347,20 +337,30 @@ function renderProtocols() {
 }
 
 // ========================================
-// プロトコルをスロットへ反映
+// プロトコルを1P/2Pスロットへ反映
 // ========================================
 function applyProtocolToSlot() {
-  const slot = document.getElementById('protocolSlot');
-  if (!slot) {
-    return;
+  const slot1P = document.getElementById('protocolSlot1P');
+  const slot2P = document.getElementById('protocolSlot2P');
+
+  if (slot1P) {
+    slot1P.innerHTML = '';
+    const p1Protocol = selectedProtocolMap['1P'];
+    if (p1Protocol) {
+      slot1P.innerHTML = `
+        <img src="${p1Protocol.img}" alt="${p1Protocol.name}" title="[1P] ${p1Protocol.name}" style="max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 4px; display: block; margin: auto;" onerror="this.outerHTML='<span style=\\'font-size:9px; color:#fff;\\'>${p1Protocol.name}</span>';">
+      `;
+    }
   }
 
-  slot.innerHTML = '';
-
-  if (selectedProtocol) {
-    slot.innerHTML = `
-      <img src="${selectedProtocol.img}" alt="${selectedProtocol.name}" title="${selectedProtocol.name}" style="max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 4px; display: block; margin: auto;" onerror="this.outerHTML='<span style=\\'font-size:9px; color:#fff;\\'>${selectedProtocol.name}</span>';">
-    `;
+  if (slot2P) {
+    slot2P.innerHTML = '';
+    const p2Protocol = selectedProtocolMap['2P'];
+    if (p2Protocol) {
+      slot2P.innerHTML = `
+        <img src="${p2Protocol.img}" alt="${p2Protocol.name}" title="[2P] ${p2Protocol.name}" style="max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 4px; display: block; margin: auto;" onerror="this.outerHTML='<span style=\\'font-size:9px; color:#fff;\\'>${p2Protocol.name}</span>';">
+      `;
+    }
   }
 }
 
@@ -746,7 +746,7 @@ function saveBoardState() {
 
   localStorage.setItem(
     'monsterBoard_protocol',
-    JSON.stringify(selectedProtocol)
+    JSON.stringify(selectedProtocolMap)
   );
 }
 
@@ -784,7 +784,18 @@ function loadBoardState() {
     localStorage.getItem('monsterBoard_protocol') || 'null'
   );
 
-  selectedProtocol = savedProtocol || null;
+  if (savedProtocol && typeof savedProtocol === 'object') {
+    selectedProtocolMap = {
+      '1P': savedProtocol['1P'] || null,
+      '2P': savedProtocol['2P'] || null
+    };
+  } else {
+    selectedProtocolMap = {
+      '1P': null,
+      '2P': null
+    };
+  }
+
   applyProtocolToSlot();
 }
 
@@ -834,9 +845,6 @@ function fillCellWithMonster(cell, data) {
     return;
   }
 
-  // ========================================
-  // ドラッグ処理
-  // ========================================
   targetEl.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
 
@@ -2126,7 +2134,10 @@ document
       '2P': []
     };
 
-    selectedProtocol = null;
+    selectedProtocolMap = {
+      '1P': null,
+      '2P': null
+    };
 
     applyChipsToSlots();
     applyProtocolToSlot();
@@ -2415,11 +2426,12 @@ btn1P?.addEventListener('click', (e) => {
   btn2P?.classList.remove('active');
 
   applyChipsToSlots();
+  applyProtocolToSlot();
 
-  if (
-    currentSelectionMode === 'chip'
-  ) {
+  if (currentSelectionMode === 'chip') {
     renderChips();
+  } else if (currentSelectionMode === 'protocol') {
+    renderProtocols();
   }
 });
 
@@ -2433,11 +2445,12 @@ btn2P?.addEventListener('click', (e) => {
   btn1P?.classList.remove('active');
 
   applyChipsToSlots();
+  applyProtocolToSlot();
 
-  if (
-    currentSelectionMode === 'chip'
-  ) {
+  if (currentSelectionMode === 'chip') {
     renderChips();
+  } else if (currentSelectionMode === 'protocol') {
+    renderProtocols();
   }
 });
 
@@ -2573,7 +2586,10 @@ normalStageBtn?.addEventListener(
         '2P': []
       };
 
-      selectedProtocol = null;
+      selectedProtocolMap = {
+        '1P': null,
+        '2P': null
+      };
     }
 
     currentSelected = null;
@@ -2617,7 +2633,10 @@ zombieStageBtn?.addEventListener(
         '2P': []
       };
 
-      selectedProtocol = null;
+      selectedProtocolMap = {
+        '1P': null,
+        '2P': null
+      };
     }
 
     currentSelected = null;
@@ -2661,7 +2680,10 @@ dojoStageBtn?.addEventListener(
         '2P': []
       };
 
-      selectedProtocol = null;
+      selectedProtocolMap = {
+        '1P': null,
+        '2P': null
+      };
     }
 
     currentSelected = null;
