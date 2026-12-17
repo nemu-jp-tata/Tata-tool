@@ -217,6 +217,26 @@ body {
   text-align: center;
 }
 
+/* モード切替ボタン（タタ / チップ / プロトコル） */
+#selectionModeSwitch {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+  flex-shrink: 0;
+  width: 100%;
+}
+
+#selectionModeSwitch .filter-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 6px 4px;
+  font-size: 10.5px;
+  justify-content: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* アコーディオン */
 .filter-details {
   background: #0f111a;
@@ -303,7 +323,7 @@ body {
   gap: 6px;
   max-height: 320px;
   overflow-y: auto;
-  padding-right: 28px; /* 右側にスクロールガイド兼指置きエリアを確保 */
+  padding-right: 28px;
   flex: 1;
   min-height: 0;
   align-content: start;
@@ -311,7 +331,7 @@ body {
   position: relative;
 }
 
-/* カスタムスクロールバー（視認性とスクロールしやすさの向上） */
+/* カスタムスクロールバー */
 .monster-grid::-webkit-scrollbar {
   width: 8px;
 }
@@ -376,6 +396,51 @@ body {
   word-break: break-all;
   margin-top: 2px;
   pointer-events: none;
+}
+
+/* チップ・プロトコル選択時の操作バー＆カード */
+.chip-action-area {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 8px 10px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.chip-count {
+  font-size: 11px;
+  color: #e2e8f0;
+  line-height: 1.3;
+}
+
+.chip-count-number {
+  color: #4ade80;
+  font-size: 12px;
+}
+
+.chip-set-btn {
+  background: #2563eb;
+  border-color: #3b82f6;
+  color: #ffffff;
+  font-weight: bold;
+  padding: 6px 12px;
+  font-size: 11px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.monster-item.chip-item {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  padding: 4px;
+  box-sizing: border-box;
 }
 
 /* ハンバーガーメニュー・ドロワー関連 */
@@ -526,8 +591,8 @@ body {
   .monster-list {
     display: grid !important;
     grid-template-columns: repeat(4, 1fr) !important;
-    gap: 10px !important;
-    padding-right: 32px !important; /* スマホで誤操作なくスクロールできるよう大きめの余白を適用 */
+    gap: 6px !important;
+    padding-right: 16px !important;
     touch-action: pan-y !important;
   }
 
@@ -557,10 +622,10 @@ body {
   border: 1.5px dashed #ffb6c1;
   border-radius: 12px;
   color: #ff9ebb;
-  font-size: clamp(8px, 2.2vw, 11px); 
+  font-size: clamp(8px, 2.2vw, 11px);
   font-weight: bold;
   letter-spacing: -0.2px;
-  white-space: nowrap; 
+  white-space: nowrap;
   box-sizing: border-box;
   padding: 0 1px;
   text-align: center;
@@ -676,10 +741,65 @@ body {
   background: rgba(59, 130, 246, 0.15);
 }
 
+/* プロトコルエリア（1P / 2P 各1枠） */
+.protocol-container {
+  margin: 10px 0 0 0;
+  background: rgba(255, 255, 255, 0.03);
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid #334155;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.protocol-title {
+  font-size: 11px;
+  color: #94a3b8;
+  margin-bottom: 4px;
+  font-weight: bold;
+  letter-spacing: 0.5px;
+}
+
+.protocol-slots {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.protocol-slot {
+  width: calc((100% - 40px) / 6);
+  aspect-ratio: 1 / 1;
+  background: #1e293b;
+  border: 2px dashed #475569;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  position: relative;
+  transition: all 0.2s ease;
+  touch-action: pan-y;
+}
+
+.protocol-slot.p1-slot {
+  border: 2px solid #ef4444;
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.protocol-slot.p2-slot {
+  border: 2px solid #3b82f6;
+  background: rgba(59, 130, 246, 0.15);
+}
+
 /* 選択状態 (active / selected) の強調スタイル */
 .monster-item.active,
 .chipset-slot.active,
-.chipset-slot.selected {
+.chipset-slot.selected,
+.protocol-slot.active,
+.protocol-slot.selected {
   border: 2px solid #4ade80 !important;
   background: #1e293b !important;
   box-shadow: 0 0 12px rgba(74, 222, 128, 0.6), inset 0 0 6px rgba(74, 222, 128, 0.3) !important;
@@ -688,20 +808,26 @@ body {
 }
 
 .chipset-slot.p1-slot.active,
-.chipset-slot.p1-slot.selected {
+.chipset-slot.p1-slot.selected,
+.protocol-slot.p1-slot.active,
+.protocol-slot.p1-slot.selected {
   border-color: #ff4d4d !important;
   box-shadow: 0 0 12px rgba(239, 68, 68, 0.8), inset 0 0 8px rgba(239, 68, 68, 0.4) !important;
 }
 
 .chipset-slot.p2-slot.active,
-.chipset-slot.p2-slot.selected {
+.chipset-slot.p2-slot.selected,
+.protocol-slot.p2-slot.active,
+.protocol-slot.p2-slot.selected {
   border-color: #60a5fa !important;
   box-shadow: 0 0 12px rgba(59, 130, 246, 0.8), inset 0 0 8px rgba(59, 130, 246, 0.4) !important;
 }
 
 .monster-item.active::after,
 .chipset-slot.active::after,
-.chipset-slot.selected::after {
+.chipset-slot.selected::after,
+.protocol-slot.active::after,
+.protocol-slot.selected::after {
   content: "✓";
   position: absolute;
   top: -4px;
@@ -744,7 +870,6 @@ body {
 /* ========================================
    ゾンビラッシュ：レベルボタン
 ======================================== */
-
 .level-btn {
   display: none;
   flex: 1;
@@ -770,22 +895,17 @@ body {
   box-shadow: 0 0 8px rgba(124, 58, 237, 0.45);
 }
 
-/* ゾンビラッシュ時のみ表示 */
 .player-switch-container.zombie-mode .level-btn {
   display: block;
 }
 
-
 /* ========================================
    盤面キャラクターの装飾
 ======================================== */
-
-/* キャラクターを配置したセル */
 .cell.has-monster {
   position: relative;
 }
 
-/* タイプアイコン */
 .cell .placed-type-icon {
   position: absolute;
   top: 2px;
@@ -798,7 +918,6 @@ body {
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
 }
 
-/* レベル表示 */
 .cell .placed-level {
   position: absolute;
   left: 1px;
@@ -818,12 +937,11 @@ body {
   z-index: 5;
   text-shadow: 0 1px 2px #000;
 }
-/* レベルモード中にタップできるキャラクター */
+
 .level-mode .cell.has-monster {
   cursor: pointer;
 }
 
-/* レベルモード中の軽い強調 */
 .level-mode .cell.has-monster::after {
   content: '';
   position: absolute;
@@ -837,7 +955,6 @@ body {
 /* ========================================
    道場（3×4）：表示を少し大きく
 ======================================== */
-
 .grid-3x4 .placed-type-icon {
   width: 22px;
   height: 22px;
@@ -856,7 +973,6 @@ body {
 /* ========================================
    発動効果一覧（折りたたみコンテナ）
 ======================================== */
-
 .buff-summary-card {
   margin-top: 8px;
   background: rgba(255, 255, 255, 0.03);
@@ -892,11 +1008,11 @@ body {
   padding-top: 6px;
   border-top: 1px dashed #334155;
 }
+
 /* ========================================
    テーマ切り替え
    SOFT WHITE MODE
 ======================================== */
-
 .theme-switch-panel {
   background: #0f111a;
   border: 1px solid #334155;
@@ -944,7 +1060,6 @@ body {
 /* ========================================
    ドラッグ軽量化
 ======================================== */
-
 .drag-ghost {
   will-change: transform;
   transform: translate3d(0, 0, 0);
@@ -970,14 +1085,12 @@ body {
 /* ========================================
    ホワイトモード
 ======================================== */
-
 body.theme-light {
   color-scheme: light;
   background-color: #edf2f7;
   color: #475569;
 }
 
-/* タイトル */
 .theme-light .app-title-input {
   background: #ffffff;
   border-color: #d5dfeb;
@@ -989,7 +1102,6 @@ body.theme-light {
   border-color: #60a5fa;
 }
 
-/* ヘッダーボタン */
 .theme-light .btn,
 .theme-light .menu-btn {
   background: #e4ebf3;
@@ -1005,27 +1117,23 @@ body.theme-light {
   background: #334155;
 }
 
-/* プレイヤー切り替え */
 .theme-light .player-btn {
   background: #ffffff;
   color: #64748b;
   border-color: #d5dfeb;
 }
 
-/* 盤面 */
 .theme-light .board-frame {
   background: #f8fafc;
   border-color: #d5dfeb;
 }
 
-/* 盤面のお知らせ */
 .theme-light .board-notice {
   background: #fff1f2;
   color: #be123c;
   border-color: #fecdd3;
 }
 
-/* 盤面マス */
 .theme-light .cell,
 .theme-light .board-slot {
   background: #e9eff6;
@@ -1040,7 +1148,6 @@ body.theme-light {
   background: rgba(59, 130, 246, 0.10);
 }
 
-/* タタ選択エリア */
 .theme-light .monster-frame {
   background: #f8fafc;
   border-color: #d5dfeb;
@@ -1050,7 +1157,6 @@ body.theme-light {
   color: #26364b;
 }
 
-/* フィルター */
 .theme-light .filter-details {
   background: #eef3f8;
   border-color: #d5dfeb;
@@ -1080,7 +1186,6 @@ body.theme-light {
   border-color: #2563eb;
 }
 
-/* タタ一覧 */
 .theme-light .monster-item {
   background: #ffffff;
   border-color: #d5dfeb;
@@ -1118,14 +1223,12 @@ body.theme-light {
   background: #a8b6c7;
 }
 
-/* 選択中のタタ */
 .theme-light .monster-item.active {
   background: #dbeafe !important;
   border-color: #2563eb !important;
   box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18) !important;
 }
 
-/* ドロワーメニュー */
 .theme-light .drawer-menu {
   background: #f8fafc;
   border-color: #d5dfeb;
@@ -1154,7 +1257,6 @@ body.theme-light {
   color: #94a3b8;
 }
 
-/* テーマ切り替えパネル */
 .theme-light .theme-switch-panel {
   background: #eef3f8;
   border-color: #d5dfeb;
@@ -1180,7 +1282,6 @@ body.theme-light {
   color: #8492a6;
 }
 
-/* 操作ヒント */
 .theme-light .drawer-help-box {
   background: #eef3f8 !important;
   color: #475569 !important;
@@ -1191,28 +1292,37 @@ body.theme-light {
   color: #2563eb;
 }
 
-/* チップセット */
-.theme-light .chipset-container {
+.theme-light .chipset-container,
+.theme-light .protocol-container {
   background: #eef3f8;
   border-color: #d5dfeb;
 }
 
-.theme-light .chipset-title {
+.theme-light .chipset-title,
+.theme-light .protocol-title {
   color: #475569;
 }
 
-.theme-light .chipset-slot {
+.theme-light .chipset-slot,
+.theme-light .protocol-slot {
   background: #e4ebf3;
 }
 
-/* レベルボタン */
+.theme-light .chip-action-area {
+  background: #eef3f8;
+  border-color: #d5dfeb;
+}
+
+.theme-light .chip-count {
+  color: #334155;
+}
+
 .theme-light .level-btn {
   background: #e4ebf3;
   color: #475569;
   border-color: #cbd5e1;
 }
 
-/* 発動効果一覧 */
 .theme-light .buff-summary-card {
   background: #eef3f8;
   border-color: #d5dfeb;
@@ -1230,79 +1340,51 @@ body.theme-light {
   border-color: #cbd5e1;
 }
 
-/* チップ選択画面の上部操作エリア */
-.theme-light #monsterGrid > div[style*="background: #1e293b"] {
-  background: #eef3f8 !important;
-  border: 1px solid #d5dfeb !important;
-}
-
-.theme-light #monsterGrid > div[style*="background: #1e293b"] span {
-  color: #475569 !important;
-}
 /* ========================================
    操作説明ウィンドウ
-   表示・非表示の修正
 ======================================== */
-
-/* 通常時は完全に非表示 */
 #helpOverlay {
   display: none !important;
-
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
   z-index: 2000;
-
   align-items: center;
   justify-content: center;
-
   padding: 14px;
   background: rgba(0, 0, 0, 0.72);
-
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
-/* 開いたときだけ表示 */
 #helpOverlay.open {
   display: flex !important;
 }
 
-/* 説明ウィンドウ本体 */
 #helpOverlay .help-dialog {
   width: 100%;
   max-width: 620px;
-
   max-height: calc(100vh - 28px);
   max-height: calc(100dvh - 28px);
-
   display: flex;
   flex-direction: column;
-
   overflow: hidden;
-
   background: #181a29;
   border: 1px solid #3b4261;
   border-radius: 14px;
-
   box-shadow: 0 15px 50px rgba(0, 0, 0, 0.45);
-
   color: #cbd5e1;
 }
 
-/* ヘッダー */
 #helpOverlay .help-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-
   gap: 10px;
   padding: 16px 18px;
-
   background: #20263a;
   border-bottom: 1px solid #334155;
-
   flex-shrink: 0;
 }
 
@@ -1324,21 +1406,16 @@ body.theme-light {
   width: 34px;
   height: 34px;
   flex-shrink: 0;
-
   background: #334155;
   color: #ffffff;
-
   border: none;
   border-radius: 8px;
-
   font-size: 22px;
   cursor: pointer;
 }
 
-/* 説明本文 */
 #helpOverlay .help-content {
   padding: 16px;
-
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
@@ -1359,21 +1436,17 @@ body.theme-light {
   font-size: 13px;
   font-weight: bold;
   color: #60a5fa;
-
   padding-bottom: 7px;
   margin-bottom: 9px;
-
   border-bottom: 1px solid #334155;
 }
 
 #helpOverlay .help-step {
   display: flex;
   align-items: flex-start;
-
   gap: 10px;
   padding: 10px;
   margin-bottom: 7px;
-
   background: #20263a;
   border: 1px solid #303a50;
   border-radius: 9px;
@@ -1383,15 +1456,12 @@ body.theme-light {
   display: flex;
   align-items: center;
   justify-content: center;
-
   min-width: 25px;
   width: 25px;
   min-height: 25px;
   flex-shrink: 0;
-
   background: #2563eb;
   color: #ffffff;
-
   border-radius: 50%;
   font-size: 12px;
   font-weight: bold;
@@ -1415,42 +1485,30 @@ body.theme-light {
   line-height: 1.7;
 }
 
-/* 注意事項 */
 #helpOverlay .help-note {
   background: rgba(37, 99, 235, 0.10);
   border: 1px solid rgba(59, 130, 246, 0.35);
   border-radius: 8px;
-
   padding: 10px;
   margin-top: 10px;
-
   color: #bfdbfe;
   font-size: 11px;
   line-height: 1.7;
 }
 
-/* フッター */
 #helpOverlay .help-footer {
   padding: 11px 16px;
   text-align: center;
-
   border-top: 1px solid #334155;
-
   color: #64748b;
   font-size: 10px;
   flex-shrink: 0;
 }
 
-
-/* ========================================
-   ホワイトモード
-======================================== */
-
 .theme-light #helpOverlay .help-dialog {
   background: #f8fafc;
   border-color: #d5dfeb;
   color: #475569;
-
   box-shadow: 0 15px 50px rgba(15, 23, 42, 0.2);
 }
 
@@ -1505,11 +1563,6 @@ body.theme-light {
   color: #94a3b8;
 }
 
-
-/* ========================================
-   スマートフォン調整
-======================================== */
-
 @media (max-width: 380px) {
   #helpOverlay .help-content {
     padding: 12px;
@@ -1523,10 +1576,10 @@ body.theme-light {
     font-size: 15px;
   }
 }
+
 /* ========================================
    使い方ボタン・ヘッダー装飾
 ======================================== */
-
 .header-actions {
   display: flex;
   align-items: center;
@@ -1540,26 +1593,19 @@ body.theme-light {
   align-items: center;
   justify-content: center;
   gap: 4px;
-
   height: 28px;
   padding: 0 10px;
-
   background: #282d42;
   color: #e2e8f0;
-
   border: 1px solid #3b4261;
   border-radius: 6px;
-
   font-family: inherit;
   font-size: 11px;
   font-weight: bold;
-
   white-space: nowrap;
   cursor: pointer;
-
   appearance: none;
   -webkit-appearance: none;
-
   transition:
     background 0.15s ease,
     border-color 0.15s ease;
@@ -1575,7 +1621,6 @@ body.theme-light {
   border-color: #3b82f6;
 }
 
-/* ホワイトモード */
 .theme-light .help-btn {
   background: #e4ebf3;
   color: #334155;
@@ -1593,143 +1638,53 @@ body.theme-light {
   border-color: #2563eb;
 }
 
-/* スマホ調整 */
 @media (max-width: 380px) {
   .help-btn {
     padding: 0 7px;
     font-size: 10px;
   }
 }
+
 /* ========================================
    ホワイトモード：P1・P2の色を維持
 ======================================== */
-
-/* 1P */
 body.theme-light .cell.p1-cell:not(.drag-over) {
   border: 2px solid #ef4444 !important;
   background: rgba(239, 68, 68, 0.10) !important;
 }
 
-/* 2P */
 body.theme-light .cell.p2-cell:not(.drag-over) {
   border: 2px solid #3b82f6 !important;
   background: rgba(59, 130, 246, 0.12) !important;
 }
 
-
 /* ========================================
    バッジ共通：主張を抑える
 ======================================== */
-
 .tier-badge,
 .cell .placed-level {
   background: rgba(30, 41, 59, 0.76);
   color: #f8fafc;
-
   font-size: 7px;
   font-weight: 600;
-
   padding: 2px 3px;
   border-radius: 3px;
-
   border: 1px solid rgba(255, 255, 255, 0.14);
-
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
-
   text-shadow: none;
 }
 
-/* 道場は盤面が大きいため少し大きく */
 .grid-3x4 .tier-badge,
 .grid-3x4 .placed-level {
   font-size: 10px;
   padding: 2px 3px;
 }
 
-
-/* ========================================
-   ホワイトモード：バッジを柔らかく
-======================================== */
-
 .theme-light .tier-badge,
 .theme-light .cell .placed-level {
   background: rgba(226, 232, 240, 0.92);
   color: #334155;
-
   border-color: rgba(100, 116, 139, 0.20);
-
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
-
   text-shadow: none;
 }
-
-/* ========================================
-   プロトコルエリア
-======================================== */
-
-.protocol-container {
-  margin: 10px 0 0 0;
-  background: rgba(255, 255, 255, 0.03);
-  padding: 8px;
-  border-radius: 8px;
-  border: 1px solid #334155;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.protocol-title {
-  font-size: 11px;
-  color: #94a3b8;
-  margin-bottom: 4px;
-  font-weight: bold;
-  letter-spacing: 0.5px;
-}
-
-.protocol-slots {
-  display: flex;
-  justify-content: flex-start;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.protocol-slot {
-  width: calc((100% - 40px) / 6);
-  aspect-ratio: 1 / 1;
-  background: #1e293b;
-  border: 2px dashed #475569;
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  position: relative;
-  transition: all 0.2s ease;
-  touch-action: pan-y;
-}
-
-.protocol-slot.active,
-.protocol-slot.selected {
-  border: 2px solid #4ade80 !important;
-  background: #1e293b !important;
-  box-shadow: 0 0 12px rgba(74, 222, 128, 0.6), inset 0 0 6px rgba(74, 222, 128, 0.3) !important;
-  transform: scale(1.05);
-  z-index: 5;
-}
-
-/* ホワイトモード：プロトコル */
-.theme-light .protocol-container {
-  background: #eef3f8;
-  border-color: #d5dfeb;
-}
-
-.theme-light .protocol-title {
-  color: #475569;
-}
-
-.theme-light .protocol-slot {
-  background: #e4ebf3;
-  border-color: #94a3b8;
-}
-
