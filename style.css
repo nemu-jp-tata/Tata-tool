@@ -613,42 +613,42 @@ body {
 }
 
 /* ========================================
-   チップセットエリア（タップでモーダル起動）
+   プロトコル(〇)＋チップセット(□□□) 1行バー
+   表示：〇□□□ [隙間] 〇□□□
 ======================================== */
-.chipset-container {
-  margin: 10px 0 0 0;
+.loadout-bar {
+  margin-top: 8px;
   background: rgba(255, 255, 255, 0.03);
-  padding: 8px;
-  border-radius: 8px;
   border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 6px;
   width: 100%;
   box-sizing: border-box;
-}
-
-.chipset-title {
-  font-size: 11px;
-  color: #94a3b8;
-  margin-bottom: 4px;
-  font-weight: bold;
-  letter-spacing: 0.5px;
-}
-
-.chipset-slots {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 8px;
-  width: 100%;
-  box-sizing: border-box;
+  justify-content: space-between;
 }
 
-.chipset-slot {
-  flex: 1;
-  width: 100%;
+.loadout-group {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.loadout-gap {
+  width: 12px;
+  flex: 0 0 12px;
+}
+
+/* プロトコル枠：〇 */
+.protocol-slot {
+  flex: 1 1 0;
+  min-width: 0;
   aspect-ratio: 1 / 1;
+  border-radius: 50%;
   background: #1e293b;
-  border: 2px dashed #475569;
-  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -656,12 +656,46 @@ body {
   position: relative;
   cursor: pointer;
   padding: 2px;
-  transition: all 0.15s ease;
+  overflow: hidden;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  touch-action: manipulation;
+}
+
+.protocol-slot:active {
+  transform: scale(0.94);
+}
+
+.protocol-slot.p1-slot {
+  border: 2px solid #ef4444;
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.protocol-slot.p2-slot {
+  border: 2px solid #3b82f6;
+  background: rgba(59, 130, 246, 0.16);
+}
+
+/* チップ枠：□ */
+.chipset-slot {
+  flex: 1 1 0;
+  min-width: 0;
+  aspect-ratio: 1 / 1;
+  border-radius: 5px;
+  background: #1e293b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  position: relative;
+  cursor: pointer;
+  padding: 2px;
+  overflow: hidden;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
   touch-action: manipulation;
 }
 
 .chipset-slot:active {
-  transform: scale(0.95);
+  transform: scale(0.94);
 }
 
 .chipset-slot.p1-slot {
@@ -670,67 +704,6 @@ body {
 }
 
 .chipset-slot.p2-slot {
-  border: 2px solid #3b82f6;
-  background: rgba(59, 130, 246, 0.15);
-}
-
-/* ========================================
-   プロトコルエリア（タップでモーダル起動・1P/2P各1枠）
-======================================== */
-.protocol-container {
-  margin: 10px 0 0 0;
-  background: rgba(255, 255, 255, 0.03);
-  padding: 8px;
-  border-radius: 8px;
-  border: 1px solid #334155;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.protocol-title {
-  font-size: 11px;
-  color: #94a3b8;
-  margin-bottom: 4px;
-  font-weight: bold;
-  letter-spacing: 0.5px;
-}
-
-.protocol-slots {
-  display: flex;
-  justify-content: flex-start;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.protocol-slot {
-  width: calc((100% - 40px) / 6);
-  aspect-ratio: 1 / 1;
-  background: #1e293b;
-  border: 2px dashed #475569;
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  position: relative;
-  cursor: pointer;
-  padding: 2px;
-  transition: all 0.15s ease;
-  touch-action: manipulation;
-}
-
-.protocol-slot:active {
-  transform: scale(0.95);
-}
-
-.protocol-slot.p1-slot {
-  border: 2px solid #ef4444;
-  background: rgba(239, 68, 68, 0.1);
-}
-
-.protocol-slot.p2-slot {
   border: 2px solid #3b82f6;
   background: rgba(59, 130, 246, 0.15);
 }
@@ -1377,15 +1350,9 @@ body.theme-light {
   color: #2563eb;
 }
 
-.theme-light .chipset-container,
-.theme-light .protocol-container {
+.theme-light .loadout-bar {
   background: #eef3f8;
   border-color: #d5dfeb;
-}
-
-.theme-light .chipset-title,
-.theme-light .protocol-title {
-  color: #475569;
 }
 
 .theme-light .chipset-slot,
