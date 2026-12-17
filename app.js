@@ -446,10 +446,11 @@ if (scrollLane && monsterGrid) {
     const rect = scrollLane.getBoundingClientRect();
     const thumbHeight = scrollLaneThumb?.offsetHeight || 36;
     const travel = Math.max(1, rect.height - 22 - thumbHeight);
+    // スマホで一覧を直接スワイプするのと同じ使用感：指を下に動かすと一覧は上へ、上に動かすと下へ
     const dy = e.clientY - laneStartY;
     monsterGrid.scrollTop = Math.min(
       maxScroll,
-      Math.max(0, laneStartScrollTop + (dy / travel) * maxScroll)
+      Math.max(0, laneStartScrollTop - (dy / travel) * maxScroll)
     );
     updateScrollLaneThumb();
   });
@@ -1099,7 +1100,7 @@ function fillCellWithMonster(cell, data) {
       const dy = moveEvent.clientY - startY;
 
       if (!isDragging) {
-        if (dy < -6 || Math.hypot(dx, dy) > 7) {
+        if (dy < -4 || Math.hypot(dx, dy) > 4) {
           isDragging = true;
           closeCellEditModal();
 
@@ -1488,7 +1489,7 @@ function renderMonsters() {
     function onMove(moveEvent) {
       const dx = moveEvent.clientX - startX;
       const dy = moveEvent.clientY - startY;
-      if (!isDragging && Math.hypot(dx, dy) > 10) {
+      if (!isDragging && Math.hypot(dx, dy) > 4) {
         isDragging = true;
         try {
           freeItem.setPointerCapture(pointerId);
@@ -1683,7 +1684,7 @@ function renderMonsters() {
         const dx = moveEvent.clientX - startX;
         const dy = moveEvent.clientY - startY;
 
-        if (!isDragging && Math.hypot(dx, dy) > 10) {
+        if (!isDragging && Math.hypot(dx, dy) > 4) {
           isDragging = true;
 
           try {
