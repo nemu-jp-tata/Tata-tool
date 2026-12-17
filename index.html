@@ -60,7 +60,7 @@
       <div class="board-notice" id="boardNotice" style="display: none;">こちらからゾンビが来ます ▼</div>
       <div id="mainGrid"></div>
 
-      <!-- チップセット表示エリア -->
+            <!-- チップセット表示エリア -->
       <div class="chipset-container" id="chipsetContainer" style="display: none;">
         <div class="chipset-title">チップセット</div>
         <div class="chipset-slots">
@@ -72,6 +72,16 @@
           <div class="chipset-slot p2-slot"></div>
         </div>
       </div>
+
+      <!-- プロトコル表示エリア（追加） -->
+      <div class="protocol-container" id="protocolContainer" style="display: none;">
+        <div class="protocol-title">プロトコル</div>
+        <div class="protocol-slots" id="protocolSlots">
+          <div class="protocol-slot" id="protocolSlot"></div>
+        </div>
+      </div>
+    </div>
+
     </div>
   </div>
 
@@ -450,6 +460,7 @@
 
 <script src="monsters.js"></script>
 <script src="chipset.js"></script>
+<script src="Protocolset.js"></script>
 <script src="app.js"></script>
 
 </body>
