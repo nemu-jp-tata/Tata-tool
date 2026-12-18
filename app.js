@@ -393,7 +393,14 @@ const cellLevelGrid = document.getElementById('cellLevelGrid');
 
 // ========================================
 // スマホ右側スクロール専用エリア制御
+// （専用エリア以外での直接タッチスクロールを無効化）
 // ========================================
+monsterGrid?.addEventListener('touchmove', (e) => {
+  if (window.innerWidth <= 600 && e.cancelable) {
+    e.preventDefault();
+  }
+}, { passive: false });
+
 function updateScrollLaneThumb() {
   if (!monsterGrid || !scrollLane || !scrollLaneThumb) {
     return;
@@ -446,7 +453,7 @@ if (scrollLane && monsterGrid) {
     const rect = scrollLane.getBoundingClientRect();
     const thumbHeight = scrollLaneThumb?.offsetHeight || 36;
     const travel = Math.max(1, rect.height - 22 - thumbHeight);
-    // スマホで一覧を直接スワイプするのと同じ使用感：指を下に動かすと一覧は上へ、上に動かすと下へ
+    // スマホの通常スクロールと同じ使用感：指を下に動かすと一覧は上へ、上に動かすと下へ
     const dy = e.clientY - laneStartY;
     monsterGrid.scrollTop = Math.min(
       maxScroll,
@@ -1466,7 +1473,7 @@ function renderMonsters() {
   // 先頭に「自由枠」アイテムを追加
   const freeItem = document.createElement('div');
   freeItem.className = 'monster-item free-slot-item';
-  freeItem.style.touchAction = 'pan-y';
+  freeItem.style.touchAction = 'none';
   if (currentSelected && currentSelected.species === FREE_SLOT_SPECIES) {
     freeItem.classList.add('active');
   }
@@ -1644,7 +1651,7 @@ function renderMonsters() {
     const item = document.createElement('div');
     item.className = 'monster-item';
     item.dataset.attr = monsterObj.attr;
-    item.style.touchAction = 'pan-y';
+    item.style.touchAction = 'none';
 
     if (
       currentSelected &&
