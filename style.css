@@ -355,12 +355,13 @@ body {
     grid-template-columns: repeat(4, 1fr) !important;
     gap: 5px !important;
     padding-right: 0 !important;
-    touch-action: pan-y !important;
+    touch-action: none !important;
   }
 
   .monster-item {
     padding: 2px !important;
     border-radius: 6px !important;
+    touch-action: none !important;
   }
 
   .monster-thumb {
