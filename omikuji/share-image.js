@@ -319,7 +319,7 @@ export async function generateOmikujiImageBlob(
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = 'rgba(44, 24, 16, 0.72)';
-    ctx.fillText(creditText, width - 78, 944);
+    ctx.fillText(creditText, width - 78, 932);
     ctx.restore();
   }
 
