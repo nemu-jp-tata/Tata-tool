@@ -91,7 +91,7 @@ export function createRacerRoster(state, dom, renderer) {
       wrapper.className = 'absolute top-0 left-0 flex flex-col items-center will-change-transform';
       wrapper.style.width = '112px';
       wrapper.style.marginLeft = '-56px';
-      wrapper.style.marginTop = '-28px';
+      wrapper.style.marginTop = '0px';
 
       const topBadge = document.createElement('div');
       topBadge.className = 'absolute -top-5 left-1/2 -translate-x-1/2 text-xs font-extrabold px-1.5 py-0.5 rounded-full hidden whitespace-nowrap z-20';
@@ -122,16 +122,21 @@ export function createRacerRoster(state, dom, renderer) {
     if (!w || !h) return;
 
     const skyHeight = Math.max(82, h * 0.24);
-    const trackHeight = h - skyHeight;
+    const bottomPadding = 28;
+    const trackHeight = Math.max(120, h - skyHeight - bottomPadding);
     const laneHeight = trackHeight / state.racers.length;
 
-    const baseCharPx = Math.min(64, Math.max(42, laneHeight * 0.88));
+    const baseCharPx = Math.min(60, Math.max(38, laneHeight * 0.78));
 
     state.racers.forEach(r => {
       if (!r.domEl) return;
 
       const screenX = renderer.meterToScreenX(r.x) + 18;
-      const screenY = skyHeight + (r.lane + 0.5) * laneHeight;
+      const laneCenterY = skyHeight + (r.lane + 0.5) * laneHeight;
+      const scaledPx = baseCharPx * (r.scale || 1.0);
+      const namePlateH = 22;
+      const totalBlockH = scaledPx + namePlateH;
+      const screenY = Math.min(h - totalBlockH - 4, Math.max(skyHeight + 4, laneCenterY - totalBlockH * 0.5));
 
       if (screenX < -100 || screenX > w + 100) {
         r.domEl.style.display = 'none';
@@ -140,7 +145,6 @@ export function createRacerRoster(state, dom, renderer) {
       r.domEl.style.display = 'flex';
       r.domEl.style.transform = `translate3d(${screenX.toFixed(1)}px, ${screenY.toFixed(1)}px, 0)`;
 
-      const scaledPx = baseCharPx * (r.scale || 1.0);
       r.imgEl.style.width = `${scaledPx}px`;
       r.imgEl.style.height = `${scaledPx}px`;
       r.imgEl.style.transform = r.flipX ? 'scaleX(-1)' : 'scaleX(1)';
