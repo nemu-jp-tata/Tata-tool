@@ -12,28 +12,47 @@ const CANVAS_EMOJI_MAP = {
 export function createCanvasRenderer(canvas, ctx, state, getView) {
   const canvasEmojiImgs = Object.create(null);
 
-  // 6レーン芝生画像
-  const raceGrassImg = new Image();
-  let raceGrassReady = false;
-
-  raceGrassImg.onload = () => {
-    raceGrassReady = true;
-  };
-
-  raceGrassImg.onerror = () => {
-    raceGrassReady = false;
-    console.warn(
-      '芝生画像を読み込めませんでした。従来のレーン表示を使用します。'
-    );
-  };
-
-  raceGrassImg.src = './assets/race_grass.webp';
-
-  let cachedSkyGradient = null;
-  let cachedSkyWidth = 0;
-  let cachedSkyHeight = 0;
-
+  // =========================================
   // 画像読み込み
+  // =========================================
+
+  const sceneImages = {
+    sky: new Image(),
+    fuji: new Image(),
+    sun: new Image(),
+    grass: new Image()
+  };
+
+  const sceneImageReady = {
+    sky: false,
+    fuji: false,
+    sun: false,
+    grass: false
+  };
+
+  const sceneImageFiles = {
+    sky: 'sky.webp',
+    fuji: 'fuji.webp',
+    sun: 'sun.webp',
+    grass: 'race_grass.webp'
+  };
+
+  Object.entries(sceneImageFiles).forEach(([key, file]) => {
+    const img = sceneImages[key];
+
+    img.onload = () => {
+      sceneImageReady[key] = true;
+    };
+
+    img.onerror = () => {
+      sceneImageReady[key] = false;
+      console.warn(`${file} の読み込みに失敗しました。`);
+    };
+
+    img.src = `./assets/${file}`;
+  });
+
+  // 絵文字画像
   Object.entries(CANVAS_EMOJI_MAP).forEach(([key, cfg]) => {
     const img = new Image();
 
@@ -47,6 +66,10 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
 
     img.src = `./assets/${cfg.file}`;
   });
+
+  // =========================================
+  // 基本設定
+  // =========================================
 
   function getViewMeters() {
     const view = getView?.() || {};
@@ -68,34 +91,12 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     return (meterX - cameraX) * scale;
   }
 
-  // 背景グラデーションを再利用
-  function getSkyGradient(width, height) {
-    const skyHeight = Math.max(82, height * 0.24);
+  // =========================================
+  // 共通描画関数
+  // =========================================
 
-    if (
-      !cachedSkyGradient ||
-      cachedSkyWidth !== width ||
-      cachedSkyHeight !== skyHeight
-    ) {
-      cachedSkyGradient = ctx.createLinearGradient(
-        0,
-        0,
-        0,
-        skyHeight
-      );
-
-      cachedSkyGradient.addColorStop(0, '#fb7185');
-      cachedSkyGradient.addColorStop(0.55, '#fdba74');
-      cachedSkyGradient.addColorStop(1, '#fef08a');
-
-      cachedSkyWidth = width;
-      cachedSkyHeight = skyHeight;
-    }
-
-    return {
-      gradient: cachedSkyGradient,
-      skyHeight
-    };
+  function positiveModulo(value, divisor) {
+    return ((value % divisor) + divisor) % divisor;
   }
 
   function drawCanvasEmoji(key, cx, cy, size) {
@@ -123,12 +124,6 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     }
   }
 
-  // 負の座標にも対応した剰余
-  function positiveModulo(value, divisor) {
-    return ((value % divisor) + divisor) % divisor;
-  }
-
-  // roundRect非対応環境用
   function drawRoundedRect(x, y, width, height, radius) {
     if (typeof ctx.roundRect === 'function') {
       ctx.beginPath();
@@ -159,6 +154,162 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     ctx.closePath();
   }
 
+  // =========================================
+  // 背景描画
+  // =========================================
+
+  function drawBackground(w, h, skyHeight) {
+    const cameraX = Number(state.cameraX) || 0;
+
+    // 空
+    if (sceneImageReady.sky) {
+      ctx.drawImage(
+        sceneImages.sky,
+        0,
+        0,
+        w,
+        h
+      );
+    } else {
+      const gradient = ctx.createLinearGradient(0, 0, 0, skyHeight);
+
+      gradient.addColorStop(0, '#29a9f4');
+      gradient.addColorStop(0.55, '#9cddf4');
+      gradient.addColorStop(1, '#ffe0a3');
+
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, w, skyHeight);
+    }
+
+    // 富士山
+    if (sceneImageReady.fuji) {
+      const img = sceneImages.fuji;
+      const aspect = img.naturalWidth / img.naturalHeight;
+
+      // 画面サイズに合わせた富士山の大きさ
+      const fujiHeight = skyHeight * 0.91;
+      const fujiWidth = fujiHeight * aspect;
+
+      // カメラに合わせてゆっくり移動
+      const fujiX =
+        w * 0.55 - cameraX * (w / getViewMeters()) * 0.035;
+
+      const fujiY = skyHeight - fujiHeight;
+
+      ctx.drawImage(
+        img,
+        fujiX - fujiWidth / 2,
+        fujiY,
+        fujiWidth,
+        fujiHeight
+      );
+    }
+
+    // 初日の出
+    if (sceneImageReady.sun) {
+      const img = sceneImages.sun;
+      const aspect = img.naturalWidth / img.naturalHeight;
+
+      const sunSize = Math.min(
+        skyHeight * 0.43,
+        w * 0.15
+      );
+
+      const sunWidth = sunSize * aspect;
+      const sunHeight = sunSize;
+
+      const sunX =
+        w * 0.82 - cameraX * (w / getViewMeters()) * 0.015;
+
+      const sunY = skyHeight * 0.38;
+
+      ctx.drawImage(
+        img,
+        sunX - sunWidth / 2,
+        sunY - sunHeight / 2,
+        sunWidth,
+        sunHeight
+      );
+    }
+  }
+
+  // =========================================
+  // 芝生描画
+  // =========================================
+
+  function drawRaceGrass(w, trackTop, trackHeight, laneCount) {
+    if (
+      sceneImageReady.grass &&
+      sceneImages.grass.complete &&
+      sceneImages.grass.naturalWidth > 0
+    ) {
+      const img = sceneImages.grass;
+
+      ctx.save();
+
+      ctx.beginPath();
+      ctx.rect(0, trackTop, w, trackHeight);
+      ctx.clip();
+
+      // 6レーン画像の縦横比を維持
+      const tileHeight = trackHeight;
+      const tileWidth =
+        tileHeight * (img.naturalWidth / img.naturalHeight);
+
+      if (tileWidth > 0) {
+        const scale = w / getViewMeters();
+
+        const scrollOffset = positiveModulo(
+          (Number(state.cameraX) || 0) * scale,
+          tileWidth
+        );
+
+        for (
+          let x = -scrollOffset;
+          x < w;
+          x += tileWidth
+        ) {
+          ctx.drawImage(
+            img,
+            x,
+            trackTop,
+            tileWidth,
+            trackHeight
+          );
+        }
+      }
+
+      ctx.restore();
+
+    } else {
+      const laneHeight = trackHeight / laneCount;
+
+      for (let i = 0; i < laneCount; i++) {
+        const ly = trackTop + i * laneHeight;
+
+        ctx.fillStyle =
+          i % 2 === 0 ? '#7ed957' : '#68c942';
+
+        ctx.fillRect(0, ly, w, laneHeight);
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([10, 10]);
+
+        ctx.beginPath();
+        ctx.moveTo(0, ly);
+        ctx.lineTo(w, ly);
+        ctx.stroke();
+
+        ctx.setLineDash([]);
+      }
+    }
+  }
+
+  // =========================================
+  // メイン描画
+  // =========================================
+
   function drawScene(dt) {
     const view = getView?.() || {};
     const w = Number(view.viewWidth) || 0;
@@ -168,54 +319,25 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       return;
     }
 
-    dt = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.1) : 0;
+    dt = Number.isFinite(dt) && dt > 0
+      ? Math.min(dt, 0.1)
+      : 0;
 
     ctx.clearRect(0, 0, w, h);
 
-    // 背景
-    const { gradient: skyGrad, skyHeight } = getSkyGradient(w, h);
+    // 背景の高さ
+    const skyHeight = Math.max(
+      110,
+      Math.min(h * 0.40, h * 0.48)
+    );
 
-    ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, w, skyHeight);
+    // 空・富士山・太陽
+    drawBackground(w, h, skyHeight);
 
-    // 富士山
-    const fujiX = w * 0.65 - (state.cameraX * 0.04);
-
-    ctx.fillStyle = '#3b82f6';
-    ctx.beginPath();
-    ctx.moveTo(fujiX - 110, skyHeight);
-    ctx.lineTo(fujiX - 22, skyHeight * 0.22);
-    ctx.lineTo(fujiX + 22, skyHeight * 0.22);
-    ctx.lineTo(fujiX + 110, skyHeight);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.moveTo(fujiX - 22, skyHeight * 0.22);
-    ctx.lineTo(fujiX + 22, skyHeight * 0.22);
-    ctx.lineTo(fujiX + 42, skyHeight * 0.45);
-    ctx.lineTo(fujiX + 18, skyHeight * 0.38);
-    ctx.lineTo(fujiX, skyHeight * 0.46);
-    ctx.lineTo(fujiX - 18, skyHeight * 0.38);
-    ctx.lineTo(fujiX - 42, skyHeight * 0.45);
-    ctx.closePath();
-    ctx.fill();
-
-    // 初日の出
-    const sunX = w * 0.85 - (state.cameraX * 0.02);
-
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
-    ctx.beginPath();
-    ctx.arc(sunX, skyHeight * 0.45, 36, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#ef4444';
-    ctx.beginPath();
-    ctx.arc(sunX, skyHeight * 0.45, 20, 0, Math.PI * 2);
-    ctx.fill();
-
+    // =========================================
     // 上部の旗
+    // =========================================
+
     ctx.strokeStyle = '#d97706';
     ctx.lineWidth = 3.5;
     ctx.beginPath();
@@ -224,8 +346,9 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     ctx.stroke();
 
     const flagStep = 40;
+
     const flagOffset = -positiveModulo(
-      state.cameraX * 2.2,
+      (Number(state.cameraX) || 0) * 2.2,
       flagStep
     );
 
@@ -234,7 +357,9 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       fx < w + flagStep;
       fx += flagStep, idx++
     ) {
-      ctx.fillStyle = idx % 2 === 0 ? '#e11d48' : '#ffffff';
+      ctx.fillStyle =
+        idx % 2 === 0 ? '#e11d48' : '#ffffff';
+
       ctx.fillRect(fx, 10, flagStep, 13);
 
       ctx.strokeStyle = '#2c1810';
@@ -242,7 +367,10 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       ctx.strokeRect(fx, 10, flagStep, 13);
     }
 
+    // =========================================
     // コース
+    // =========================================
+
     const trackTop = skyHeight;
     const trackHeight = Math.max(0, h - trackTop);
 
@@ -265,75 +393,13 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     ctx.lineWidth = 1.5;
     ctx.strokeRect(0, trackTop - 7, w, 7);
 
-    // レーン描画：芝生画像を使用
-    if (
-      raceGrassReady &&
-      raceGrassImg.complete &&
-      raceGrassImg.naturalWidth > 0
-    ) {
-      ctx.save();
+    // 芝生
+    drawRaceGrass(w, trackTop, trackHeight, laneCount);
 
-      // コース範囲内だけに画像を表示
-      ctx.beginPath();
-      ctx.rect(0, trackTop, w, trackHeight);
-      ctx.clip();
-
-      // 画像の縦横比を維持してコース全体に合わせる
-      const tileHeight = trackHeight;
-      const tileWidth =
-        tileHeight *
-        (raceGrassImg.naturalWidth / raceGrassImg.naturalHeight);
-
-      if (tileWidth > 0) {
-        // カメラ移動に合わせて横スクロール
-        const scale = w / getViewMeters();
-        const scrollOffset = positiveModulo(
-          (Number(state.cameraX) || 0) * scale,
-          tileWidth
-        );
-
-        // 画像を横方向に繰り返す
-        for (
-          let x = -scrollOffset;
-          x < w;
-          x += tileWidth
-        ) {
-          ctx.drawImage(
-            raceGrassImg,
-            x,
-            trackTop,
-            tileWidth,
-            trackHeight
-          );
-        }
-      }
-
-      ctx.restore();
-
-    } else {
-      // 画像読み込み前・失敗時は従来の芝生表示
-      for (let i = 0; i < laneCount; i++) {
-        const ly = trackTop + i * laneHeight;
-
-        ctx.fillStyle =
-          i % 2 === 0 ? '#7ed957' : '#68c942';
-
-        ctx.fillRect(0, ly, w, laneHeight);
-
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-        ctx.lineWidth = 2;
-        ctx.setLineDash([10, 10]);
-
-        ctx.beginPath();
-        ctx.moveTo(0, ly);
-        ctx.lineTo(w, ly);
-        ctx.stroke();
-
-        ctx.setLineDash([]);
-      }
-    }
-
+    // =========================================
     // スタート地点
+    // =========================================
+
     const kadomatsuSize = Math.min(
       46,
       Math.max(36, laneHeight * 0.95)
@@ -357,7 +423,10 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       );
     }
 
+    // =========================================
     // 距離表示・鳥居
+    // =========================================
+
     const trackLength = Number(state.trackLength) || 0;
 
     for (let m = 100; m < trackLength; m += 100) {
@@ -367,6 +436,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
 
       ctx.strokeStyle = 'rgba(44, 24, 16, 0.25)';
       ctx.lineWidth = 2;
+
       ctx.beginPath();
       ctx.moveTo(sx, trackTop);
       ctx.lineTo(sx, h);
@@ -379,6 +449,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       ctx.fillStyle = '#fef3c7';
       ctx.strokeStyle = '#2c1810';
       ctx.lineWidth = 2;
+
       ctx.fillRect(sx - 20, trackTop + 4, 40, 16);
       ctx.strokeRect(sx - 20, trackTop + 4, 40, 16);
 
@@ -388,7 +459,10 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       ctx.fillText(`${m}m`, sx, trackTop + 15);
     }
 
+    // =========================================
     // ゴール地点
+    // =========================================
+
     const goalX = meterToScreenX(trackLength);
 
     if (goalX >= -110 && goalX <= w + 130) {
@@ -420,7 +494,10 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       );
     }
 
+    // =========================================
     // 障害物
+    // =========================================
+
     const obstacles = Array.isArray(state.obstacles)
       ? state.obstacles
       : [];
@@ -448,6 +525,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       if (obs.type === 'ZOMBIE_APPEAR') {
         ctx.fillStyle = 'rgba(168, 85, 247, 0.38)';
         ctx.beginPath();
+
         ctx.ellipse(
           ox,
           oy + itemSize * 0.42,
@@ -457,7 +535,9 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
           0,
           Math.PI * 2
         );
+
         ctx.fill();
+
       } else {
         ctx.fillStyle =
           obs.effect === 'T3_BOOST'
@@ -465,6 +545,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
             : 'rgba(56, 189, 248, 0.45)';
 
         ctx.beginPath();
+
         ctx.ellipse(
           ox,
           oy + itemSize * 0.42,
@@ -474,6 +555,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
           0,
           Math.PI * 2
         );
+
         ctx.fill();
       }
 
@@ -485,7 +567,10 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       );
     });
 
+    // =========================================
     // タタ本体・影
+    // =========================================
+
     racers.forEach(r => {
       if (!r || !Number.isFinite(r.x)) return;
 
@@ -510,6 +595,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
         : 'rgba(44, 24, 16, 0.25)';
 
       ctx.beginPath();
+
       ctx.ellipse(
         rx,
         ry + 18,
@@ -519,6 +605,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
         0,
         Math.PI * 2
       );
+
       ctx.fill();
 
       if (isOshi) {
@@ -528,7 +615,10 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       }
     });
 
+    // =========================================
     // パーティクル
+    // =========================================
+
     const particles = Array.isArray(state.particles)
       ? state.particles
       : [];
@@ -559,7 +649,6 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
 
       const px = meterToScreenX(p.x) + 18;
 
-      // ランダムな上下移動をなくし、安定した位置に描画
       const py =
         trackTop +
         (lane + 0.5) * laneHeight;
@@ -569,6 +658,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       ctx.lineWidth = 1;
 
       ctx.beginPath();
+
       ctx.arc(
         px,
         py,
@@ -576,11 +666,15 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
         0,
         Math.PI * 2
       );
+
       ctx.fill();
       ctx.stroke();
     }
 
+    // =========================================
     // 桜の花びら
+    // =========================================
+
     const sakuraPetals = Array.isArray(state.sakuraPetals)
       ? state.sakuraPetals
       : [];
@@ -605,6 +699,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
 
       ctx.fillStyle = sp.color || '#f9a8d4';
       ctx.beginPath();
+
       ctx.ellipse(
         0,
         0,
@@ -614,12 +709,15 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
         0,
         Math.PI * 2
       );
-      ctx.fill();
 
+      ctx.fill();
       ctx.restore();
     });
 
+    // =========================================
     // 浮遊テキスト
+    // =========================================
+
     const floatingTexts = Array.isArray(state.floatingTexts)
       ? state.floatingTexts
       : [];
