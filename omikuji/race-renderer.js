@@ -107,7 +107,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     // CanvasとタタDOMで同じ空の高さを使用
     const skyHeight = Math.max(
       110,
-      Math.min(h * 0.40, h * 0.48)
+      Math.min(h * 0.30, h * 0.38)
     );
 
     // コース下部の余白も共通化
