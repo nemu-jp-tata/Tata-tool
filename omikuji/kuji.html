@@ -339,7 +339,12 @@
       canvas.height = Math.round(viewHeight * dpr);
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      roster.syncRacerDomPositions();
+
+// Canvas内の画像補間を高品質に設定
+ctx.imageSmoothingEnabled = true;
+ctx.imageSmoothingQuality = 'high';
+
+roster.syncRacerDomPositions();
     }
 
     function renderLoop(timestamp) {
