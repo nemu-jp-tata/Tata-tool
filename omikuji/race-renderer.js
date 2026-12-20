@@ -147,29 +147,41 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
   }
 
   function drawCanvasEmoji(key, cx, cy, size) {
-    if (!ctx || !Number.isFinite(cx) || !Number.isFinite(cy)) {
-      return;
-    }
-
-    const img = canvasEmojiImgs[key];
-
-    if (img && img.complete && img.naturalWidth > 0) {
-      ctx.drawImage(
-        img,
-        cx - size / 2,
-        cy - size / 2,
-        size,
-        size
-      );
-    } else {
-      const fallback = CANVAS_EMOJI_MAP[key]?.fallback || '✨';
-
-      ctx.font = `${size}px sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(fallback, cx, cy);
-    }
+  if (!ctx || !Number.isFinite(cx) || !Number.isFinite(cy)) {
+    return;
   }
+
+  const img = canvasEmojiImgs[key];
+
+  if (img && img.complete && img.naturalWidth > 0) {
+    const aspect = img.naturalWidth / img.naturalHeight;
+
+    let drawWidth = size;
+    let drawHeight = size;
+
+    // 元画像の縦横比を維持して描画
+    if (aspect > 1) {
+      drawHeight = size / aspect;
+    } else {
+      drawWidth = size * aspect;
+    }
+
+    ctx.drawImage(
+      img,
+      cx - drawWidth / 2,
+      cy - drawHeight / 2,
+      drawWidth,
+      drawHeight
+    );
+  } else {
+    const fallback = CANVAS_EMOJI_MAP[key]?.fallback || '✨';
+
+    ctx.font = `${size}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(fallback, cx, cy);
+  }
+}
 
   function drawRoundedRect(x, y, width, height, radius) {
     if (typeof ctx.roundRect === 'function') {
