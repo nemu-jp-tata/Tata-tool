@@ -1,3 +1,4 @@
+
 // race-engine.js
 
 export function createRaceEngine(
@@ -534,13 +535,12 @@ export function createRaceEngine(
             )
           : 0;
 
-        const surgeBoost =
-          aheadGap > 0
-            ? Math.min(
-                2.2,
-                1.55 + aheadGap * 0.015
-              )
-            : 1.5;
+        // 一発逆転専用の超高速加速
+        // 最低4倍、最大6倍
+        const surgeBoost = Math.min(
+          6.0,
+          4.0 + aheadGap * 0.025
+        );
 
         currentSpeed = Math.max(
           currentSpeed * surgeBoost,
@@ -575,6 +575,19 @@ export function createRaceEngine(
       r.speed = Math.max(18, currentSpeed);
 
       r.x += r.speed * effectiveDt;
+
+      // --------------------------------------------
+      // 一発逆転の1位保証
+      // --------------------------------------------
+
+      if (
+        guaranteedWinner &&
+        r.id !== guaranteedWinner.id &&
+        !guaranteedWinner.finished &&
+        r.x >= state.trackLength
+      ) {
+        r.x = state.trackLength - 0.01;
+      }
 
       // --------------------------------------------
       // 障害物判定
