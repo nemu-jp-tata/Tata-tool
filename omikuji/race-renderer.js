@@ -95,7 +95,6 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
 
   function getTrackLayout() {
     const view = getView?.() || {};
-
     const h = Number(view.viewHeight) || 0;
 
     const racers = Array.isArray(state.racers)
@@ -220,7 +219,6 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     ) {
       const img = sceneImages.sky;
 
-      // 空を拡大して少し上へ移動
       const skyScale = 1.14;
 
       const skyWidth = w * skyScale;
@@ -268,7 +266,6 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       const fujiHeight = skyHeight * 1.15;
       const fujiWidth = fujiHeight * aspect;
 
-      // 富士山を少し右へ移動
       const fujiX =
         w * 0.63 -
         cameraX * (w / getViewMeters()) * 0.035;
@@ -340,22 +337,21 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
 
       ctx.save();
 
-      // 芝生はコース内だけに表示
-      // 距離表示のある空側にははみ出さない
+      // 芝生の描画範囲
+      // 上端は固定し、下端はCanvasの最下部まで許可
       ctx.beginPath();
 
-     // 芝生の上端はそのまま固定し、下端だけ画面最下部まで延長
-const view = getView?.() || {};
-const canvasBottom = Number(view.viewHeight) || trackBottom;
+      const view = getView?.() || {};
+      const canvasBottom = Number(view.viewHeight) || trackBottom;
 
-ctx.rect(
-  0,
-  trackTop,
-  w,
-  Math.max(0, canvasBottom - trackTop)
-);
+      ctx.rect(
+        0,
+        trackTop,
+        w,
+        Math.max(0, canvasBottom - trackTop)
+      );
 
-ctx.clip();
+      ctx.clip();
 
       // 芝生を縦方向に30%拡大
       const grassScale = 1.30;
@@ -368,14 +364,16 @@ ctx.clip();
       // 拡大分を上側へ寄せる
       const grassY =
         trackTop - (tileHeight - trackHeight) * 0.72;
-            // スマホだけ芝生の下端を少し延長する
-      // 元画像の下端を利用するため、全体の縦横比は変わらない
-      const viewWidth = Number(
-        (getView?.() || {}).viewWidth
-      ) || 0;
+
+      // -----------------------------------------
+      // スマホだけ芝生の下端を14px延長
+      // -----------------------------------------
+
+      const viewWidth = Number(view.viewWidth) || 0;
 
       if (viewWidth < 640 && tileWidth > 0) {
         const extensionHeight = 14;
+
         const sourceStripHeight = Math.max(
           1,
           Math.floor(img.naturalHeight * 0.12)
@@ -408,6 +406,10 @@ ctx.clip();
           );
         }
       }
+
+      // -----------------------------------------
+      // 通常の芝生タイル描画
+      // -----------------------------------------
 
       if (tileWidth > 0) {
         const scale = w / getViewMeters();
@@ -598,7 +600,6 @@ ctx.clip();
 
       if (sx < -60 || sx > w + 60) continue;
 
-      // 距離の目印となる縦線
       ctx.strokeStyle = 'rgba(44, 24, 16, 0.25)';
       ctx.lineWidth = 2;
 
@@ -607,8 +608,6 @@ ctx.clip();
       ctx.lineTo(sx, trackBottom);
       ctx.stroke();
 
-      // 300mごとの鳥居
-      // 距離ラベルと重ならないよう上へ配置
       if (m % 300 === 0) {
         drawCanvasEmoji(
           'torii',
@@ -618,7 +617,6 @@ ctx.clip();
         );
       }
 
-      // 距離ラベルを芝生の外側に配置
       const labelY = trackTop - 23;
 
       ctx.fillStyle = '#fef3c7';
