@@ -1,4 +1,3 @@
-
 const CANVAS_EMOJI_MAP = {
   kadomatsu: { file: 'emoji_kadomatsu.webp', fallback: '🎍' },
   torii: { file: 'emoji_torii.webp', fallback: '⛩️' },
@@ -147,41 +146,41 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
   }
 
   function drawCanvasEmoji(key, cx, cy, size) {
-  if (!ctx || !Number.isFinite(cx) || !Number.isFinite(cy)) {
-    return;
-  }
-
-  const img = canvasEmojiImgs[key];
-
-  if (img && img.complete && img.naturalWidth > 0) {
-    const aspect = img.naturalWidth / img.naturalHeight;
-
-    let drawWidth = size;
-    let drawHeight = size;
-
-    // 元画像の縦横比を維持して描画
-    if (aspect > 1) {
-      drawHeight = size / aspect;
-    } else {
-      drawWidth = size * aspect;
+    if (!ctx || !Number.isFinite(cx) || !Number.isFinite(cy)) {
+      return;
     }
 
-    ctx.drawImage(
-      img,
-      cx - drawWidth / 2,
-      cy - drawHeight / 2,
-      drawWidth,
-      drawHeight
-    );
-  } else {
-    const fallback = CANVAS_EMOJI_MAP[key]?.fallback || '✨';
+    const img = canvasEmojiImgs[key];
 
-    ctx.font = `${size}px sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(fallback, cx, cy);
+    if (img && img.complete && img.naturalWidth > 0) {
+      const aspect = img.naturalWidth / img.naturalHeight;
+
+      let drawWidth = size;
+      let drawHeight = size;
+
+      // 元画像の縦横比を維持して描画
+      if (aspect > 1) {
+        drawHeight = size / aspect;
+      } else {
+        drawWidth = size * aspect;
+      }
+
+      ctx.drawImage(
+        img,
+        cx - drawWidth / 2,
+        cy - drawHeight / 2,
+        drawWidth,
+        drawHeight
+      );
+    } else {
+      const fallback = CANVAS_EMOJI_MAP[key]?.fallback || '✨';
+
+      ctx.font = `${size}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(fallback, cx, cy);
+    }
   }
-}
 
   function drawRoundedRect(x, y, width, height, radius) {
     if (typeof ctx.roundRect === 'function') {
@@ -246,7 +245,6 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
         skyWidth,
         skyImageHeight
       );
-
     } else {
       const gradient = ctx.createLinearGradient(
         0,
@@ -447,7 +445,6 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       }
 
       ctx.restore();
-
     } else {
       const laneHeight = trackHeight / laneCount;
 
@@ -579,24 +576,25 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     // =========================================
 
     const kadomatsuSize = Math.min(
-      46,
-      Math.max(36, laneHeight * 0.95)
+      52,
+      Math.max(40, laneHeight * 1.05)
     );
+    const kadomatsuOffsetY = Math.min(18, kadomatsuSize * 0.35);
 
     const startX = meterToScreenX(0);
 
     if (startX >= -80 && startX <= w + 80) {
       drawCanvasEmoji(
         'kadomatsu',
-        startX - 2,
-        trackTop + kadomatsuSize * 0.45,
+        startX + 18,
+        trackTop + kadomatsuSize * 0.45 - kadomatsuOffsetY,
         kadomatsuSize
       );
 
       drawCanvasEmoji(
         'kadomatsu',
-        startX - 2,
-        trackBottom - kadomatsuSize * 0.45,
+        startX + 18,
+        trackBottom - kadomatsuSize * 0.45 + kadomatsuOffsetY,
         kadomatsuSize
       );
     }
@@ -698,14 +696,14 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       drawCanvasEmoji(
         'kadomatsu',
         goalX - 14,
-        trackTop + kadomatsuSize * 0.45,
+        trackTop + kadomatsuSize * 0.45 - kadomatsuOffsetY,
         kadomatsuSize
       );
 
       drawCanvasEmoji(
         'kadomatsu',
         goalX - 14,
-        trackBottom - kadomatsuSize * 0.45,
+        trackBottom - kadomatsuSize * 0.45 + kadomatsuOffsetY,
         kadomatsuSize
       );
     }
@@ -753,7 +751,6 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
         );
 
         ctx.fill();
-
       } else {
         ctx.fillStyle =
           obs.effect === 'T3_BOOST'
