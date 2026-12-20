@@ -470,7 +470,7 @@ export function createRacerRoster(state, dom, renderer) {
 
     // キャラクター画像を大きめに表示
     // PCとスマホでキャラクターサイズを調整
-const isMobile = viewWidth < 640;
+const isMobile = w < 640;
 
 const baseCharPx = isMobile
   ? Math.min(54, Math.max(38, laneHeight * 0.78))
