@@ -104,16 +104,17 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
 
     const laneCount = racers.length;
 
-    // CanvasとタタDOMで同じ空の高さを使用
+    // 空の高さを調整してコースのスペースを確保
     const skyHeight = Math.max(
-      110,
+      90,
       Math.min(h * 0.30, h * 0.38)
     );
 
-    // コース下部の余白も共通化
+    // コース下部の余白
     const bottomPadding = 28;
 
     const trackTop = skyHeight;
+
     const trackBottom = Math.max(
       trackTop,
       h - bottomPadding
@@ -219,14 +220,14 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     ) {
       const img = sceneImages.sky;
 
-      // 空を少し拡大して上へ移動
+      // 空を拡大して少し上へ移動
       const skyScale = 1.14;
 
       const skyWidth = w * skyScale;
       const skyImageHeight = h * skyScale;
 
       const skyX = (w - skyWidth) / 2;
-      const skyY = -h * 0.09;
+      const skyY = -h * 0.12;
 
       ctx.drawImage(
         img,
@@ -264,16 +265,14 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       const img = sceneImages.fuji;
       const aspect = img.naturalWidth / img.naturalHeight;
 
-      // 従来より大きくする
       const fujiHeight = skyHeight * 1.15;
       const fujiWidth = fujiHeight * aspect;
 
-      // 少し右へ移動
+      // 富士山を少し右へ移動
       const fujiX =
-        w * 0.61 -
+        w * 0.63 -
         cameraX * (w / getViewMeters()) * 0.035;
 
-      // 少し下へ移動
       const fujiY = skyHeight - fujiHeight * 0.78;
 
       ctx.drawImage(
@@ -341,19 +340,15 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
 
       ctx.save();
 
-      // 上側にも少し芝生を表示する
-      const grassOverflowTop = Math.min(
-        42,
-        trackTop * 0.25
-      );
-
+      // 芝生はコース内だけに表示
+      // 距離表示のある空側にははみ出さない
       ctx.beginPath();
 
       ctx.rect(
         0,
-        trackTop - grassOverflowTop,
+        trackTop,
         w,
-        trackHeight + grassOverflowTop
+        trackBottom - trackTop
       );
 
       ctx.clip();
@@ -559,6 +554,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
 
       if (sx < -60 || sx > w + 60) continue;
 
+      // 距離の目印となる縦線
       ctx.strokeStyle = 'rgba(44, 24, 16, 0.25)';
       ctx.lineWidth = 2;
 
@@ -567,9 +563,19 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       ctx.lineTo(sx, trackBottom);
       ctx.stroke();
 
+      // 300mごとの鳥居
+      // 距離ラベルと重ならないよう上へ配置
       if (m % 300 === 0) {
-        drawCanvasEmoji('torii', sx, trackTop - 26, 58);
+        drawCanvasEmoji(
+          'torii',
+          sx,
+          trackTop - 62,
+          42
+        );
       }
+
+      // 距離ラベルを芝生の外側に配置
+      const labelY = trackTop - 23;
 
       ctx.fillStyle = '#fef3c7';
       ctx.strokeStyle = '#2c1810';
@@ -577,14 +583,14 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
 
       ctx.fillRect(
         sx - 20,
-        trackTop + 4,
+        labelY,
         40,
         16
       );
 
       ctx.strokeRect(
         sx - 20,
-        trackTop + 4,
+        labelY,
         40,
         16
       );
@@ -592,11 +598,12 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       ctx.fillStyle = '#2c1810';
       ctx.font = 'bold 10px "M PLUS Rounded 1c"';
       ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
 
       ctx.fillText(
         `${m}m`,
         sx,
-        trackTop + 15
+        labelY + 11
       );
     }
 
@@ -630,8 +637,8 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       drawCanvasEmoji(
         'torii',
         goalX,
-        trackTop - 36,
-        76
+        trackTop - 62,
+        62
       );
 
       drawCanvasEmoji(
@@ -746,7 +753,6 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
         r.id === state.selectedOshiId &&
         state.ruleMode === 'oshi';
 
-      // タタ画像の下端付近に影を配置
       const shadowY = laneCenterY + 10;
 
       ctx.fillStyle = isOshi
