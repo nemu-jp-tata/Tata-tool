@@ -344,14 +344,18 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       // 距離表示のある空側にははみ出さない
       ctx.beginPath();
 
-      ctx.rect(
-        0,
-        trackTop,
-        w,
-        trackBottom - trackTop
-      );
+     // 芝生の上端はそのまま固定し、下端だけ画面最下部まで延長
+const view = getView?.() || {};
+const canvasBottom = Number(view.viewHeight) || trackBottom;
 
-      ctx.clip();
+ctx.rect(
+  0,
+  trackTop,
+  w,
+  Math.max(0, canvasBottom - trackTop)
+);
+
+ctx.clip();
 
       // 芝生を縦方向に30%拡大
       const grassScale = 1.30;
