@@ -612,7 +612,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
         drawCanvasEmoji(
           'torii',
           sx,
-          trackTop - 62,
+          trackTop - 35,
           42
         );
       }
@@ -679,7 +679,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       drawCanvasEmoji(
         'torii',
         goalX,
-        trackTop - 62,
+        trackTop - 35,
         62
       );
 
