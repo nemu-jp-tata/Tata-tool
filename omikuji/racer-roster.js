@@ -1,3 +1,4 @@
+
 // racer-roster.js
 
 import { FORTUNE_VARIATIONS, pickRandomLine } from './fortune-data.js';
@@ -425,7 +426,6 @@ export function createRacerRoster(state, dom, renderer) {
   // キャラクターDOM位置同期
   // --------------------------------------------------
 
-  
   function syncRacerDomPositions() {
     if (!dom.getView || !renderer?.meterToScreenX) {
       return;
@@ -468,9 +468,9 @@ export function createRacerRoster(state, dom, renderer) {
       return;
     }
 
-    // レーンの高さに合わせてキャラクターを縮小
+    // キャラクター画像を大きめに表示
     const baseCharPx = Math.min(
-      64,
+      68,
       Math.max(46, laneHeight * 0.90)
     );
 
@@ -487,19 +487,14 @@ export function createRacerRoster(state, dom, renderer) {
       const scaledPx =
         baseCharPx * (r.scale || 1.0);
 
-      const namePlateH = 20;
-      const totalBlockH = scaledPx + namePlateH;
-
-      // キャラクター画像と名前プレートを
-      // レーン中央にまとめて配置
-      let screenY =
-        laneCenterY - totalBlockH * 0.5;
+      // 画像そのものをレーン中央に配置
+      let screenY = laneCenterY - scaledPx * 0.5;
 
       // コース外にはみ出さないように調整
       const minY = trackTop + 2;
       const maxY = Math.max(
         minY,
-        trackBottom - totalBlockH - 2
+        trackBottom - scaledPx - 2
       );
 
       screenY = Math.min(
@@ -535,6 +530,13 @@ export function createRacerRoster(state, dom, renderer) {
       if (r.imgEl.style.height !== width) {
         r.imgEl.style.height = width;
       }
+
+      // 名前プレートを画像の下側に重ねる
+      r.nameEl.style.position = 'absolute';
+      r.nameEl.style.left = '50%';
+      r.nameEl.style.bottom = '-8px';
+      r.nameEl.style.transform = 'translateX(-50%)';
+      r.nameEl.style.marginTop = '0';
 
       const flipTransform = r.flipX
         ? 'scaleX(-1)'
@@ -574,7 +576,6 @@ export function createRacerRoster(state, dom, renderer) {
       updateRacerBadge(r);
     });
   }
-
 
   // --------------------------------------------------
   // キャラクターカード生成
