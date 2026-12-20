@@ -470,8 +470,8 @@ export function createRacerRoster(state, dom, renderer) {
 
     // レーンの高さに合わせてキャラクターを縮小
     const baseCharPx = Math.min(
-      60,
-      Math.max(24, laneHeight * 0.55)
+      64,
+      Math.max(46, laneHeight * 0.90)
     );
 
     state.racers.forEach(r => {
