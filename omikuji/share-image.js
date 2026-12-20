@@ -1,4 +1,3 @@
-
 // share-image.js
 import { showToast } from './ui-helpers.js';
 
@@ -21,6 +20,17 @@ const COLORS = {
   goldLight: '#e8d9b9',
   line: '#d8c9ad'
 };
+
+// 運勢タイトルごとの色分け（和紙トーンに馴染む範囲）
+function getFortuneTitleColor(title) {
+  const t = String(title || '');
+  if (t.includes('超大吉') || t.includes('極')) return '#b45309';
+  if (t.includes('大吉')) return '#a83d32';
+  if (t.includes('中吉') || t.includes('吉')) return '#8f5d2c';
+  if (t.includes('末吉') || t.includes('小吉')) return '#3b6e6c';
+  if (t.includes('凶')) return '#475569';
+  return COLORS.vermilion;
+}
 
 // 角丸四角形
 function drawRoundRect(ctx, x, y, w, h, r) {
@@ -75,6 +85,7 @@ function loadImageSafe(src) {
     }
 
     const img = new Image();
+    img.decoding = 'async';
 
     img.onload = () => resolve(img.naturalWidth > 0 ? img : null);
     img.onerror = () => resolve(null);
@@ -82,7 +93,7 @@ function loadImageSafe(src) {
     try {
       img.crossOrigin = 'anonymous';
       img.src = src;
-    } catch (err) {
+    } catch (_err) {
       resolve(null);
     }
   });
@@ -198,6 +209,8 @@ export async function generateOmikujiImageBlob(
     return null;
   }
 
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   ctx.textBaseline = 'middle';
@@ -375,10 +388,10 @@ export async function generateOmikujiImageBlob(
     385
   );
 
-  // 運勢タイトル
+  // 運勢タイトル（色分け反映）
   const fortuneTitle = String(fortune.title || '吉');
 
-  ctx.fillStyle = COLORS.vermilion;
+  ctx.fillStyle = getFortuneTitleColor(fortuneTitle);
   ctx.font = '800 58px "M PLUS 2", sans-serif';
 
   ctx.fillText(
@@ -503,25 +516,33 @@ export async function generateOmikujiImageBlob(
   }
 
   // --------------------------------------------------
-  // 運勢項目（4項目）
+  // 運勢項目（4項目・バッジ色分け）
   // --------------------------------------------------
 
   const items = [
     {
       label: 'ゾンビラッシュ運',
-      text: fortune.zombieRush
+      text: fortune.zombieRush,
+      badgeBg: '#f4e1dd',
+      badgeText: '#9f2d24'
     },
     {
       label: '金運・お年玉',
-      text: fortune.money
+      text: fortune.money,
+      badgeBg: '#f3e7c8',
+      badgeText: '#8a5a14'
     },
     {
       label: '仕事・学業',
-      text: fortune.work
+      text: fortune.work,
+      badgeBg: '#dce7ef',
+      badgeText: '#2c5373'
     },
     {
       label: '対人・恋愛',
-      text: fortune.love
+      text: fortune.love,
+      badgeBg: '#f4e1ea',
+      badgeText: '#963b5d'
     }
   ];
 
@@ -541,12 +562,12 @@ export async function generateOmikujiImageBlob(
     drawRoundRect(ctx, 75, yCursor, 650, rowHeight, 8);
     ctx.stroke();
 
-    // ラベル
-    ctx.fillStyle = COLORS.vermilionLight;
+    // ラベルバッジ
+    ctx.fillStyle = it.badgeBg;
     drawRoundRect(ctx, 88, yCursor + 8, badgeW, 32, 6);
     ctx.fill();
 
-    ctx.fillStyle = COLORS.vermilion;
+    ctx.fillStyle = it.badgeText;
     ctx.font = '700 15px "M PLUS 2", sans-serif';
     ctx.textAlign = 'center';
 
