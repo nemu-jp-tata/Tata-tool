@@ -251,10 +251,16 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       ctx.rect(0, trackTop, w, trackHeight);
       ctx.clip();
 
-      // 6レーン画像の縦横比を維持
-      const tileHeight = trackHeight;
+      // 芝生を縦方向に15%拡大
+      const grassScale = 1.15;
+
+      const tileHeight = trackHeight * grassScale;
       const tileWidth =
         tileHeight * (img.naturalWidth / img.naturalHeight);
+
+      // 拡大した分だけ上方向へ移動
+      const grassY =
+        trackTop - (tileHeight - trackHeight) * 0.65;
 
       if (tileWidth > 0) {
         const scale = w / getViewMeters();
@@ -272,9 +278,9 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
           ctx.drawImage(
             img,
             x,
-            trackTop,
+            grassY,
             tileWidth,
-            trackHeight
+            tileHeight
           );
         }
       }
