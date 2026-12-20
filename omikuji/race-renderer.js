@@ -368,6 +368,46 @@ ctx.clip();
       // 拡大分を上側へ寄せる
       const grassY =
         trackTop - (tileHeight - trackHeight) * 0.72;
+            // スマホだけ芝生の下端を少し延長する
+      // 元画像の下端を利用するため、全体の縦横比は変わらない
+      const viewWidth = Number(
+        (getView?.() || {}).viewWidth
+      ) || 0;
+
+      if (viewWidth < 640 && tileWidth > 0) {
+        const extensionHeight = 14;
+        const sourceStripHeight = Math.max(
+          1,
+          Math.floor(img.naturalHeight * 0.12)
+        );
+
+        const grassBottom = grassY + tileHeight;
+
+        const scale = w / getViewMeters();
+
+        const scrollOffset = positiveModulo(
+          (Number(state.cameraX) || 0) * scale,
+          tileWidth
+        );
+
+        for (
+          let x = -scrollOffset;
+          x < w;
+          x += tileWidth
+        ) {
+          ctx.drawImage(
+            img,
+            0,
+            img.naturalHeight - sourceStripHeight,
+            img.naturalWidth,
+            sourceStripHeight,
+            x,
+            grassBottom,
+            tileWidth,
+            extensionHeight
+          );
+        }
+      }
 
       if (tileWidth > 0) {
         const scale = w / getViewMeters();
