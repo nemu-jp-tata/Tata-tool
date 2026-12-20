@@ -1,4 +1,3 @@
-
 // racer-roster.js
 
 import { FORTUNE_VARIATIONS, pickRandomLine } from './fortune-data.js';
