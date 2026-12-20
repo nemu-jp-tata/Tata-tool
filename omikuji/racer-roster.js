@@ -425,54 +425,86 @@ export function createRacerRoster(state, dom, renderer) {
   // キャラクターDOM位置同期
   // --------------------------------------------------
 
+  
   function syncRacerDomPositions() {
     if (!dom.getView || !renderer?.meterToScreenX) {
       return;
     }
 
-    const {
-      viewWidth: w,
-      viewHeight: h
-    } = dom.getView();
+    const view = dom.getView();
+
+    const w = Number(view.viewWidth) || 0;
+    const h = Number(view.viewHeight) || 0;
 
     if (!w || !h || state.racers.length === 0) {
       return;
     }
 
-    const skyHeight = Math.max(82, h * 0.24);
-    const bottomPadding = 28;
+    // Canvasと同じコースレイアウトを取得
+    const layout = renderer.getTrackLayout?.();
 
-    const trackHeight = Math.max(
-      120,
-      h - skyHeight - bottomPadding
-    );
+    // 古いrendererへのフォールバック
+    const skyHeight = layout
+      ? layout.skyHeight
+      : Math.max(110, h * 0.40);
 
-    const laneHeight = trackHeight / state.racers.length;
+    const trackTop = layout
+      ? layout.trackTop
+      : skyHeight;
 
+    const trackBottom = layout
+      ? layout.trackBottom
+      : h - 28;
+
+    const trackHeight = layout
+      ? layout.trackHeight
+      : Math.max(0, trackBottom - trackTop);
+
+    const laneHeight = layout
+      ? layout.laneHeight
+      : trackHeight / state.racers.length;
+
+    if (laneHeight <= 0) {
+      return;
+    }
+
+    // レーンの高さに合わせてキャラクターを縮小
     const baseCharPx = Math.min(
       60,
-      Math.max(38, laneHeight * 0.78)
+      Math.max(24, laneHeight * 0.55)
     );
 
     state.racers.forEach(r => {
       if (!r.domEl) return;
 
-      const screenX = renderer.meterToScreenX(r.x) + 18;
+      const screenX =
+        renderer.meterToScreenX(r.x) + 18;
 
+      // Canvasの影と同じレーン中央
       const laneCenterY =
-        skyHeight + (r.lane + 0.5) * laneHeight;
+        trackTop + (r.lane + 0.5) * laneHeight;
 
-      const scaledPx = baseCharPx * (r.scale || 1.0);
+      const scaledPx =
+        baseCharPx * (r.scale || 1.0);
 
-      const namePlateH = 22;
+      const namePlateH = 20;
       const totalBlockH = scaledPx + namePlateH;
 
-      const screenY = Math.min(
-        h - totalBlockH - 4,
-        Math.max(
-          skyHeight + 4,
-          laneCenterY - totalBlockH * 0.5
-        )
+      // キャラクター画像と名前プレートを
+      // レーン中央にまとめて配置
+      let screenY =
+        laneCenterY - totalBlockH * 0.5;
+
+      // コース外にはみ出さないように調整
+      const minY = trackTop + 2;
+      const maxY = Math.max(
+        minY,
+        trackBottom - totalBlockH - 2
+      );
+
+      screenY = Math.min(
+        maxY,
+        Math.max(minY, screenY)
       );
 
       if (screenX < -100 || screenX > w + 100) {
@@ -542,6 +574,7 @@ export function createRacerRoster(state, dom, renderer) {
       updateRacerBadge(r);
     });
   }
+
 
   // --------------------------------------------------
   // キャラクターカード生成
