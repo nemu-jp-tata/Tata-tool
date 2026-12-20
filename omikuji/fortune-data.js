@@ -1,3 +1,4 @@
+
 // fortune-data.js
 
 export const COMMON_LUCKY_ITEMS = [
@@ -78,6 +79,7 @@ export const FORTUNE_VARIATIONS = {
       '大切な人との絆がガンバンタスより硬く深く進化する一年！'
     ]
   },
+
   2: {
     titles: ['大吉', '福吉', '昇龍吉', '満開吉'],
     rarities: ['SR 新春絶好調！', 'SR 破竹の快進撃！', 'SR 黄金ラッシュ運！', 'SR+ 幸運の追い風！'],
@@ -142,6 +144,7 @@ export const FORTUNE_VARIATIONS = {
       '誠実なやり取りが実を結び、確かな温かさに変わっていく！'
     ]
   },
+
   3: {
     titles: ['吉', '快吉', '晴吉', '爽吉'],
     rarities: ['R+ 快進撃運', 'R+ 順風満帆運', 'R+ キラリと光る運', 'R+ ステップアップ運'],
@@ -206,6 +209,7 @@ export const FORTUNE_VARIATIONS = {
       '小さな優しさが巡り、心地よいご縁につながる一年！'
     ]
   },
+
   4: {
     titles: ['中吉', '和吉', '健吉', '実吉'],
     rarities: ['R 安定成長運', 'R 堅実キープ運', 'R じわじわ上昇運', 'R マイペース好調運'],
@@ -270,6 +274,7 @@ export const FORTUNE_VARIATIONS = {
       '時間をかけて育てる関係が、確かな絆へと変わっていく！'
     ]
   },
+
   5: {
     titles: ['小吉', '芽吉', '微吉', 'ほのぼの吉'],
     rarities: ['N+ ほのぼの運', 'N+ コツコツ蓄積運', 'N+ 小さな幸せ運', 'N+ じわ伸び成長運'],
@@ -334,6 +339,7 @@ export const FORTUNE_VARIATIONS = {
       '優しさの循環が生まれ、穏やかなつながりが続く！'
     ]
   },
+
   6: {
     titles: ['末吉', '伸びしろ吉', '逆転吉', '大器吉'],
     rarities: ['大器晩成運', '後半爆発チャージ運', '逆転ダッシュ待機運', '進化素材蓄積運'],
@@ -350,7 +356,7 @@ export const FORTUNE_VARIATIONS = {
       '「焦らず力を温存してくれ、ここぞの場面で大きく跳ね上がるぞ！」'
     ],
     zombieRush: [
-      '何とか終盤まで耐え抜くんだ！,
+      '何とか終盤まで耐え抜くんだ！',
       'ピンチの時ほどスキルが輝いて突破口が開く！',
       '後半のラッシュで一気にスコアを伸ばせる運勢！',
       '序盤は力を温存し、終盤のラッシュで一気に巻き返す！',
@@ -400,14 +406,41 @@ export const FORTUNE_VARIATIONS = {
   }
 };
 
+
+/**
+ * 配列からランダムに1件取得する
+ * 配列が空、または不正な場合はfallbackを返す
+ */
 export function pickRandomLine(arr, fallback = '') {
-  if (!Array.isArray(arr) || arr.length === 0) return fallback;
-  return arr[Math.floor(Math.random() * arr.length)];
+  if (!Array.isArray(arr) || arr.length === 0) {
+    return fallback;
+  }
+
+  const random = Math.random();
+
+  // Math.random()は通常0以上1未満だが、
+  // 万が一想定外の値でも範囲外アクセスを防ぐ
+  const rawIndex = Math.floor(random * arr.length);
+  const index = Math.max(0, Math.min(arr.length - 1, rawIndex));
+
+  return arr[index] ?? fallback;
 }
 
+
+/**
+ * 順位に応じたおみくじデータを生成する
+ */
 export function generateFortuneForRank(rank) {
-  const idx = Math.min(6, Math.max(1, rank || 1));
+  const numericRank = Number(rank);
+
+  const normalizedRank = Number.isFinite(numericRank)
+    ? Math.trunc(numericRank)
+    : 1;
+
+  const idx = Math.min(6, Math.max(1, normalizedRank));
+
   const pool = FORTUNE_VARIATIONS[idx] || FORTUNE_VARIATIONS[3];
+
   const chosenItem = pickRandomLine(COMMON_LUCKY_ITEMS, {
     icon: '🎍',
     asset: 'emoji_kadomatsu.webp',
@@ -421,10 +454,10 @@ export function generateFortuneForRank(rank) {
     itemIcon: chosenItem.icon,
     itemAsset: chosenItem.asset,
     itemName: chosenItem.name,
-    poem: pickRandomLine(pool.poems),
-    zombieRush: pickRandomLine(pool.zombieRush),
-    money: pickRandomLine(pool.money),
-    work: pickRandomLine(pool.work),
-    love: pickRandomLine(pool.love)
+    poem: pickRandomLine(pool.poems, '今年も良い一年になりますように。'),
+    zombieRush: pickRandomLine(pool.zombieRush, '落ち着いて進めば良い結果につながる！'),
+    money: pickRandomLine(pool.money, '堅実な判断が幸運を呼び込む！'),
+    work: pickRandomLine(pool.work, '一歩ずつ進めば成果につながる！'),
+    love: pickRandomLine(pool.love, '自然体で過ごすことが良いご縁につながる！')
   };
 }
