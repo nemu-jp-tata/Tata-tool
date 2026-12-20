@@ -257,7 +257,7 @@ export function createRacerRoster(state, dom, renderer) {
       const namePlate = document.createElement('div');
 
       namePlate.className =
-        'text-[10px] sm:text-[11px] font-extrabold px-2 py-0.5 rounded-full border border-[#2c1810] shadow-sm whitespace-nowrap mt-0.5 z-20 inline-flex items-center gap-0.5';
+  'text-[9px] sm:text-[11px] font-extrabold px-1 sm:px-2 py-0.5 rounded-full border border-[#2c1810] shadow-sm whitespace-nowrap mt-0.5 z-20 inline-flex items-center gap-0.5';
 
       namePlate.textContent = r.name || '';
 
@@ -475,15 +475,22 @@ const baseCharPx = isMobile
   ? Math.min(54, Math.max(38, laneHeight * 0.78))
   : Math.min(68, Math.max(46, laneHeight * 0.90));
 
+// スマホだけキャラクターの縦方向の間隔を少し広げる
+const laneSpacing = isMobile ? 1.04 : 1.0;
+
     state.racers.forEach(r => {
       if (!r.domEl) return;
 
       const screenX =
         renderer.meterToScreenX(r.x) + 18;
 
-      // Canvasの影と同じレーン中央
-      const laneCenterY =
-        trackTop + (r.lane + 0.5) * laneHeight;
+      // レーン中央を基準にキャラクター間隔を調整
+const laneCenterY =
+  trackTop +
+  trackHeight / 2 +
+  (r.lane - (state.racers.length - 1) / 2) *
+  laneHeight *
+  laneSpacing;
 
       const scaledPx =
         baseCharPx * (r.scale || 1.0);
