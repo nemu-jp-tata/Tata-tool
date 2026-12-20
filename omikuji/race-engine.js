@@ -1,4 +1,3 @@
-
 // race-engine.js
 
 export function createRaceEngine(
@@ -130,6 +129,9 @@ export function createRaceEngine(
     state.slowMoFactor = 1.0;
     state.commentaryCooldown = 0;
 
+    // レースごとに1回だけ抽選（毎回必ず起きないようにする）
+    const dramaChancePerRace = 0.35;
+    state.dramaScheduled = Math.random() < dramaChancePerRace;
     state.dramaTriggered = false;
     state.guaranteedWinnerId = null;
 
@@ -286,10 +288,11 @@ export function createRaceEngine(
     const effectiveDt = dt * state.slowMoFactor;
 
     // ----------------------------------------------
-    // ゴール前の逆転イベント
+    // ゴール前の逆転イベント（レースごと最大1回・抽選済みのみ）
     // ----------------------------------------------
 
     if (
+      state.dramaScheduled &&
       !state.dramaTriggered &&
       state.racersFinishedCount === 0 &&
       activeRacers.length >= 2 &&
@@ -308,13 +311,10 @@ export function createRaceEngine(
       const gap = frontRunner.x - lastRunner.x;
 
       if (gap >= 35) {
-        const roll = Math.random();
+        state.dramaTriggered = true;
 
-        // ------------------------------------------
-        // 先頭が大ブレーキ
-        // ------------------------------------------
-
-        if (roll < 0.022) {
+        // 50%で先頭大ブレーキ、50%で最後尾爆走
+        if (Math.random() < 0.5) {
           const challenger =
             sortedActive.length >= 3
               ? sortedActive[
@@ -323,8 +323,6 @@ export function createRaceEngine(
                   )
                 ]
               : lastRunner;
-
-          state.dramaTriggered = true;
 
           frontRunner.stateEffect = 'BRAKE';
           frontRunner.effectTimer = 999;
@@ -365,15 +363,7 @@ export function createRaceEngine(
           );
 
           return;
-        }
-
-        // ------------------------------------------
-        // 最後尾が爆走
-        // ------------------------------------------
-
-        else if (roll < 0.044) {
-          state.dramaTriggered = true;
-
+        } else {
           lastRunner.stateEffect = 'SUPER_SURGE';
           lastRunner.effectTimer = 999;
 
