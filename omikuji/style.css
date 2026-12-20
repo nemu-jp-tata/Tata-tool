@@ -1,39 +1,36 @@
-
 :root {
-  /* ==============================
-     基本カラー
-  ============================== */
-  --outline-dark: #2c1810;
-  --cream-bg: #fffdf5;
-  --card-bg: #fff8e7;
+  /* 基本カラー */
+  --outline-dark: #292B32;
+  --cream-bg: #F8F7F3;
+  --card-bg: #FFFFFF;
 
-  --gold-accent: #f59e0b;
-  --crimson-accent: #e11d48;
+  --gold-accent: #C69A45;
+  --crimson-accent: #C83E4D;
 
-  --grass-light: #7ed957;
-  --grass-dark: #5ec538;
+  --grass-light: #83B58B;
+  --grass-dark: #629A70;
 
-  /* ==============================
-     立体感・影
-  ============================== */
-  --shadow-panel: 0 6px 0 var(--outline-dark),
-                  0 10px 20px rgba(0, 0, 0, 0.16);
+  /* 影 */
+  --shadow-panel:
+    0 4px 18px rgba(35, 35, 40, 0.07);
 
-  --shadow-subpanel: 0 3px 0 var(--outline-dark);
+  --shadow-subpanel:
+    0 2px 10px rgba(35, 35, 40, 0.05);
 
-  --shadow-button: 0 5px 0 var(--outline-dark);
-  --shadow-button-sm: 0 3px 0 var(--outline-dark);
+  --shadow-button:
+    0 3px 8px rgba(35, 35, 40, 0.14);
 
-  /* ==============================
-     共通デザイン
-  ============================== */
+  --shadow-button-sm:
+    0 2px 6px rgba(35, 35, 40, 0.10);
+
+  /* 角丸 */
   --radius-panel: 18px;
-  --radius-subpanel: 14px;
+  --radius-subpanel: 12px;
 
-  --border-panel: 3.5px solid var(--outline-dark);
-  --border-subpanel: 2.5px solid var(--outline-dark);
+  /* 枠線 */
+  --border-panel: 1px solid #E6E3DC;
+  --border-subpanel: 1px solid #ECE9E3;
 }
-
 
 /* =================================
    基本設定
