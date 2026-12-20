@@ -1,5 +1,9 @@
+
 :root {
-  /* 基本カラー */
+  /* =================================
+     基本カラー
+  ================================= */
+
   --outline-dark: #292B32;
   --cream-bg: #F8F7F3;
   --card-bg: #FFFFFF;
@@ -10,9 +14,20 @@
   --grass-light: #83B58B;
   --grass-dark: #629A70;
 
-  /* 影 */
+  --text-main: #292B32;
+  --text-sub: #777982;
+  --border-color: #E8E5DE;
+
+  --surface-soft: #F5F3EE;
+  --surface-warm: #FFF9EF;
+
+  /* =================================
+     影
+  ================================= */
+
   --shadow-panel:
-    0 4px 18px rgba(35, 35, 40, 0.07);
+    0 5px 20px rgba(35, 35, 40, 0.07),
+    0 1px 3px rgba(35, 35, 40, 0.04);
 
   --shadow-subpanel:
     0 2px 10px rgba(35, 35, 40, 0.05);
@@ -23,14 +38,23 @@
   --shadow-button-sm:
     0 2px 6px rgba(35, 35, 40, 0.10);
 
-  /* 角丸 */
-  --radius-panel: 18px;
-  --radius-subpanel: 12px;
+  /* =================================
+     角丸
+  ================================= */
 
-  /* 枠線 */
-  --border-panel: 1px solid #E6E3DC;
-  --border-subpanel: 1px solid #ECE9E3;
+  --radius-panel: 18px;
+  --radius-subpanel: 13px;
+
+  --radius-button: 13px;
+
+  /* =================================
+     枠線
+  ================================= */
+
+  --border-panel: 1px solid var(--border-color);
+  --border-subpanel: 1px solid var(--border-color);
 }
+
 
 /* =================================
    基本設定
@@ -40,26 +64,49 @@
   box-sizing: border-box;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
 body {
-  font-family: 'M PLUS Rounded 1c', sans-serif;
-  color: var(--outline-dark);
+  font-family:
+    'M PLUS Rounded 1c',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+
+  color: var(--text-main);
+
   overflow-x: hidden;
+
   user-select: none;
   -webkit-tap-highlight-color: transparent;
+
+  background-color: var(--cream-bg);
 }
 
 button {
   font-family: inherit;
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .font-pop-title {
-  font-family: 'Dela Gothic One', cursive, sans-serif;
-  letter-spacing: 0.04em;
+  font-family:
+    'Dela Gothic One',
+    'M PLUS Rounded 1c',
+    sans-serif;
+
+  letter-spacing: 0.025em;
 }
 
 .font-serif-jp {
-  font-family: 'Noto Serif JP', serif;
+  font-family:
+    'Noto Serif JP',
+    'Yu Mincho',
+    serif;
 }
 
 
@@ -68,16 +115,22 @@ button {
 ================================= */
 
 .monsaba-panel {
-  background-color: var(--cream-bg);
+  background: var(--card-bg);
+
   border: var(--border-panel);
+
   box-shadow: var(--shadow-panel);
+
   border-radius: var(--radius-panel);
 }
 
 .monsaba-subpanel {
-  background-color: var(--card-bg);
+  background: var(--surface-soft);
+
   border: var(--border-subpanel);
+
   box-shadow: var(--shadow-subpanel);
+
   border-radius: var(--radius-subpanel);
 }
 
@@ -87,32 +140,49 @@ button {
 ================================= */
 
 .btn-monsaba {
-  border: 3px solid var(--outline-dark);
+  border: 1px solid rgba(41, 43, 50, 0.12);
+
+  border-radius: var(--radius-button);
+
   box-shadow: var(--shadow-button);
 
   transition:
-    transform 0.09s ease,
-    box-shadow 0.09s ease,
-    filter 0.15s ease;
+    transform 0.16s ease,
+    box-shadow 0.16s ease,
+    filter 0.16s ease,
+    opacity 0.16s ease;
 
   touch-action: manipulation;
+
   cursor: pointer;
+
   -webkit-tap-highlight-color: transparent;
 }
 
 .btn-monsaba:hover:not(:disabled) {
-  filter: brightness(1.05);
+  filter: brightness(1.04);
+
+  transform: translateY(-1px);
+
+  box-shadow:
+    0 5px 12px rgba(35, 35, 40, 0.15);
 }
 
 .btn-monsaba:active:not(:disabled) {
-  transform: translateY(4px) scale(0.98);
-  box-shadow: 0 1px 0 var(--outline-dark);
+  transform: translateY(1px) scale(0.985);
+
+  box-shadow:
+    0 1px 3px rgba(35, 35, 40, 0.12);
 }
 
 .btn-monsaba:disabled {
-  opacity: 0.55;
+  opacity: 0.45;
+
   cursor: not-allowed;
-  filter: grayscale(0.25);
+
+  filter: grayscale(0.2);
+
+  box-shadow: none;
 }
 
 
@@ -121,42 +191,55 @@ button {
 ================================= */
 
 .btn-monsaba-sm {
-  border: 2px solid var(--outline-dark);
+  border: 1px solid rgba(41, 43, 50, 0.12);
+
+  border-radius: 10px;
+
   box-shadow: var(--shadow-button-sm);
 
   transition:
-    transform 0.09s ease,
-    box-shadow 0.09s ease,
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
     filter 0.15s ease;
 
   touch-action: manipulation;
+
   cursor: pointer;
+
   -webkit-tap-highlight-color: transparent;
 }
 
 .btn-monsaba-sm:hover:not(:disabled) {
-  filter: brightness(1.05);
+  filter: brightness(1.04);
+
+  transform: translateY(-1px);
 }
 
 .btn-monsaba-sm:active:not(:disabled) {
-  transform: translateY(2px) scale(0.98);
-  box-shadow: 0 1px 0 var(--outline-dark);
+  transform: translateY(1px) scale(0.98);
+
+  box-shadow:
+    0 1px 3px rgba(35, 35, 40, 0.10);
 }
 
 .btn-monsaba-sm:disabled {
-  opacity: 0.55;
+  opacity: 0.45;
+
   cursor: not-allowed;
+
+  box-shadow: none;
 }
 
 
 /* =================================
-   キーボード操作時のフォーカス
+   フォーカス
 ================================= */
 
 .btn-monsaba:focus-visible,
 .btn-monsaba-sm:focus-visible {
   outline: 3px solid var(--gold-accent);
-  outline-offset: 4px;
+
+  outline-offset: 3px;
 }
 
 
@@ -166,11 +249,10 @@ button {
 
 .text-stroke-dark {
   text-shadow:
-    -1.5px -1.5px 0 var(--outline-dark),
-     1.5px -1.5px 0 var(--outline-dark),
-    -1.5px  1.5px 0 var(--outline-dark),
-     1.5px  1.5px 0 var(--outline-dark),
-     0px    3px   0 var(--outline-dark);
+    -1px -1px 0 var(--outline-dark),
+     1px -1px 0 var(--outline-dark),
+    -1px  1px 0 var(--outline-dark),
+     1px  1px 0 var(--outline-dark);
 }
 
 
@@ -180,9 +262,12 @@ button {
 
 .tata-sprite-img {
   display: block;
+
   width: 100%;
   height: 100%;
+
   object-fit: contain;
+
   pointer-events: none;
 }
 
@@ -192,9 +277,13 @@ button {
 
 .emoji-asset-img {
   display: inline-block;
+
   object-fit: contain;
+
   vertical-align: middle;
+
   pointer-events: none;
+
   flex-shrink: 0;
 }
 
@@ -205,19 +294,19 @@ button {
 
 @keyframes tata-waddle {
   0%, 100% {
-    transform: translateY(0px) rotate(-3deg) scaleY(1);
+    transform: translateY(0) rotate(-3deg) scaleY(1);
   }
 
   25% {
-    transform: translateY(-4px) rotate(0deg) scaleY(1.04);
+    transform: translateY(-4px) rotate(0) scaleY(1.04);
   }
 
   50% {
-    transform: translateY(0px) rotate(3deg) scaleY(0.96);
+    transform: translateY(0) rotate(3deg) scaleY(0.96);
   }
 
   75% {
-    transform: translateY(-4px) rotate(0deg) scaleY(1.04);
+    transform: translateY(-4px) rotate(0) scaleY(1.04);
   }
 }
 
@@ -233,19 +322,19 @@ button {
 @keyframes t3-rainbow {
   0% {
     filter:
-      drop-shadow(0 0 6px #f59e0b)
+      drop-shadow(0 0 6px #F59E0B)
       brightness(1.1);
   }
 
   50% {
     filter:
-      drop-shadow(0 0 14px #ec4899)
+      drop-shadow(0 0 14px #EC4899)
       brightness(1.2);
   }
 
   100% {
     filter:
-      drop-shadow(0 0 6px #38bdf8)
+      drop-shadow(0 0 6px #38BDF8)
       brightness(1.1);
   }
 }
@@ -260,7 +349,10 @@ button {
 ================================= */
 
 .state-frozen {
-  filter: hue-rotate(170deg) saturate(1.8) brightness(1.15);
+  filter:
+    hue-rotate(170deg)
+    saturate(1.8)
+    brightness(1.15);
 }
 
 
@@ -270,33 +362,35 @@ button {
 
 .blend-remove-black {
   mix-blend-mode: screen;
-  filter: contrast(1.15) saturate(1.15);
+
+  filter:
+    contrast(1.15)
+    saturate(1.15);
 }
 
 
 /* =================================
-   お正月・和風ゴールド背景
+   お正月背景
 ================================= */
 
 .oshogatsu-bg {
-  background-color: #fef3c7;
+  background-color: #F8F5EE;
 
   background-image:
     radial-gradient(
-      circle at 20% 15%,
-      rgba(251, 191, 36, 0.35) 0%,
-      transparent 45%
+      circle at 10% 8%,
+      rgba(198, 154, 69, 0.10),
+      transparent 35%
     ),
     radial-gradient(
-      circle at 80% 10%,
-      rgba(244, 63, 94, 0.25) 0%,
-      transparent 45%
+      circle at 90% 15%,
+      rgba(200, 62, 77, 0.07),
+      transparent 35%
     ),
     linear-gradient(
       180deg,
-      #fff1f2 0%,
-      #fef3c7 45%,
-      #fde68a 100%
+      #FBF9F4 0%,
+      #F7F4EC 100%
     );
 }
 
@@ -306,20 +400,24 @@ button {
 ================================= */
 
 .omikuji-card-wrap {
+  position: relative;
+
   background:
-    radial-gradient(
-      circle at top,
-      #fffbeb 0%,
-      #fef3c7 100%
+    linear-gradient(
+      145deg,
+      #FFFFFF 0%,
+      #FFFCF5 100%
     );
 
-  border: 4px solid var(--outline-dark);
+  border: 1px solid #E7DCC5;
 
   box-shadow:
-    0 12px 0 var(--outline-dark),
-    0 20px 40px rgba(0, 0, 0, 0.45);
+    0 12px 30px rgba(48, 36, 25, 0.13),
+    0 2px 5px rgba(48, 36, 25, 0.05);
 
-  border-radius: 8px;
+  border-radius: 14px;
+
+  overflow: hidden;
 }
 
 
@@ -330,12 +428,14 @@ button {
 @keyframes midCutinSlideIn {
   0% {
     opacity: 0;
+
     transform: translateX(115%) scale(0.96);
   }
 
   100% {
     opacity: 1;
-    transform: translateX(0%) scale(1.08);
+
+    transform: translateX(0) scale(1.08);
   }
 }
 
@@ -347,11 +447,13 @@ button {
 @keyframes midCutinSlideOut {
   0% {
     opacity: 1;
-    transform: translateX(0%) scale(1.08);
+
+    transform: translateX(0) scale(1.08);
   }
 
   100% {
     opacity: 0;
+
     transform: translateX(-115%) scale(0.96);
   }
 }
@@ -374,26 +476,81 @@ button {
 
 
 /* =================================
-   カスタムスクロールバー
+   スクロールバー
 ================================= */
 
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #fef3c7;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #d97706;
+  background: #D5D1C8;
+
   border-radius: 999px;
-  border: 2px solid var(--outline-dark);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #b45309;
+  background: #B8B2A7;
+}
+
+
+/* =================================
+   スマートフォン最適化
+================================= */
+
+@media (max-width: 600px) {
+
+  body {
+    font-size: 14px;
+  }
+
+  .monsaba-panel {
+    border-radius: 15px;
+
+    box-shadow:
+      0 3px 14px rgba(35, 35, 40, 0.06);
+  }
+
+  .monsaba-subpanel {
+    border-radius: 11px;
+  }
+
+  .btn-monsaba {
+    min-height: 46px;
+
+    border-radius: 12px;
+  }
+
+  .btn-monsaba-sm {
+    min-height: 38px;
+
+    border-radius: 9px;
+  }
+
+  .omikuji-card-wrap {
+    border-radius: 12px;
+  }
+}
+
+
+/* =================================
+   タッチ端末
+================================= */
+
+@media (hover: none) {
+
+  .btn-monsaba:hover:not(:disabled),
+  .btn-monsaba-sm:hover:not(:disabled) {
+    filter: none;
+
+    transform: none;
+  }
+
 }
 
 
@@ -402,12 +559,17 @@ button {
 ================================= */
 
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+
     animation-iteration-count: 1 !important;
+
     scroll-behavior: auto !important;
+
     transition-duration: 0.01ms !important;
   }
+
 }
