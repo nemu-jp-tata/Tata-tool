@@ -27,11 +27,102 @@ export function createRacerRoster(state, dom, renderer) {
     minimapTrack
   } = dom;
 
-  // 読み込み済み画像のキャッシュ
+  // 読み込み済みGIF画像のキャッシュ
   const loadedAssetCache = Object.create(null);
+
+  // 高解像度WebPを段階縮小したData URLキャッシュ
+  const downsampledEmojiCache = Object.create(null);
+  const downsamplingInFlight = Object.create(null);
 
   // 古い画像読み込み処理を無効化するための番号
   let assetLoadGeneration = 0;
+
+  // --------------------------------------------------
+  // 高画質化：段階縮小キャッシュ
+  // --------------------------------------------------
+
+  function buildDownsampledEmojiUrl(assetFile) {
+    if (downsampledEmojiCache[assetFile]) {
+      return Promise.resolve(downsampledEmojiCache[assetFile]);
+    }
+    if (downsamplingInFlight[assetFile]) {
+      return downsamplingInFlight[assetFile];
+    }
+
+    const task = new Promise(resolve => {
+      const src = `./assets/${assetFile}`;
+      const img = new Image();
+      img.decoding = 'async';
+
+      img.onload = () => {
+        try {
+          const nw = img.naturalWidth || 0;
+          const nh = img.naturalHeight || 0;
+          if (nw <= 0 || nh <= 0) {
+            resolve(null);
+            return;
+          }
+
+          // 元画像が小さい場合はそのまま
+          if (Math.max(nw, nh) <= 160) {
+            downsampledEmojiCache[assetFile] = src;
+            resolve(src);
+            return;
+          }
+
+          // 段階縮小（最大辺を 256 -> 96 の2段で落とす）
+          const stages = [256, 96];
+          let curCanvas = document.createElement('canvas');
+          let curCtx = curCanvas.getContext('2d');
+          if (!curCtx) {
+            resolve(null);
+            return;
+          }
+
+          const ratio0 = Math.min(1, stages[0] / Math.max(nw, nh));
+          curCanvas.width = Math.max(1, Math.round(nw * ratio0));
+          curCanvas.height = Math.max(1, Math.round(nh * ratio0));
+          curCtx.imageSmoothingEnabled = true;
+          curCtx.imageSmoothingQuality = 'high';
+          curCtx.drawImage(img, 0, 0, curCanvas.width, curCanvas.height);
+
+          const nextCanvas = document.createElement('canvas');
+          const nextCtx = nextCanvas.getContext('2d');
+          if (!nextCtx) {
+            resolve(null);
+            return;
+          }
+
+          const ratio1 = Math.min(1, stages[1] / Math.max(curCanvas.width, curCanvas.height));
+          nextCanvas.width = Math.max(1, Math.round(curCanvas.width * ratio1));
+          nextCanvas.height = Math.max(1, Math.round(curCanvas.height * ratio1));
+          nextCtx.imageSmoothingEnabled = true;
+          nextCtx.imageSmoothingQuality = 'high';
+          nextCtx.drawImage(curCanvas, 0, 0, nextCanvas.width, nextCanvas.height);
+
+          nextCanvas.toBlob(blob => {
+            if (!blob) {
+              resolve(null);
+              return;
+            }
+            const url = URL.createObjectURL(blob);
+            downsampledEmojiCache[assetFile] = url;
+            resolve(url);
+          }, 'image/webp', 0.92);
+        } catch (_err) {
+          resolve(null);
+        }
+      };
+
+      img.onerror = () => resolve(null);
+      img.src = src;
+    }).finally(() => {
+      delete downsamplingInFlight[assetFile];
+    });
+
+    downsamplingInFlight[assetFile] = task;
+    return task;
+  }
 
   // --------------------------------------------------
   // 共通DOM生成
@@ -40,10 +131,20 @@ export function createRacerRoster(state, dom, renderer) {
   function createEmojiImage(assetFile, fallbackEmoji, sizeClass = 'w-4 h-4') {
     const img = document.createElement('img');
 
-    img.src = `./assets/${assetFile}`;
+    const cachedUrl = assetFile ? downsampledEmojiCache[assetFile] : null;
+    img.src = cachedUrl || `./assets/${assetFile}`;
     img.alt = fallbackEmoji;
+    img.decoding = 'async';
     img.className = `emoji-asset-img ${sizeClass}`;
     img.draggable = false;
+
+    if (assetFile && !cachedUrl) {
+      buildDownsampledEmojiUrl(assetFile).then(url => {
+        if (url && img.isConnected) {
+          img.src = url;
+        }
+      });
+    }
 
     img.onerror = () => {
       img.replaceWith(document.createTextNode(fallbackEmoji));
@@ -182,14 +283,13 @@ export function createRacerRoster(state, dom, renderer) {
     }
 
     const testImg = new Image();
+    testImg.decoding = 'async';
 
     testImg.onload = () => {
-      // 別レースの読み込み結果なら反映しない
       if (generation !== assetLoadGeneration) {
         return;
       }
 
-      // 現在のレースに存在するキャラクターか確認
       if (!state.racers?.includes(racer)) {
         return;
       }
@@ -202,8 +302,9 @@ export function createRacerRoster(state, dom, renderer) {
         racer.imgEl.src = candidatePath;
       }
 
-      // カード側の画像も更新
-      renderRacerCards();
+      if (racer.cardThumbEl) {
+        racer.cardThumbEl.src = candidatePath;
+      }
     };
 
     testImg.onerror = () => {
@@ -236,8 +337,8 @@ export function createRacerRoster(state, dom, renderer) {
       wrapper.className =
         'absolute top-0 left-0 flex flex-col items-center will-change-transform';
 
-      wrapper.style.width = '112px';
-      wrapper.style.marginLeft = '-56px';
+      wrapper.style.width = '124px';
+      wrapper.style.marginLeft = '-62px';
       wrapper.style.marginTop = '0px';
 
       const topBadge = document.createElement('div');
@@ -249,6 +350,7 @@ export function createRacerRoster(state, dom, renderer) {
 
       img.src = r.spriteSrc || '';
       img.alt = r.name || '';
+      img.decoding = 'async';
       img.className =
         'tata-sprite-img w-12 h-12 sm:w-14 sm:h-14 shrink-0';
 
@@ -257,7 +359,7 @@ export function createRacerRoster(state, dom, renderer) {
       const namePlate = document.createElement('div');
 
       namePlate.className =
-  'text-[9px] sm:text-[11px] font-extrabold px-1 sm:px-2 py-0.5 rounded-full border border-[#2c1810] shadow-sm whitespace-nowrap mt-0.5 z-20 inline-flex items-center gap-0.5';
+        'max-w-[116px] overflow-hidden text-[9px] sm:text-[11px] font-extrabold px-1.5 sm:px-2 py-0.5 rounded-full border border-[#2c1810] shadow-sm whitespace-nowrap mt-0.5 z-20 inline-flex items-center justify-center gap-0.5';
 
       namePlate.textContent = r.name || '';
 
@@ -272,7 +374,6 @@ export function createRacerRoster(state, dom, renderer) {
       r.badgeEl = topBadge;
       r.nameEl = namePlate;
 
-      // 表示状態のキャッシュ
       r._displayCache = {
         name: null,
         isOshi: null,
@@ -283,7 +384,7 @@ export function createRacerRoster(state, dom, renderer) {
   }
 
   // --------------------------------------------------
-  // キャラクター名プレート更新
+  // キャラクター名プレート更新（推し星によるはみ出し防止）
   // --------------------------------------------------
 
   function updateNamePlate(r) {
@@ -306,12 +407,12 @@ export function createRacerRoster(state, dom, renderer) {
 
     if (isOshi) {
       r.nameEl.appendChild(
-        createEmojiImage('emoji_star.webp', '⭐', 'w-3 h-3')
+        createEmojiImage('emoji_star.webp', '⭐', 'w-3 h-3 shrink-0')
       );
     }
 
     r.nameEl.appendChild(
-      createSpan(r.name || '')
+      createSpan(r.name || '', 'truncate min-w-0')
     );
 
     r.nameEl.style.backgroundColor = isOshi
@@ -394,7 +495,6 @@ export function createRacerRoster(state, dom, renderer) {
       label = '開運T4覚醒！';
     }
 
-    // 前回と同じ状態ならDOMを更新しない
     if (r._displayCache.badgeKey === key) {
       return;
     }
@@ -439,10 +539,8 @@ export function createRacerRoster(state, dom, renderer) {
       return;
     }
 
-    // Canvasと同じコースレイアウトを取得
     const layout = renderer.getTrackLayout?.();
 
-    // 古いrendererへのフォールバック
     const skyHeight = layout
       ? layout.skyHeight
       : Math.max(110, h * 0.40);
@@ -467,16 +565,13 @@ export function createRacerRoster(state, dom, renderer) {
       return;
     }
 
-    // キャラクター画像を大きめに表示
-    // PCとスマホでキャラクターサイズを調整
-const isMobile = w < 640;
+    const isMobile = w < 640;
 
-const baseCharPx = isMobile
-  ? Math.min(54, Math.max(38, laneHeight * 0.78))
-  : Math.min(68, Math.max(46, laneHeight * 0.90));
+    const baseCharPx = isMobile
+      ? Math.min(54, Math.max(38, laneHeight * 0.78))
+      : Math.min(68, Math.max(46, laneHeight * 0.90));
 
-// スマホだけキャラクターの縦方向の間隔を少し広げる
-const laneSpacing = isMobile ? 1.04 : 1.0;
+    const laneSpacing = isMobile ? 1.04 : 1.0;
 
     state.racers.forEach(r => {
       if (!r.domEl) return;
@@ -484,21 +579,18 @@ const laneSpacing = isMobile ? 1.04 : 1.0;
       const screenX =
         renderer.meterToScreenX(r.x) + 18;
 
-      // レーン中央を基準にキャラクター間隔を調整
-const laneCenterY =
-  trackTop +
-  trackHeight / 2 +
-  (r.lane - (state.racers.length - 1) / 2) *
-  laneHeight *
-  laneSpacing;
+      const laneCenterY =
+        trackTop +
+        trackHeight / 2 +
+        (r.lane - (state.racers.length - 1) / 2) *
+        laneHeight *
+        laneSpacing;
 
       const scaledPx =
         baseCharPx * (r.scale || 1.0);
 
-      // 画像そのものをレーン中央に配置
       let screenY = laneCenterY - scaledPx * 0.5;
 
-      // コース外にはみ出さないように調整
       const minY = trackTop + 2;
       const maxY = Math.max(
         minY,
@@ -539,7 +631,6 @@ const laneCenterY =
         r.imgEl.style.height = width;
       }
 
-      // 名前プレートを画像の下側に重ねる
       r.nameEl.style.position = 'absolute';
       r.nameEl.style.left = '50%';
       r.nameEl.style.bottom = '-8px';
@@ -621,7 +712,6 @@ const laneCenterY =
         syncRacerDomPositions();
       });
 
-      // 上段
       const topRow = document.createElement('div');
 
       topRow.className =
@@ -636,6 +726,7 @@ const laneCenterY =
 
       thumbImg.src = racer.spriteSrc || '';
       thumbImg.alt = racer.name || '';
+      thumbImg.decoding = 'async';
 
       thumbImg.className =
         `w-full h-full object-contain ${
@@ -648,12 +739,13 @@ const laneCenterY =
         thumbImg.style.transform = 'scaleX(-1)';
       }
 
-      // 画像が読み込めない場合の表示
       thumbImg.onerror = () => {
         thumbImg.replaceWith(
           document.createTextNode('🐾')
         );
       };
+
+      racer.cardThumbEl = thumbImg;
 
       thumbWrap.appendChild(thumbImg);
 
@@ -672,7 +764,6 @@ const laneCenterY =
       leftBadges.className =
         'flex items-center gap-1';
 
-      // 属性バッジ
       const elementBadge = document.createElement('span');
 
       elementBadge.className =
@@ -692,7 +783,6 @@ const laneCenterY =
         createSpan(racer.element)
       );
 
-      // コンディションバッジ
       const conditionBadge = document.createElement('span');
 
       conditionBadge.className =
@@ -706,7 +796,6 @@ const laneCenterY =
       leftBadges.appendChild(elementBadge);
       leftBadges.appendChild(conditionBadge);
 
-      // 運勢表示
       const fortuneLabel = document.createElement('span');
 
       fortuneLabel.className =
@@ -720,7 +809,6 @@ const laneCenterY =
       badgeLine.appendChild(leftBadges);
       badgeLine.appendChild(fortuneLabel);
 
-      // キャラクター名
       const nameDisplay = document.createElement('div');
 
       nameDisplay.className =
@@ -734,13 +822,11 @@ const laneCenterY =
       topRow.appendChild(thumbWrap);
       topRow.appendChild(infoCol);
 
-      // 中段
       const midRow = document.createElement('div');
 
       midRow.className =
         'flex flex-col gap-1';
 
-      // 特技
       const skillBox = document.createElement('div');
 
       skillBox.className =
@@ -758,7 +844,6 @@ const laneCenterY =
         createSpan(`特技: ${racer.skill || ''}`, 'truncate')
       );
 
-      // キャッチコピー
       const mottoBox = document.createElement('div');
 
       mottoBox.className =
@@ -772,7 +857,6 @@ const laneCenterY =
       card.appendChild(topRow);
       card.appendChild(midRow);
 
-      // 推し選択ボタン
       if (state.ruleMode === 'oshi') {
         const oshiBtn = document.createElement('button');
 
@@ -843,7 +927,6 @@ const laneCenterY =
 
       minimapTrack.appendChild(dot);
 
-      // 毎フレームの検索を避けるため参照を保持
       r.minimapDot = dot;
     });
   }
@@ -892,7 +975,6 @@ const laneCenterY =
   // --------------------------------------------------
 
   function initRacers(resetPositionsFn) {
-    // 前のレースの画像読み込みを無効化
     assetLoadGeneration++;
 
     const currentGeneration = assetLoadGeneration;
@@ -954,6 +1036,7 @@ const laneCenterY =
 
         domEl: null,
         imgEl: null,
+        cardThumbEl: null,
         badgeEl: null,
         nameEl: null,
         minimapDot: null,
@@ -977,7 +1060,6 @@ const laneCenterY =
       return racerObj;
     });
 
-    // 推しが今回の選出メンバーにいない場合は先頭を選択
     if (
       !state.racers.some(
         r => r.id === state.selectedOshiId
