@@ -23,15 +23,15 @@
       <!-- 上段/左：シンボルアイコン ＋ タイトル群 -->
       <div class="flex items-center gap-3.5 min-w-0 flex-1">
         <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-b from-amber-200 via-amber-300 to-amber-400 border-[3px] border-[#2c1810] shadow-[0_3px_0_#2c1810] flex items-center justify-center shrink-0 p-1">
-          <img src="./assets/emoji_kadomatsu.webp" alt="🎍" class="emoji-asset-img w-full h-full object-contain scale-110" onerror="this.replaceWith(document.createTextNode('🎍'))">
+          <img src="./assets/emoji_kadomatsu.webp" alt="🎍" decoding="async" fetchpriority="high" class="emoji-asset-img w-full h-full object-contain" onerror="this.replaceWith(document.createTextNode('🎍'))">
         </div>
 
         <!-- 画面全体に対して中央寄せになるよう調整 -->
         <div class="min-w-0 flex-1 flex flex-col items-center text-center md:-ml-4">
           <div class="inline-flex items-center justify-center gap-2.5 bg-[#2c1810]/90 text-amber-200 text-xs sm:text-sm font-extrabold px-3.5 py-1 rounded-full border border-amber-300/40 shadow-sm mb-1.5">
-            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" class="emoji-asset-img w-6 h-6 sm:w-7 sm:h-7 shrink-0 -my-1" onerror="this.replaceWith(document.createTextNode('🎍'))">
+            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" decoding="async" class="emoji-asset-img w-6 h-6 sm:w-7 sm:h-7 shrink-0 -my-1" onerror="this.replaceWith(document.createTextNode('🎍'))">
             <span class="tracking-wide whitespace-nowrap">謹賀新年・モンサバ開運祭</span>
-            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" class="emoji-asset-img w-6 h-6 sm:w-7 sm:h-7 shrink-0 -my-1" onerror="this.replaceWith(document.createTextNode('🎍'))">
+            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" decoding="async" class="emoji-asset-img w-6 h-6 sm:w-7 sm:h-7 shrink-0 -my-1" onerror="this.replaceWith(document.createTextNode('🎍'))">
           </div>
 
           <h1 class="font-pop-title text-xl sm:text-2xl md:text-3xl text-amber-50 text-stroke-dark leading-[1.22] tracking-tight [text-wrap:balance] w-full text-center">
@@ -44,14 +44,14 @@
       <div class="flex items-center gap-2 self-end md:self-center shrink-0">
         <button id="btnModeToggle" class="btn-monsaba-sm bg-amber-50 hover:bg-white text-[#2c1810] font-extrabold px-3 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-2 shadow-[0_2px_0_#2c1810]">
           <span id="modeIcon" class="inline-flex items-center justify-center w-4 h-4 shrink-0">
-            <img src="./assets/emoji_star.webp" alt="⭐" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('⭐'))">
+            <img src="./assets/emoji_star.webp" alt="⭐" decoding="async" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('⭐'))">
           </span>
           <span id="modeText" class="whitespace-nowrap">推しタタ順位で運試し</span>
         </button>
 
         <button id="btnSoundToggle" class="btn-monsaba-sm bg-gradient-to-b from-amber-300 to-amber-400 hover:from-amber-200 hover:to-amber-300 text-[#2c1810] font-extrabold px-3 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-[0_2px_0_#2c1810]" title="効果音 ON/OFF">
           <span id="soundIcon" class="inline-flex items-center justify-center w-4 h-4 shrink-0">
-            <img src="./assets/emoji_sound_on.webp" alt="🔊" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('🔊'))">
+            <img src="./assets/emoji_sound_on.webp" alt="🔊" decoding="async" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('🔊'))">
           </span>
           <span class="hidden md:inline whitespace-nowrap" id="soundText">お囃子ON</span>
         </button>
@@ -68,11 +68,11 @@
         <div class="flex items-center gap-2 text-xs sm:text-sm font-extrabold">
           <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-600 border border-[#2c1810] animate-ping"></span>
           <span class="text-rose-700 inline-flex items-center gap-1.5" id="raceStatusLabel">
-            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" class="emoji-asset-img w-8 h-8 sm:w-10 sm:h-10 -my-1.5" onerror="this.replaceWith(document.createTextNode('🎍'))">
+            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" decoding="async" class="emoji-asset-img w-8 h-8 sm:w-10 sm:h-10 -my-1.5" onerror="this.replaceWith(document.createTextNode('🎍'))">
             <span>新春出走スタンバイOK！</span>
           </span>
           <span class="text-[#2c1810] hidden md:inline-flex items-center gap-1.5" id="raceCommentary">
-            <img src="./assets/emoji_torii.webp" alt="⛩️" class="emoji-asset-img w-6 h-6 sm:w-7 sm:h-7" onerror="this.replaceWith(document.createTextNode('⛩️'))">
+            <img src="./assets/emoji_torii.webp" alt="⛩️" decoding="async" class="emoji-asset-img w-6 h-6 sm:w-7 sm:h-7" onerror="this.replaceWith(document.createTextNode('⛩️'))">
             <span>初日の出の開運神社ゲートを目指してタタたちが大激走！</span>
           </span>
         </div>
@@ -87,10 +87,10 @@
       <div class="relative w-full h-12 bg-rose-950 rounded-xl border-2 border-[#2c1810] px-4 flex items-center shadow-inner" id="minimapContainer">
         <div class="w-full h-2.5 bg-amber-950/90 rounded-full relative" id="minimapTrack">
           <span class="absolute -left-4 -top-5 inline-flex z-10">
-            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" class="emoji-asset-img w-10 h-10 sm:w-12 sm:h-12" onerror="this.replaceWith(document.createTextNode('🎍'))">
+            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" decoding="async" class="emoji-asset-img w-10 h-10 sm:w-12 sm:h-12" onerror="this.replaceWith(document.createTextNode('🎍'))">
           </span>
           <span class="absolute -right-3.5 -top-4 inline-flex z-10">
-            <img src="./assets/emoji_torii.webp" alt="⛩️" class="emoji-asset-img w-8 h-8 sm:w-9 sm:h-9" onerror="this.replaceWith(document.createTextNode('⛩️'))">
+            <img src="./assets/emoji_torii.webp" alt="⛩️" decoding="async" class="emoji-asset-img w-8 h-8 sm:w-9 sm:h-9" onerror="this.replaceWith(document.createTextNode('⛩️'))">
           </span>
         </div>
       </div>
@@ -117,24 +117,24 @@
       <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
         <div class="flex items-center gap-2 flex-wrap">
           <button id="btnStartRace" class="btn-monsaba bg-gradient-to-b from-rose-500 to-rose-600 text-white font-pop-title px-5 py-2.5 rounded-2xl text-sm sm:text-base flex items-center gap-2">
-            <img src="./assets/emoji_taiko.webp" alt="🥁" class="emoji-asset-img w-5 h-5" onerror="this.replaceWith(document.createTextNode('🥁'))">
+            <img src="./assets/emoji_taiko.webp" alt="🥁" decoding="async" class="emoji-asset-img w-5 h-5" onerror="this.replaceWith(document.createTextNode('🥁'))">
             <span id="btnStartText">新春おみくじレース開始！</span>
           </button>
 
           <button id="btnResetRace" class="btn-monsaba bg-gradient-to-b from-amber-300 to-amber-400 text-[#2c1810] font-extrabold px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm inline-flex items-center gap-1">
-            <img src="./assets/emoji_reset.webp" alt="🔄" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('🔄'))">
+            <img src="./assets/emoji_reset.webp" alt="🔄" decoding="async" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('🔄'))">
             <span>リセット</span>
           </button>
 
           <button id="btnShowLastResult" class="hidden btn-monsaba bg-gradient-to-b from-emerald-400 to-emerald-500 text-[#2c1810] font-extrabold px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm inline-flex items-center gap-1">
-            <img src="./assets/emoji_scroll.webp" alt="📜" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('📜'))">
+            <img src="./assets/emoji_scroll.webp" alt="📜" decoding="async" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('📜'))">
             <span>おみくじ結果を見る</span>
           </button>
         </div>
 
         <div class="flex items-center gap-2">
           <button id="btnRandomizeFortunes" class="btn-monsaba-sm bg-purple-400 hover:bg-purple-300 text-[#2c1810] font-extrabold px-3 py-1.5 rounded-xl text-xs sm:text-sm inline-flex items-center gap-1.5 shadow-[0_2px_0_#2c1810]">
-            <img src="./assets/emoji_dice.webp" alt="🎲" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('🎲'))">
+            <img src="./assets/emoji_dice.webp" alt="🎲" decoding="async" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('🎲'))">
             <span>運勢シャッフル</span>
           </button>
         </div>
@@ -146,7 +146,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b-2 border-dashed border-[#2c1810]/30">
         <div>
           <h2 class="font-pop-title text-base sm:text-lg text-[#2c1810] flex items-center gap-2">
-            <img src="./assets/emoji_paw.webp" alt="🐾" class="emoji-asset-img w-5 h-5" onerror="this.replaceWith(document.createTextNode('🐾'))">
+            <img src="./assets/emoji_paw.webp" alt="🐾" decoding="async" class="emoji-asset-img w-5 h-5" onerror="this.replaceWith(document.createTextNode('🐾'))">
             <span>出走タタ一覧 ＆ 推し選択</span>
           </h2>
           <p class="text-xs sm:text-sm font-bold text-amber-900 mt-0.5" id="ruleDescriptionText">
@@ -166,9 +166,9 @@
       <div class="omikuji-card-wrap rounded-3xl p-4 sm:p-6 relative overflow-hidden">
         <div class="flex items-center justify-between gap-2 mb-2">
           <span class="bg-rose-600 text-white border-2 border-[#2c1810] text-xs font-extrabold px-3 py-1 rounded-full shadow-sm inline-flex items-center gap-1.5">
-            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" class="emoji-asset-img w-8 h-8 shrink-0 -my-1.5" onerror="this.replaceWith(document.createTextNode('🎍'))">
+            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" decoding="async" class="emoji-asset-img w-8 h-8 shrink-0 -my-1.5" onerror="this.replaceWith(document.createTextNode('🎍'))">
             <span>謹賀新年・モンサバ開運神社 御神籤</span>
-            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" class="emoji-asset-img w-8 h-8 shrink-0 -my-1.5" onerror="this.replaceWith(document.createTextNode('🎍'))">
+            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" decoding="async" class="emoji-asset-img w-8 h-8 shrink-0 -my-1.5" onerror="this.replaceWith(document.createTextNode('🎍'))">
           </span>
           <span id="resultRarityBadge" class="bg-amber-400 text-[#2c1810] border-2 border-[#2c1810] text-xs font-pop-title px-3 py-0.5 rounded-full shrink-0">
             SSR 初夢覚醒運！
@@ -177,7 +177,7 @@
 
         <div class="bg-white border-[3px] border-[#2c1810] rounded-2xl p-3 mb-3 flex items-center gap-3.5 shadow-[0_4px_0_#2c1810]">
           <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-b from-rose-100 via-amber-100 to-emerald-100 border-2 border-[#2c1810] flex items-center justify-center shrink-0 overflow-hidden p-1">
-            <img id="resultTataGif" src="" alt="当選タタ" class="w-full h-full object-contain">
+            <img id="resultTataGif" src="" alt="当選タタ" decoding="async" class="w-full h-full object-contain">
           </div>
           <div class="flex-1 min-w-0">
             <p class="text-xs sm:text-sm font-extrabold text-rose-600 leading-snug" id="resultTriggerReason">
@@ -238,12 +238,12 @@
 
         <div class="flex flex-wrap items-center justify-center gap-2">
           <button id="btnCopyShare" class="btn-monsaba flex-1 bg-sky-400 text-[#2c1810] font-extrabold py-2.5 px-3 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-1.5">
-            <img src="./assets/emoji_clipboard.webp" alt="📋" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('📋'))">
+            <img src="./assets/emoji_clipboard.webp" alt="📋" decoding="async" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('📋'))">
             <span>結果をコピーしてシェア</span>
           </button>
 
           <button id="btnRaceAgain" class="btn-monsaba flex-1 bg-rose-500 text-white font-extrabold py-2.5 px-3 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-1.5">
-            <img src="./assets/emoji_reset.webp" alt="🔄" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('🔄'))">
+            <img src="./assets/emoji_reset.webp" alt="🔄" decoding="async" class="emoji-asset-img w-4 h-4" onerror="this.replaceWith(document.createTextNode('🔄'))">
             <span>もう一回レースする</span>
           </button>
 
@@ -327,6 +327,12 @@
     const modal = createOmikujiModal(STATE, sound);
     const engine = createRaceEngine(STATE, DOM, renderer, cutin, roster, sound, modal.openOmikujiResultModal);
 
+    function applyHighQualityCanvasSmoothing() {
+      if (!ctx) return;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+    }
+
     function resizeCanvas() {
       if (!canvas || !ctx) return;
       const rect = canvas.parentElement.getBoundingClientRect();
@@ -339,12 +345,9 @@
       canvas.height = Math.round(viewHeight * dpr);
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      applyHighQualityCanvasSmoothing();
 
-// Canvas内の画像補間を高品質に設定
-ctx.imageSmoothingEnabled = true;
-ctx.imageSmoothingQuality = 'high';
-
-roster.syncRacerDomPositions();
+      roster.syncRacerDomPositions();
     }
 
     function renderLoop(timestamp) {
@@ -352,6 +355,7 @@ roster.syncRacerDomPositions();
       const dt = Math.min(0.05, (timestamp - STATE.lastTimestamp) / 1000);
       STATE.lastTimestamp = timestamp;
 
+      applyHighQualityCanvasSmoothing();
       engine.updateRace(dt);
       renderer.drawScene(dt);
       roster.syncRacerDomPositions();
