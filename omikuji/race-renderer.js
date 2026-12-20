@@ -1,3 +1,4 @@
+
 const CANVAS_EMOJI_MAP = {
   kadomatsu: { file: 'emoji_kadomatsu.webp', fallback: '🎍' },
   torii: { file: 'emoji_torii.webp', fallback: '⛩️' },
@@ -10,6 +11,23 @@ const CANVAS_EMOJI_MAP = {
 
 export function createCanvasRenderer(canvas, ctx, state, getView) {
   const canvasEmojiImgs = Object.create(null);
+
+  // 6レーン芝生画像
+  const raceGrassImg = new Image();
+  let raceGrassReady = false;
+
+  raceGrassImg.onload = () => {
+    raceGrassReady = true;
+  };
+
+  raceGrassImg.onerror = () => {
+    raceGrassReady = false;
+    console.warn(
+      '芝生画像を読み込めませんでした。従来のレーン表示を使用します。'
+    );
+  };
+
+  raceGrassImg.src = './assets/race_grass.webp';
 
   let cachedSkyGradient = null;
   let cachedSkyWidth = 0;
@@ -247,23 +265,72 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     ctx.lineWidth = 1.5;
     ctx.strokeRect(0, trackTop - 7, w, 7);
 
-    // レーン描画
-    for (let i = 0; i < laneCount; i++) {
-      const ly = trackTop + i * laneHeight;
+    // レーン描画：芝生画像を使用
+    if (
+      raceGrassReady &&
+      raceGrassImg.complete &&
+      raceGrassImg.naturalWidth > 0
+    ) {
+      ctx.save();
 
-      ctx.fillStyle = i % 2 === 0 ? '#7ed957' : '#68c942';
-      ctx.fillRect(0, ly, w, laneHeight);
-
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([10, 10]);
-
+      // コース範囲内だけに画像を表示
       ctx.beginPath();
-      ctx.moveTo(0, ly);
-      ctx.lineTo(w, ly);
-      ctx.stroke();
+      ctx.rect(0, trackTop, w, trackHeight);
+      ctx.clip();
 
-      ctx.setLineDash([]);
+      // 画像の縦横比を維持してコース全体に合わせる
+      const tileHeight = trackHeight;
+      const tileWidth =
+        tileHeight *
+        (raceGrassImg.naturalWidth / raceGrassImg.naturalHeight);
+
+      if (tileWidth > 0) {
+        // カメラ移動に合わせて横スクロール
+        const scale = w / getViewMeters();
+        const scrollOffset = positiveModulo(
+          (Number(state.cameraX) || 0) * scale,
+          tileWidth
+        );
+
+        // 画像を横方向に繰り返す
+        for (
+          let x = -scrollOffset;
+          x < w;
+          x += tileWidth
+        ) {
+          ctx.drawImage(
+            raceGrassImg,
+            x,
+            trackTop,
+            tileWidth,
+            trackHeight
+          );
+        }
+      }
+
+      ctx.restore();
+
+    } else {
+      // 画像読み込み前・失敗時は従来の芝生表示
+      for (let i = 0; i < laneCount; i++) {
+        const ly = trackTop + i * laneHeight;
+
+        ctx.fillStyle =
+          i % 2 === 0 ? '#7ed957' : '#68c942';
+
+        ctx.fillRect(0, ly, w, laneHeight);
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([10, 10]);
+
+        ctx.beginPath();
+        ctx.moveTo(0, ly);
+        ctx.lineTo(w, ly);
+        ctx.stroke();
+
+        ctx.setLineDash([]);
+      }
     }
 
     // スタート地点
