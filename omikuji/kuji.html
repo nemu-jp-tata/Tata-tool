@@ -260,6 +260,26 @@
     通知メッセージ
   </div>
 
+  <script>
+    // 画像が存在しない場合は alt の絵文字へ自動フォールバック（キャプチャフェーズで動的要素にも対応）
+    window.addEventListener('error', (event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLImageElement)) return;
+      if (target.id === 'resultTataGif') return;
+      if (target.dataset.fallbackApplied === '1') return;
+      target.dataset.fallbackApplied = '1';
+
+      const fallbackText = (target.alt || '').trim();
+      if (!fallbackText) return;
+
+      const span = document.createElement('span');
+      span.className = 'leading-none select-none shrink-0';
+      span.setAttribute('aria-hidden', 'true');
+      span.textContent = fallbackText;
+      target.replaceWith(span);
+    }, true);
+  </script>
+
   <script type="module">
     import { FIXED_RACER_COUNT } from './racers-data.js';
     import { SoundEngine } from './sound-engine.js';
