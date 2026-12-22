@@ -1,21 +1,37 @@
 // ui-helpers.js
 
+function escapeAttr(value) {
+  return String(value ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
+}
+
+function escapeText(value) {
+  return String(value ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
+}
+
 /**
  * 絵文字画像のHTMLを生成する
  * 画像が読み込めない場合はfallbackEmojiを表示する
  */
 export function getEmojiImgHtml(assetFile, fallbackEmoji, sizeClass = 'w-4 h-4') {
-  const img = document.createElement('img');
+  const safeSrc = escapeAttr(`./assets/${assetFile}`);
+  const safeAlt = escapeAttr(fallbackEmoji);
+  const safeClass = escapeAttr(`emoji-asset-img ${sizeClass} object-contain`);
+  const safeFallback = escapeText(fallbackEmoji);
 
-  img.src = `./assets/${assetFile}`;
-  img.alt = fallbackEmoji;
-  img.className = `emoji-asset-img ${sizeClass}`;
-
-  img.onerror = function () {
-    this.replaceWith(document.createTextNode(fallbackEmoji));
-  };
-
-  return img.outerHTML;
+  return [
+    '<span class="inline-flex items-center justify-center shrink-0">',
+    `<img src="${safeSrc}" alt="${safeAlt}" loading="eager" decoding="sync" class="${safeClass}" onerror="this.classList.add('hidden'); if (this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');">`,
+    `<span class="hidden leading-none select-none" aria-hidden="true">${safeFallback}</span>`,
+    '</span>'
+  ].join('');
 }
 
 /**
@@ -25,16 +41,23 @@ export function renderEmojiInto(el, assetFile, fallbackEmoji, sizeClass = 'w-4 h
   if (!el) return;
 
   const img = document.createElement('img');
-
   img.src = `./assets/${assetFile}`;
   img.alt = fallbackEmoji;
-  img.className = `emoji-asset-img ${sizeClass}`;
+  img.loading = 'eager';
+  img.decoding = 'sync';
+  img.className = `emoji-asset-img ${sizeClass} object-contain`;
 
-  img.onerror = function () {
-    this.replaceWith(document.createTextNode(fallbackEmoji));
-  };
+  const fallback = document.createElement('span');
+  fallback.className = 'hidden leading-none select-none';
+  fallback.setAttribute('aria-hidden', 'true');
+  fallback.textContent = fallbackEmoji;
 
-  el.replaceChildren(img);
+  img.addEventListener('error', () => {
+    img.classList.add('hidden');
+    fallback.classList.remove('hidden');
+  }, { once: true });
+
+  el.replaceChildren(img, fallback);
 }
 
 /**
