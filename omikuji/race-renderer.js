@@ -8,60 +8,24 @@ const CANVAS_EMOJI_MAP = {
   dango: { file: 'emoji_dango.webp', fallback: '🍡' }
 };
 
+function loadSceneImage(file) {
+  const img = new Image();
+  img.decoding = 'async';
+  img.src = `./assets/${file}`;
+  return img;
+}
+
 export function createCanvasRenderer(canvas, ctx, state, getView) {
-  const canvasEmojiImgs = Object.create(null);
-
   const sceneImages = {
-    sky: new Image(),
-    fuji: new Image(),
-    sun: new Image(),
-    grass: new Image()
+    sky: loadSceneImage('sky.webp'),
+    fuji: loadSceneImage('fuji.webp'),
+    sun: loadSceneImage('sun.webp'),
+    grass: loadSceneImage('race_grass.webp')
   };
 
-  const sceneImageReady = {
-    sky: false,
-    fuji: false,
-    sun: false,
-    grass: false
-  };
-
-  const sceneImageFiles = {
-    sky: 'sky.webp',
-    fuji: 'fuji.webp',
-    sun: 'sun.webp',
-    grass: 'race_grass.webp'
-  };
-
-  Object.entries(sceneImageFiles).forEach(([key, file]) => {
-    const img = sceneImages[key];
-    img.decoding = 'async';
-
-    img.onload = () => {
-      sceneImageReady[key] = true;
-    };
-
-    img.onerror = () => {
-      sceneImageReady[key] = false;
-      console.warn(`${file} の読み込みに失敗しました。`);
-    };
-
-    img.src = `./assets/${file}`;
-  });
-
-  Object.entries(CANVAS_EMOJI_MAP).forEach(([key, cfg]) => {
-    const img = new Image();
-    img.decoding = 'async';
-
-    img.onload = () => {
-      canvasEmojiImgs[key] = img;
-    };
-
-    img.onerror = () => {
-      delete canvasEmojiImgs[key];
-    };
-
-    img.src = `./assets/${cfg.file}`;
-  });
+  const canvasEmojiImgs = Object.fromEntries(
+    Object.entries(CANVAS_EMOJI_MAP).map(([key, cfg]) => [key, loadSceneImage(cfg.file)])
+  );
 
   // =========================================
   // 基本設定
@@ -142,7 +106,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
 
-    if (src && srcW > 0 && srcH > 0) {
+    if (src && src.complete && srcW > 0 && srcH > 0) {
       const aspect = srcW / srcH;
 
       let drawWidth = size;
@@ -202,7 +166,6 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     const cameraX = Number(state.cameraX) || 0;
 
     if (
-      sceneImageReady.sky &&
       sceneImages.sky.complete &&
       sceneImages.sky.naturalWidth > 0
     ) {
@@ -224,7 +187,6 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     }
 
     if (
-      sceneImageReady.fuji &&
       sceneImages.fuji.complete &&
       sceneImages.fuji.naturalWidth > 0
     ) {
@@ -239,7 +201,6 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     }
 
     if (
-      sceneImageReady.sun &&
       sceneImages.sun.complete &&
       sceneImages.sun.naturalWidth > 0
     ) {
@@ -261,7 +222,6 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
 
   function drawRaceGrass(w, trackTop, trackBottom, trackHeight, laneCount) {
     if (
-      sceneImageReady.grass &&
       sceneImages.grass.complete &&
       sceneImages.grass.naturalWidth > 0
     ) {
@@ -494,10 +454,12 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       const laneCenterY = trackTop + (lane + 0.5) * laneHeight;
       const isOshi = r.id === state.selectedOshiId && state.ruleMode === 'oshi';
       const shadowY = laneCenterY + 18;
+      const scale = Number.isFinite(r.scale) && r.scale > 0 ? r.scale : 1;
+      const radiusX = (isOshi ? 22 : 16) * scale;
 
       ctx.fillStyle = isOshi ? 'rgba(250, 204, 21, 0.6)' : 'rgba(44, 24, 16, 0.25)';
       ctx.beginPath();
-      ctx.ellipse(rx, shadowY, isOshi ? 22 : 16, 5, 0, 0, Math.PI * 2);
+      ctx.ellipse(rx, shadowY, radiusX, 5, 0, 0, Math.PI * 2);
       ctx.fill();
 
       if (isOshi) {
