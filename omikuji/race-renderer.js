@@ -37,7 +37,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     img.decoding = 'async';
 
     img.onload = () => {
-      sceneImageReady[key] = true;
+      sceneImageReady[key] = img.naturalWidth > 0 && img.naturalHeight > 0;
     };
 
     img.onerror = () => {
@@ -53,7 +53,11 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     img.decoding = 'async';
 
     img.onload = () => {
-      canvasEmojiImgs[key] = img;
+      if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+        canvasEmojiImgs[key] = img;
+      } else {
+        delete canvasEmojiImgs[key];
+      }
     };
 
     img.onerror = () => {
@@ -142,7 +146,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
 
-    if (src && srcW > 0 && srcH > 0) {
+    if (src && src.complete && srcW > 0 && srcH > 0) {
       const aspect = srcW / srcH;
 
       let drawWidth = size;
@@ -316,9 +320,9 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
 
       ctx.restore();
     } else {
-      const laneHeight = trackHeight / laneCount;
+      const laneHeight = laneCount > 0 ? trackHeight / laneCount : trackHeight;
 
-      for (let i = 0; i < laneCount; i++) {
+      for (let i = 0; i < Math.max(1, laneCount); i++) {
         const ly = trackTop + i * laneHeight;
         ctx.fillStyle = i % 2 === 0 ? '#7ed957' : '#68c942';
         ctx.fillRect(0, ly, w, laneHeight);
