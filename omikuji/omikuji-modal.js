@@ -34,6 +34,19 @@ function applyPopClasses(el, classesToAdd = [], classesToRemove = []) {
   classesToAdd.forEach(cls => el.classList.add(cls));
 }
 
+export function setOmikujiModalVisible(visible) {
+  const modal = document.getElementById('omikujiModal');
+  if (!modal) return;
+
+  if (visible) {
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  } else {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+}
+
 function applyPopModalTheme(fortuneTitle = '') {
   const modal = document.getElementById('omikujiModal');
   if (modal) {
@@ -74,26 +87,20 @@ function applyPopModalTheme(fortuneTitle = '') {
   const titleEl = document.getElementById('resultFortuneTitle');
   if (titleEl) {
     const t = String(fortuneTitle || '');
-    let gradientClass = 'from-[#fb7185] via-[#f43f5e] to-[#fb923c]';
+    let colorClass = 'text-[#e11d48]';
 
     if (t.includes('超大吉') || t.includes('極大吉') || t.includes('SSR')) {
-      gradientClass = 'from-[#fef08a] via-[#f59e0b] to-[#ea580c]';
+      colorClass = 'text-[#ea580c]';
     } else if (t.includes('末吉') || t.includes('小吉')) {
-      gradientClass = 'from-[#38bdf8] to-[#0284c7]';
+      colorClass = 'text-[#0284c7]';
     } else if (t.includes('凶')) {
-      gradientClass = 'from-[#94a3b8] to-[#334155]';
+      colorClass = 'text-[#334155]';
     }
 
     applyPopClasses(
       titleEl,
-      [
-        'font-black',
-        'bg-gradient-to-b',
-        ...gradientClass.split(' '),
-        'bg-clip-text',
-        'text-transparent',
-        'drop-shadow-[2px_2px_0_#2c1810]'
-      ]
+      ['font-black', colorClass, 'drop-shadow-[2px_2px_0_#2c1810]'],
+      ['text-transparent', 'bg-clip-text', 'bg-gradient-to-b']
     );
   }
 
@@ -139,7 +146,6 @@ export function createOmikujiModal(state, sound) {
       ? state.racers
       : [];
 
-    // 結果対象のタタを決定
     let targetRacer = finishOrder[0] || racers[0];
 
     if (state.ruleMode === 'oshi') {
@@ -152,13 +158,11 @@ export function createOmikujiModal(state, sound) {
       }
     }
 
-    // 対象タタが存在しない場合は処理を中断
     if (!targetRacer) {
       console.warn('おみくじ結果を表示できません。対象タタが見つかりません。');
       return;
     }
 
-    // 順位を取得
     const finishIndex = finishOrder.findIndex(
       r => r && r.id === targetRacer.id
     );
@@ -172,7 +176,6 @@ export function createOmikujiModal(state, sound) {
       fallbackRank
     );
 
-    // 運勢を取得
     let fortune;
 
     if (state.ruleMode === 'oshi') {
@@ -186,13 +189,11 @@ export function createOmikujiModal(state, sound) {
       fortune = generateFortuneForRank(assignedRank);
     }
 
-    // 運勢データが取得できなかった場合の保険
     if (!fortune || typeof fortune !== 'object') {
       console.warn('運勢データを取得できませんでした。');
       return;
     }
 
-    // 元データを直接変更しない
     fortune = { ...fortune };
 
     if (state.ruleMode !== 'oshi') {
@@ -201,7 +202,6 @@ export function createOmikujiModal(state, sound) {
         fortune.title;
     }
 
-    // 表示用テキスト
     const racerName = String(targetRacer.name || '名無しのタタ');
 
     const triggerText = state.ruleMode === 'oshi'
@@ -211,7 +211,6 @@ export function createOmikujiModal(state, sound) {
     const poemBody = cleanPoemText(fortune.poem);
     const fullPoem = `クレイジー博士のポエム\n${poemBody}`;
 
-    // 結果データを保存
     state.lastResultData = {
       racerName,
       rank,
@@ -228,14 +227,12 @@ export function createOmikujiModal(state, sound) {
       flipX: !!targetRacer.flipX
     };
 
-    // ファンファーレ
     try {
       sound?.playFanfare?.();
     } catch (err) {
       console.warn('ファンファーレを再生できませんでした。', err);
     }
 
-    // キャラクター画像
     const resImg = document.getElementById('resultTataGif');
 
     if (resImg) {
@@ -255,12 +252,10 @@ export function createOmikujiModal(state, sound) {
         : 'scaleX(1)';
     }
 
-    // 運勢情報
     setText('resultRarityBadge', fortune.rarity ? `✦ ${fortune.rarity} ✦` : '');
     setText('resultTriggerReason', triggerText);
     setText('resultFortuneTitle', fortune.title);
 
-    // ポエム
     const poemEl = document.getElementById('resultPoem');
 
     if (poemEl) {
@@ -278,7 +273,6 @@ export function createOmikujiModal(state, sound) {
       poemEl.appendChild(bodyDiv);
     }
 
-    // 属性アイコン
     renderEmojiInto(
       document.getElementById('resultElementIcon'),
       targetRacer.elementAsset,
@@ -291,7 +285,6 @@ export function createOmikujiModal(state, sound) {
       `${targetRacer.element || ''}属性 / ${targetRacer.skill || ''}`
     );
 
-    // 開運アイテム
     renderEmojiInto(
       document.getElementById('resultItemIcon'),
       fortune.itemAsset,
@@ -305,7 +298,6 @@ export function createOmikujiModal(state, sound) {
     setText('resultWork', fortune.work);
     setText('resultLove', fortune.love);
 
-    // 順位一覧
     const rankListEl = document.getElementById('resultRankingList');
 
     if (rankListEl) {
@@ -315,7 +307,6 @@ export function createOmikujiModal(state, sound) {
         if (!r) return;
 
         const span = document.createElement('span');
-
         const isHighlight = r.id === targetRacer.id;
 
         span.className = `px-3 py-0.5 rounded-full border-[2.5px] border-[#2c1810] font-black shadow-[2px_2px_0_#2c1810] ${
@@ -325,27 +316,18 @@ export function createOmikujiModal(state, sound) {
         }`;
 
         span.textContent = `${idx + 1}位:${r.name || '名無しのタタ'}`;
-
         rankListEl.appendChild(span);
       });
     }
 
-    // POPアニメ調スタイルを適用
     applyPopModalTheme(fortune.title);
 
-    // 結果表示ボタン
     const lastResultButton = document.getElementById('btnShowLastResult');
-
     if (lastResultButton) {
       lastResultButton.classList.remove('hidden');
     }
 
-    // おみくじモーダル
-    const modal = document.getElementById('omikujiModal');
-
-    if (modal) {
-      modal.classList.remove('hidden');
-    }
+    setOmikujiModalVisible(true);
   }
 
   async function shareCurrentResult() {
@@ -356,7 +338,6 @@ export function createOmikujiModal(state, sound) {
 
     const d = state.lastResultData;
     const fortune = d.fortune || {};
-
     const poemText = d.poemBody || cleanPoemText(fortune.poem);
 
     const shareText =
@@ -367,7 +348,6 @@ export function createOmikujiModal(state, sound) {
       `【開運アイテム】${fortune.itemIcon || ''}${fortune.itemName || ''}\n` +
       `クレイジー博士のポエム：${poemText}`;
 
-    // テキストをクリップボードへコピー
     let textCopied = false;
 
     try {
@@ -375,14 +355,12 @@ export function createOmikujiModal(state, sound) {
         await navigator.clipboard.writeText(shareText);
         textCopied = true;
       }
-    } catch (err) {
-      // 非対応・拒否の場合は下の方法を試す
+    } catch (_err) {
+      // フォールバックへ
     }
 
-    // 従来方式のコピー処理
     if (!textCopied) {
       const textarea = document.createElement('textarea');
-
       textarea.value = shareText;
       textarea.style.position = 'fixed';
       textarea.style.left = '-9999px';
@@ -394,7 +372,6 @@ export function createOmikujiModal(state, sound) {
       try {
         textarea.focus();
         textarea.select();
-
         textCopied = document.execCommand('copy');
       } catch (err) {
         console.warn('テキストのコピーに失敗しました。', err);
@@ -403,7 +380,6 @@ export function createOmikujiModal(state, sound) {
       }
     }
 
-    // 画像共有・ダウンロード
     const currentSpriteSrc =
       document.getElementById('resultTataGif')?.src ||
       d.spriteSrc ||
