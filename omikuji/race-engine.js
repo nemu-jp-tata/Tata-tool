@@ -129,8 +129,8 @@ export function createRaceEngine(
     state.slowMoFactor = 1.0;
     state.commentaryCooldown = 0;
 
-    // レースごとに1回だけ抽選（毎回必ず起きないようにする）
-    const dramaChancePerRace = 0.35;
+    // 調子補正のブレと合わせて10連勝が約1%（単発約63%）に収まりやすい逆転抽選率
+    const dramaChancePerRace = 0.22;
     state.dramaScheduled = Math.random() < dramaChancePerRace;
     state.dramaTriggered = false;
     state.guaranteedWinnerId = null;
@@ -315,14 +315,25 @@ export function createRaceEngine(
       if (gap >= 35) {
         state.dramaTriggered = true;
 
-        // 50%で先頭大ブレーキ、50%で最後尾爆走
-        if (Math.random() < 0.5) {
+        const isOshiFront =
+          frontRunner.id === state.selectedOshiId &&
+          state.ruleMode === 'oshi';
+        const isOshiLast =
+          lastRunner.id === state.selectedOshiId &&
+          state.ruleMode === 'oshi';
+
+        // 推しタタが先頭のときはブレーキ対象から外し、調子悪化時だけ波乱を残す
+        if (Math.random() < 0.5 && !isOshiFront) {
+          const nonOshiCandidates = sortedActive.filter(
+            (r, idx) =>
+              idx > 0 &&
+              !(r.id === state.selectedOshiId && state.ruleMode === 'oshi')
+          );
+
           const challenger =
-            sortedActive.length >= 3
-              ? sortedActive[
-                  1 + Math.floor(
-                    Math.random() * (sortedActive.length - 1)
-                  )
+            nonOshiCandidates.length > 0
+              ? nonOshiCandidates[
+                  Math.floor(Math.random() * nonOshiCandidates.length)
                 ]
               : lastRunner;
 
@@ -366,37 +377,48 @@ export function createRaceEngine(
 
           return;
         } else {
-          lastRunner.stateEffect = 'SUPER_SURGE';
-          lastRunner.effectTimer = 999;
+          const oshiActive =
+            state.ruleMode === 'oshi'
+              ? state.racers.find(
+                  r => r.id === state.selectedOshiId && !r.finished
+                )
+              : null;
 
-          lockFirstPlaceToRacer(lastRunner.id);
+          const surgeTarget = isOshiLast
+            ? lastRunner
+            : (oshiActive || lastRunner);
+
+          surgeTarget.stateEffect = 'SUPER_SURGE';
+          surgeTarget.effectTimer = 999;
+
+          lockFirstPlaceToRacer(surgeTarget.id);
 
           playSound('playBoost');
 
-          const lastName = escapeHtml(lastRunner.name);
+          const surgeName = escapeHtml(surgeTarget.name);
 
           cutin.showMidRaceCutin(
-            `<span>🔥</span><span>一発逆転！最後尾「${lastName}」爆走ごぼう抜き！！</span>`,
+            `<span>🔥</span><span>一発逆転！「${surgeName}」爆走ごぼう抜き！！</span>`,
             'surge',
             1100
           );
 
           spawnFloatingText(
-            lastRunner.x,
-            lastRunner.lane,
-            '🔥 最後尾から爆走ごぼう抜き！！',
+            surgeTarget.x,
+            surgeTarget.lane,
+            '🔥 爆走ごぼう抜き！！',
             '#fde047'
           );
 
           spawnParticles(
-            lastRunner.x,
-            lastRunner.lane,
+            surgeTarget.x,
+            surgeTarget.lane,
             '#fb923c',
             16
           );
 
           updateCommentary(
-            `<span>🔥</span><span>最後尾の「${lastName}」が爆走ごぼう抜きで1位を奪取！！</span>`,
+            `<span>🔥</span><span>「${surgeName}」が爆走ごぼう抜きで1位を奪取！！</span>`,
             2.2
           );
 
@@ -456,7 +478,8 @@ export function createRaceEngine(
 
       const catchupBonus = rankRatio * 15;
 
-      const oshiBonus = isOshi ? 4.5 : 0;
+      // 調子補正の揺らぎを織り込みつつ、単発約63%（10連勝約1%）を狙う推し補正
+      const oshiBonus = isOshi ? 8.2 : 0;
 
       const randomSwing =
         (Math.random() - 0.49) * 28;
@@ -468,7 +491,7 @@ export function createRaceEngine(
       const boostBonus = r.conditionMods?.boostBonus ?? 0;
 
       const boostChance =
-        Math.max(0.05, (isOshi ? 0.34 : 0.25) + boostBonus) *
+        Math.max(0.05, (isOshi ? 0.40 : 0.24) + boostBonus) *
         effectiveDt;
 
       if (
@@ -564,7 +587,7 @@ export function createRaceEngine(
         r.id !== guaranteedWinner.id &&
         state.racersFinishedCount === 0
       ) {
-        currentSpeed *= 0.62;
+        currentSpeed *= 0.60;
       }
 
       r.speed = Math.max(18, currentSpeed);
