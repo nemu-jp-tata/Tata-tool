@@ -383,7 +383,11 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     if (reasonEl) reasonEl.textContent = resultData.triggerReason;
     if (titleEl) titleEl.textContent = resultData.title;
     if (poemEl) {
-      poemEl.innerHTML = `<p class="font-extrabold text-sm sm:text-base text-[#2c1810]">「${resultData.poem}」</p>`;
+      poemEl.className =
+        'bg-purple-50 border-2 border-purple-400 rounded-2xl p-3 mb-3 text-center';
+      poemEl.innerHTML =
+        `<div class="text-[11px] font-extrabold text-purple-700 mb-0.5">クレイジー博士のポエム</div>` +
+        `<p class="font-extrabold text-sm sm:text-base text-purple-950">${resultData.poem}</p>`;
     }
 
     if (elemIconEl) {
