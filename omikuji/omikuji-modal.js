@@ -29,12 +29,13 @@ const STREAK_BANNER_CLASSES = [
   'text-[#2c1810]'
 ];
 
-function resolveStreakTier(current) {
-  const count = Math.max(0, Math.floor(Number(current) || 0));
+function resolveStreakTier(streakCount) {
+  const count = Math.max(0, Math.floor(Number(streakCount) || 0));
 
   if (count >= 5) {
     return {
       key: 'legend',
+      count,
       title: '伝説の開運神',
       badgeText: `👑 ${count}連勝・伝説の開運神`,
       bannerClass:
@@ -50,6 +51,7 @@ function resolveStreakTier(current) {
   if (count >= 3) {
     return {
       key: 'master',
+      count,
       title: '破竹の開運マスター',
       badgeText: `🔥 ${count}連勝・破竹の開運マスター`,
       bannerClass:
@@ -65,6 +67,7 @@ function resolveStreakTier(current) {
   if (count >= 1) {
     return {
       key: 'starter',
+      count,
       title: '幸先の良いスタート',
       badgeText: `✨ ${count}連勝・幸先の良いスタート`,
       bannerClass: 'bg-emerald-200 text-[#2c1810]',
@@ -78,8 +81,9 @@ function resolveStreakTier(current) {
 
   return {
     key: 'reset',
+    count: 0,
     title: '仕切り直しの参拝',
-    badgeText: '🎍 連勝リセット・仕切り直しの参拝',
+    badgeText: '🎍 仕切り直しの参拝',
     bannerClass: 'bg-amber-200 text-[#2c1810]',
     cardDecoClasses: []
   };
@@ -219,7 +223,9 @@ export function createOmikujiModal(state, sound, hooks = {}) {
 
   function syncModalStreakBanner() {
     const { current, best } = state.streak;
-    const tier = resolveStreakTier(current);
+    // 連勝して負けた場合でも、これまで達成した最も良い記録（best）を優先表示
+    const displayCount = Math.max(current, best);
+    const tier = resolveStreakTier(displayCount);
 
     applyStreakCardDecoration(tier);
 
@@ -237,10 +243,12 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     const newBestTag = lastStreakOutcome.isNewBest ? ' ★自己ベスト更新！' : '';
     const guideText = lastStreakOutcome.won
       ? '次のレースも1位で連勝継続！推しタタの調子は固定のまま、対戦相手と調子が入れ替わります。'
-      : '連勝チャレンジ終了！次のレースから推しタタの調子も再抽選されます。';
+      : displayCount > 0
+        ? `今回の連勝は途切れましたが、達成記録（最高 ${best}連勝）を刻みました！次から推しタタの調子も再抽選されます。`
+        : '連勝チャレンジ開始！次のレースから推しタタの調子も再抽選されます。';
 
     const summaryLine =
-      current > 0
+      displayCount > 0
         ? `${tier.badgeText}（最高 ${best}連勝${newBestTag}）`
         : `${tier.badgeText}（最高 ${best}連勝）`;
 
@@ -374,6 +382,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
   }
 
   function buildImagePayload(data, target) {
+    const displayStreak = Math.max(state.streak.current, state.streak.best);
     return {
       racerName: target?.name || 'タタ',
       spriteSrc: target?.spriteSrc || '',
@@ -384,7 +393,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
       elementIcon: target?.elementIcon || '🌿',
       elementAsset: target?.elementAsset || 'emoji_grass.webp',
       skill: target?.skill || '',
-      streak: state.streak.current,
+      streak: displayStreak,
       bestStreak: state.streak.best,
       fortune: {
         rarity: data.rarity,
