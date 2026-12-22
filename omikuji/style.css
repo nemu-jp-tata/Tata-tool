@@ -1,7 +1,7 @@
 /* =========================================================
    モンスターサバイバル 新年タタおみくじ大レース
    Modern Japanese festival / mobile-first redesign
-   Color tuning: warm Japanese modern
+   Color tuning: warm Japanese modern + subtle POP accent
    ========================================================= */
 
 :root {
@@ -29,8 +29,17 @@
   --blue: #496c83;
   --blue-pale: #dce7ed;
 
+  /* やり過ぎない範囲のPOPアニメ調アクセント */
+  --pop-ink: #2c1810;
+  --pop-red: #f43f5e;
+  --pop-orange: #fb923c;
+  --pop-yellow: #facc15;
+  --pop-sky: #7dd3fc;
+  --pop-pink: #f9a8d4;
+
   --shadow-card: 0 8px 24px rgba(53, 45, 34, .09);
   --shadow-float: 0 14px 38px rgba(35, 31, 28, .22);
+  --shadow-pop-sm: 2px 2px 0 rgba(44, 24, 16, .22);
 
   --radius-lg: 22px;
   --radius-md: 15px;
@@ -50,8 +59,8 @@ body {
   color: var(--ink) !important;
   background: var(--paper) !important;
   background-image:
-    radial-gradient(circle at 8% 4%, rgba(167,125,55,.09), transparent 26rem),
-    radial-gradient(circle at 94% 22%, rgba(169,67,73,.065), transparent 30rem) !important;
+    radial-gradient(circle at 8% 4%, rgba(250,204,21,.12), transparent 26rem),
+    radial-gradient(circle at 94% 22%, rgba(244,63,94,.08), transparent 30rem) !important;
   font-family: 'M PLUS Rounded 1c', sans-serif !important;
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
@@ -61,7 +70,7 @@ body {
 button { font: inherit; cursor: pointer; }
 
 button:focus-visible {
-  outline: 3px solid rgba(167,125,55,.7);
+  outline: 3px solid rgba(251,146,60,.75);
   outline-offset: 3px;
 }
 
@@ -91,11 +100,11 @@ img { max-width: 100%; }
   background-image: linear-gradient(
     110deg,
     #592832 0%,
-    #783640 58%,
-    #592832 100%
+    #8c3442 58%,
+    #6b2e38 100%
   ) !important;
   border: 0 !important;
-  border-bottom: 1px solid rgba(255,255,255,.16) !important;
+  border-bottom: 2px solid rgba(250,204,21,.35) !important;
   box-shadow: 0 5px 22px rgba(54, 29, 34, .2) !important;
 }
 
@@ -108,9 +117,9 @@ img { max-width: 100%; }
   width: 88px !important;
   height: 88px !important;
   padding: 7px !important;
-  border: 1px solid rgba(255,255,255,.26) !important;
+  border: 1px solid rgba(255,255,255,.28) !important;
   border-radius: 19px !important;
-  background: rgba(255,255,255,.12) !important;
+  background: rgba(255,255,255,.14) !important;
   box-shadow: none !important;
 }
 
@@ -122,36 +131,36 @@ img { max-width: 100%; }
 }
 
 .site-header .tracking-wide {
-  color: #e8c994 !important;
+  color: #fde68a !important;
   letter-spacing: .08em !important;
 }
 
 .site-header .inline-flex.items-center.justify-center.gap-2\.5 {
   padding: 4px 12px !important;
   margin-bottom: 6px !important;
-  color: #f1d9aa !important;
-  background: rgba(28,25,29,.28) !important;
-  border: 1px solid rgba(243,223,186,.3) !important;
+  color: #fef08a !important;
+  background: rgba(44,24,16,.34) !important;
+  border: 1px solid rgba(254,240,138,.42) !important;
   border-radius: 999px !important;
   box-shadow: none !important;
 }
 
 .site-header button {
   min-height: 40px;
-  border: 1px solid rgba(255,255,255,.2) !important;
+  border: 1.5px solid rgba(44,24,16,.32) !important;
   border-radius: 12px !important;
-  box-shadow: none !important;
+  box-shadow: var(--shadow-pop-sm) !important;
   transition: transform .16s ease, background .16s ease, filter .16s ease;
 }
 
 .site-header #btnModeToggle {
-  background: #f6ecda !important;
+  background: #fffbeb !important;
   color: var(--red-deep) !important;
 }
 
 .site-header #btnSoundToggle {
-  background: #d9c18f !important;
-  color: #40372c !important;
+  background: #fde047 !important;
+  color: var(--pop-ink) !important;
 }
 
 .site-header button:active { transform: translateY(1px); }
@@ -165,14 +174,14 @@ img { max-width: 100%; }
 
 .monsaba-panel {
   background: rgba(255,253,247,.98) !important;
-  border: 1px solid var(--line) !important;
+  border: 1.5px solid var(--line) !important;
   border-radius: var(--radius-lg) !important;
   box-shadow: var(--shadow-card) !important;
 }
 
 .monsaba-subpanel {
   background: #f8f5ed !important;
-  border: 1px solid var(--line) !important;
+  border: 1.5px solid var(--line) !important;
   border-radius: var(--radius-md) !important;
   box-shadow: 0 3px 12px rgba(53,45,34,.06) !important;
 }
@@ -182,12 +191,12 @@ img { max-width: 100%; }
   min-height: 46px;
   padding: 8px 13px !important;
   background: #eee5d5 !important;
-  border: 1px solid #dcd0ba !important;
+  border: 1.5px solid #dcd0ba !important;
   border-radius: 13px !important;
 }
 
 #raceStatusLabel {
-  color: #71323a !important;
+  color: #881337 !important;
   font-weight: 900;
 }
 
@@ -199,7 +208,7 @@ img { max-width: 100%; }
 #distanceDisplay {
   padding: 5px 11px !important;
   color: #fffaf0 !important;
-  background: #55594d !important;
+  background: #474a42 !important;
   border: 1px solid #686b5c !important;
   border-radius: 999px !important;
   font-variant-numeric: tabular-nums;
@@ -209,15 +218,15 @@ img { max-width: 100%; }
 #minimapContainer {
   height: 48px !important;
   padding: 0 18px !important;
-  background: #55594d !important;
-  border: 1px solid #747666 !important;
+  background: #4d5146 !important;
+  border: 1.5px solid #747666 !important;
   border-radius: 14px !important;
   box-shadow: inset 0 2px 5px rgba(25,28,21,.2) !important;
 }
 
 #minimapTrack {
   height: 7px !important;
-  background: #aaa58f !important;
+  background: #b8b29a !important;
   border-radius: 99px !important;
 }
 
@@ -229,7 +238,7 @@ img { max-width: 100%; }
 #raceViewport {
   min-height: 260px;
   background: #d9d6c8 !important;
-  border: 1px solid #c8c0af !important;
+  border: 1.5px solid #c8c0af !important;
   border-radius: 18px !important;
   box-shadow: inset 0 1px 5px rgba(34,31,25,.12) !important;
 }
@@ -237,28 +246,28 @@ img { max-width: 100%; }
 #raceCanvas { display: block; }
 
 #overlayText {
-  color: #fff2d9 !important;
-  background: rgba(91,43,51,.96) !important;
-  border: 1px solid rgba(224,192,132,.9) !important;
+  color: #fffdf7 !important;
+  background: rgba(136,19,55,.95) !important;
+  border: 2px solid #facc15 !important;
   border-radius: 18px !important;
-  box-shadow: 0 12px 32px rgba(0,0,0,.26) !important;
-  text-shadow: 0 2px 10px rgba(0,0,0,.28) !important;
+  box-shadow: 4px 4px 0 rgba(44,24,16,.35) !important;
+  text-shadow: 0 2px 10px rgba(0,0,0,.25) !important;
 }
 
 #photoFinishBadge {
   color: #fff !important;
-  background: #a94349 !important;
-  border: 1px solid rgba(255,255,255,.5) !important;
+  background: var(--pop-red) !important;
+  border: 1.5px solid #fff !important;
   border-radius: 999px !important;
-  box-shadow: 0 4px 12px rgba(0,0,0,.2) !important;
+  box-shadow: var(--shadow-pop-sm) !important;
 }
 
 /* Buttons */
 .btn-monsaba,
 .btn-monsaba-sm {
-  border: 1px solid rgba(48,49,46,.13) !important;
+  border: 1.5px solid rgba(44,24,16,.28) !important;
   border-radius: 13px !important;
-  box-shadow: 0 3px 9px rgba(48,49,46,.12) !important;
+  box-shadow: var(--shadow-pop-sm) !important;
   transition: transform .16s ease, box-shadow .16s ease, filter .16s ease !important;
 }
 
@@ -268,19 +277,19 @@ img { max-width: 100%; }
 }
 
 .btn-monsaba-sm {
-  box-shadow: 0 2px 7px rgba(48,49,46,.1) !important;
+  box-shadow: 2px 2px 0 rgba(44,24,16,.18) !important;
 }
 
 .btn-monsaba:hover:not(:disabled),
 .btn-monsaba-sm:hover:not(:disabled) {
-  filter: brightness(1.035);
+  filter: brightness(1.03);
   transform: translateY(-1px);
 }
 
 .btn-monsaba:active:not(:disabled),
 .btn-monsaba-sm:active:not(:disabled) {
   transform: translateY(1px) !important;
-  box-shadow: 0 1px 3px rgba(48,49,46,.13) !important;
+  box-shadow: 0 1px 2px rgba(44,24,16,.2) !important;
 }
 
 .btn-monsaba:disabled,
@@ -290,45 +299,45 @@ img { max-width: 100%; }
 }
 
 #btnStartRace {
-  background: #a94349 !important;
+  background: #e11d48 !important;
   color: #fff !important;
-  border-color: #913940 !important;
+  border-color: var(--pop-ink) !important;
 }
 
 #btnResetRace {
-  background: #e5d9c4 !important;
-  color: #514537 !important;
-  border-color: #d2c2a5 !important;
+  background: #f5efe3 !important;
+  color: #4a3a2c !important;
+  border-color: #c5b396 !important;
 }
 
 #btnShowLastResult {
-  background: #d6e5d8 !important;
-  color: #315b43 !important;
-  border-color: #bed2c1 !important;
+  background: #dcfce7 !important;
+  color: #14532d !important;
+  border-color: #86efac !important;
 }
 
 #btnRandomizeFortunes {
-  background: #e6dce9 !important;
-  color: #5c4667 !important;
-  border-color: #d3c4d9 !important;
+  background: #fef08a !important;
+  color: var(--pop-ink) !important;
+  border-color: #ca8a04 !important;
 }
 
 #btnCopyShare {
-  background: #d8e4e9 !important;
-  color: #35566b !important;
-  border-color: #c1d2dc !important;
+  background: #e0f2fe !important;
+  color: #0c4a6e !important;
+  border-color: #7dd3fc !important;
 }
 
 #btnRaceAgain {
-  background: #a94349 !important;
+  background: #e11d48 !important;
   color: #fff !important;
-  border-color: #913940 !important;
+  border-color: var(--pop-ink) !important;
 }
 
 #btnCloseModal {
-  background: #e6e1d6 !important;
-  color: #45453e !important;
-  border-color: #d1c9b9 !important;
+  background: #f5f2eb !important;
+  color: var(--pop-ink) !important;
+  border-color: #c8c0af !important;
 }
 
 /* Roster heading */
@@ -344,14 +353,14 @@ img { max-width: 100%; }
 }
 
 #ruleDescriptionText .text-rose-600 {
-  color: var(--red) !important;
+  color: var(--pop-red) !important;
 }
 
 #racerListGrid { align-items: stretch; }
 
 #racerListGrid > * {
   border-radius: 16px !important;
-  border: 1px solid var(--line) !important;
+  border: 1.5px solid var(--line) !important;
   box-shadow: 0 4px 14px rgba(48,49,46,.075) !important;
   overflow: hidden;
 }
@@ -369,107 +378,110 @@ img { max-width: 100%; }
 
 .omikuji-card-wrap {
   padding: clamp(16px, 4vw, 26px) !important;
-  background: #f7f1e4 !important;
-  border: 1px solid rgba(255,255,255,.72) !important;
+  background: linear-gradient(155deg, #ffedd5 0%, #ffe4e6 55%, #fef9c3 100%) !important;
+  border: 2.5px solid var(--pop-ink) !important;
   border-radius: 24px !important;
-  box-shadow: var(--shadow-float) !important;
+  box-shadow: 6px 6px 0 var(--pop-ink) !important;
 }
 
 .omikuji-card-wrap > div { border-radius: 15px !important; }
 
 .omikuji-card-wrap .bg-white {
   background: #fffdf8 !important;
-  border-color: #dcd2c0 !important;
-  box-shadow: 0 4px 14px rgba(48,49,46,.075) !important;
+  border-color: #d8c8b4 !important;
+  box-shadow: var(--shadow-pop-sm) !important;
 }
 
 .omikuji-card-wrap .bg-rose-50 {
-  background: #f0e1dc !important;
-  border-color: #dfc9c1 !important;
+  background: #fff7ed !important;
+  border-color: #fdba74 !important;
 }
 
 .omikuji-card-wrap .bg-amber-100 {
-  background: #eee2c9 !important;
-  border-color: #ddcba9 !important;
+  background: #fef9c3 !important;
+  border-color: #facc15 !important;
 }
 
 .omikuji-card-wrap .bg-rose-100 {
-  background: #eedbd7 !important;
-  border-color: #dfc9c1 !important;
+  background: #ffe4e6 !important;
+  border-color: #fda4af !important;
 }
 
 .omikuji-card-wrap .border-\[\#2c1810\] {
-  border-color: #d8cdbb !important;
+  border-color: rgba(44,24,16,.55) !important;
 }
 
 .omikuji-card-wrap #resultFortuneTitle {
-  color: #9c7131 !important;
+  color: #e11d48 !important;
+  text-shadow: 2px 2px 0 #fff, 3px 3px 0 rgba(44,24,16,.28) !important;
 }
 
 .omikuji-card-wrap #resultRarityBadge {
-  border: 1px solid #d1b77e !important;
-  background: #ead9b5 !important;
+  border: 2px solid var(--pop-ink) !important;
+  background: var(--pop-yellow) !important;
+  color: var(--pop-ink) !important;
   border-radius: 999px !important;
+  box-shadow: var(--shadow-pop-sm) !important;
 }
 
 .omikuji-card-wrap #resultTriggerReason {
-  color: var(--red) !important;
+  color: #be123c !important;
 }
 
 .omikuji-card-wrap #resultPoem { line-height: 1.8; }
 
 .omikuji-card-wrap .text-rose-600 {
-  color: var(--red) !important;
+  color: var(--pop-red) !important;
 }
 
 .omikuji-card-wrap .text-amber-900 {
-  color: #70562d !important;
+  color: #713f12 !important;
 }
 
 .omikuji-card-wrap .text-rose-900 {
-  color: #71383d !important;
+  color: #881337 !important;
 }
 
 .omikuji-card-wrap .bg-rose-600 {
-  background: var(--red-deep) !important;
+  background: #e11d48 !important;
   border: 0 !important;
 }
 
 .omikuji-card-wrap .bg-rose-500 {
-  background: var(--red) !important;
+  background: var(--pop-red) !important;
 }
 
 .omikuji-card-wrap .bg-amber-400 {
-  background: #d9bd7e !important;
-  color: #493b27 !important;
+  background: var(--pop-yellow) !important;
+  color: var(--pop-ink) !important;
 }
 
 .omikuji-card-wrap .bg-sky-400 {
-  background: #b9ceda !important;
-  color: #304f62 !important;
+  background: var(--pop-sky) !important;
+  color: #0c4a6e !important;
 }
 
 .omikuji-card-wrap .bg-pink-400 {
-  background: #e3c6ce !important;
-  color: #71404f !important;
+  background: var(--pop-pink) !important;
+  color: #831843 !important;
 }
 
 .omikuji-card-wrap .bg-emerald-400 {
-  background: #bdd5c2 !important;
-  color: #315a40 !important;
+  background: #a7f3d0 !important;
+  color: #064e3b !important;
 }
 
 .omikuji-card-wrap #resultRankingList > * {
-  border-radius: 8px !important;
+  border-radius: 999px !important;
 }
 
 /* Toast */
 #toastMsg {
-  color: #fff5df !important;
-  background: #55594d !important;
-  border: 1px solid rgba(224,192,132,.65) !important;
+  color: #fffdf7 !important;
+  background: var(--pop-ink) !important;
+  border: 1.5px solid var(--pop-yellow) !important;
   border-radius: 999px !important;
-  box-shadow: 0 8px 24px rgba(0,0,0,.24) !important;
+  box-shadow: 3px 3px 0 rgba(44,24,16,.35) !important;
 }
 
 /* Existing animation and image utility classes */
