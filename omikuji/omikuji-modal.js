@@ -1,6 +1,6 @@
 // omikuji-modal.js
 
-import { FORTUNE_VARIATIONS, pickRandomLine } from './fortune-data.js';
+import { FORTUNE_VARIATIONS, generateFortuneForRank, pickRandomLine } from './fortune-data.js';
 import { copyResultImageOrDownload } from './share-image.js';
 import { renderEmojiInto, showToast } from './ui-helpers.js';
 
@@ -326,26 +326,29 @@ export function createOmikujiModal(state, sound, hooks = {}) {
       Math.max(1, targetRacer?.finishRank || targetRacer?.assignedFortuneRank || 1)
     );
     const pool = FORTUNE_VARIATIONS[rankKey] || FORTUNE_VARIATIONS[3];
+    const generated = generateFortuneForRank(rankKey);
 
-    const luckyItem = pickRandomLine(pool.luckyItems, '黄金の開運門松');
-    const itemVisual = resolveLuckyItemVisual(luckyItem, rankKey);
+    const luckyItem = generated.itemName || '黄金の開運門松';
+    const itemVisual = generated.itemAsset
+      ? { asset: generated.itemAsset, icon: generated.itemIcon || '✨' }
+      : resolveLuckyItemVisual(luckyItem, rankKey);
     const poem = cleanPoemText(pickRandomLine(pool.poems, '今年も良き一年になりますように！'));
 
     return {
       targetRacer,
       targetRank: rankKey,
       triggerReason,
-      rarity: pool.rarity || '✦ 開運おみくじ ✦',
-      title: targetRacer?.assignedFortunePreviewTitle || pickRandomLine(pool.titles, '吉'),
+      rarity: generated.rarity || '✦ 開運おみくじ ✦',
+      title: targetRacer?.assignedFortunePreviewTitle || generated.title || '吉',
       poem,
       luckySkill: `${targetRacer?.element || '草'}属性 / ${targetRacer?.skill || ''}`,
       luckyItem,
       luckyItemAsset: itemVisual.asset,
       luckyItemIcon: itemVisual.icon,
-      zombieRush: pickRandomLine(pool.zombieRush, 'ゾンビラッシュも軽々突破！'),
-      money: pickRandomLine(pool.money, 'お年玉・臨時収入の予感！'),
-      work: pickRandomLine(pool.work, 'コツコツ積み重ねて大吉！'),
-      love: pickRandomLine(pool.love, '素敵なご縁に恵まれる予感！'),
+      zombieRush: generated.zombieRush || 'ゾンビラッシュも軽々突破！',
+      money: generated.money || 'お年玉・臨時収入の予感！',
+      work: generated.work || 'コツコツ積み重ねて大吉！',
+      love: generated.love || '素敵なご縁に恵まれる予感！',
       won: false,
       streak: state.streak.current,
       bestStreak: state.streak.best,
