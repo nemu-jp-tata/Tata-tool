@@ -135,6 +135,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     current: state.streak.current,
     best: state.streak.best
   };
+  let isSharing = false;
 
   function emitStreakUpdate() {
     saveStoredStreak(state.streak);
@@ -402,43 +403,48 @@ export function createOmikujiModal(state, sound, hooks = {}) {
 
   async function shareCurrentResult() {
     const data = state.lastResultData;
-    if (!data) return;
+    if (!data || isSharing) return;
 
-    const tier = resolveStreakTier(state.streak.current);
-    const streakPart = `${tier.badgeText}（最高${state.streak.best}連勝）`;
-
-    const text = [
-      '🎍 モンスターサバイバル 新年タタおみくじ大レース 🎍',
-      data.triggerReason,
-      `運勢：${data.title}（${data.rarity}）`,
-      streakPart,
-      `ラッキー：${data.luckySkill} / ${data.luckyItem}`
-    ].join('\n');
-
-    let copied = false;
+    isSharing = true;
     try {
-      await navigator.clipboard.writeText(text);
-      copied = true;
-    } catch {
-      copied = false;
-    }
+      const tier = resolveStreakTier(state.streak.current);
+      const streakPart = `${tier.badgeText}（最高${state.streak.best}連勝）`;
 
-    const target =
-      data.targetRacer || state.racers.find(r => r.id === state.selectedOshiId);
-    const downloaded = await downloadOmikujiImage(
-      buildImagePayload(data, target),
-      state.finishOrder,
-      target?.spriteSrc || ''
-    );
+      const text = [
+        '🎍 モンスターサバイバル 新年タタおみくじ大レース 🎍',
+        data.triggerReason,
+        `運勢：${data.title}（${data.rarity}）`,
+        streakPart,
+        `ラッキー：${data.luckySkill} / ${data.luckyItem}`
+      ].join('\n');
 
-    if (copied && downloaded) {
-      showToast('結果をコピーし、シェア用画像をダウンロードしました！');
-    } else if (downloaded) {
-      showToast('コピーは失敗しましたが、シェア用画像をダウンロードしました！');
-    } else if (copied) {
-      showToast('結果をコピーしました（画像ダウンロードは失敗しました）');
-    } else {
-      showToast('コピーと画像ダウンロードに失敗しました。');
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      } catch {
+        copied = false;
+      }
+
+      const target =
+        data.targetRacer || state.racers.find(r => r.id === state.selectedOshiId);
+      const downloaded = await downloadOmikujiImage(
+        buildImagePayload(data, target),
+        state.finishOrder,
+        target?.spriteSrc || ''
+      );
+
+      if (copied && downloaded) {
+        showToast('結果をコピーし、シェア用画像をダウンロードしました！');
+      } else if (downloaded) {
+        showToast('コピーは失敗しましたが、シェア用画像をダウンロードしました！');
+      } else if (copied) {
+        showToast('結果をコピーしました（画像ダウンロードは失敗しました）');
+      } else {
+        showToast('コピーと画像ダウンロードに失敗しました。');
+      }
+    } finally {
+      isSharing = false;
     }
   }
 
