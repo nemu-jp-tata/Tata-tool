@@ -37,7 +37,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     img.decoding = 'async';
 
     img.onload = () => {
-      sceneImageReady[key] = img.naturalWidth > 0 && img.naturalHeight > 0;
+      sceneImageReady[key] = true;
     };
 
     img.onerror = () => {
@@ -53,11 +53,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     img.decoding = 'async';
 
     img.onload = () => {
-      if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-        canvasEmojiImgs[key] = img;
-      } else {
-        delete canvasEmojiImgs[key];
-      }
+      canvasEmojiImgs[key] = img;
     };
 
     img.onerror = () => {
@@ -146,7 +142,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
 
-    if (src && src.complete && srcW > 0 && srcH > 0) {
+    if (src && srcW > 0 && srcH > 0) {
       const aspect = srcW / srcH;
 
       let drawWidth = size;
@@ -320,9 +316,9 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
 
       ctx.restore();
     } else {
-      const laneHeight = laneCount > 0 ? trackHeight / laneCount : trackHeight;
+      const laneHeight = trackHeight / laneCount;
 
-      for (let i = 0; i < Math.max(1, laneCount); i++) {
+      for (let i = 0; i < laneCount; i++) {
         const ly = trackTop + i * laneHeight;
         ctx.fillStyle = i % 2 === 0 ? '#7ed957' : '#68c942';
         ctx.fillRect(0, ly, w, laneHeight);
@@ -497,11 +493,11 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
 
       const laneCenterY = trackTop + (lane + 0.5) * laneHeight;
       const isOshi = r.id === state.selectedOshiId && state.ruleMode === 'oshi';
-      const shadowY = laneCenterY + 10;
+      const shadowY = laneCenterY + 18;
 
       ctx.fillStyle = isOshi ? 'rgba(250, 204, 21, 0.6)' : 'rgba(44, 24, 16, 0.25)';
       ctx.beginPath();
-      ctx.ellipse(rx, shadowY, isOshi ? 22 : 16, 6, 0, 0, Math.PI * 2);
+      ctx.ellipse(rx, shadowY, isOshi ? 22 : 16, 5, 0, 0, Math.PI * 2);
       ctx.fill();
 
       if (isOshi) {
