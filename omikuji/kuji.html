@@ -6,10 +6,10 @@
   <title>モンスターサバイバル 新年タタおみくじ大レース</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: M PLUS Rounded 1c & Dela Gothic One & Noto Serif JP -->
+  <!-- Google Fonts: M PLUS Rounded 1c & M PLUS 2 & Dela Gothic One & Noto Serif JP -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@700;800;900&family=Noto+Serif+JP:wght@700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+2:wght@700;800;900&family=M+PLUS+Rounded+1c:wght@700;800;900&family=Noto+Serif+JP:wght@700;900&display=swap" rel="stylesheet">
   <!-- 外部CSS -->
   <link rel="stylesheet" href="./style.css">
 </head>
@@ -162,21 +162,21 @@
 
   <!-- 3. お正月・開運おみくじ結果モーダル -->
   <div id="omikujiModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 overflow-y-auto">
-    <div class="max-w-lg w-full my-auto">
+    <div class="max-w-lg w-full my-auto" data-omikuji-panel>
       <div class="omikuji-card-wrap rounded-3xl p-4 sm:p-6 relative overflow-hidden">
         <div class="flex items-center justify-between gap-2 mb-2">
           <span class="bg-rose-600 text-white border-2 border-[#2c1810] text-xs font-extrabold px-3 py-1 rounded-full shadow-sm inline-flex items-center gap-1.5">
             <img src="./assets/emoji_kadomatsu.webp" alt="🎍" decoding="async" class="emoji-asset-img w-8 h-8 shrink-0 -my-1.5" onerror="this.replaceWith(document.createTextNode('🎍'))">
-            <span>謹賀新年・モンサバ開運神社 御神籤</span>
+            <span>★ 謹賀新年・新春おみくじ大レース ★</span>
             <img src="./assets/emoji_kadomatsu.webp" alt="🎍" decoding="async" class="emoji-asset-img w-8 h-8 shrink-0 -my-1.5" onerror="this.replaceWith(document.createTextNode('🎍'))">
           </span>
           <span id="resultRarityBadge" class="bg-amber-400 text-[#2c1810] border-2 border-[#2c1810] text-xs font-pop-title px-3 py-0.5 rounded-full shrink-0">
-            SSR 初夢覚醒運！
+            ✦ SSR 初夢覚醒運！ ✦
           </span>
         </div>
 
-        <div class="bg-white border-[3px] border-[#2c1810] rounded-2xl p-3 mb-3 flex items-center gap-3.5 shadow-[0_4px_0_#2c1810]">
-          <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-b from-rose-100 via-amber-100 to-emerald-100 border-2 border-[#2c1810] flex items-center justify-center shrink-0 overflow-hidden p-1">
+        <div id="resultMainCard" class="bg-white border-[3px] border-[#2c1810] rounded-2xl p-3 mb-3 flex items-center gap-3.5 shadow-[0_4px_0_#2c1810]">
+          <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-b from-rose-100 via-amber-100 to-sky-100 border-2 border-[#2c1810] flex items-center justify-center shrink-0 overflow-hidden p-1">
             <img id="resultTataGif" src="" alt="当選タタ" decoding="async" class="w-full h-full object-contain">
           </div>
           <div class="flex-1 min-w-0">
@@ -189,13 +189,13 @@
           </div>
         </div>
 
-        <div class="bg-rose-50 border-2 border-[#2c1810] rounded-2xl p-3 mb-3 text-center">
-          <p class="font-extrabold text-sm sm:text-base text-[#2c1810]" id="resultPoem">
+        <div class="bg-rose-50 border-2 border-[#2c1810] rounded-2xl p-3 mb-3 text-center" id="resultPoem">
+          <p class="font-extrabold text-sm sm:text-base text-[#2c1810]">
             「初日の出とT4覚醒の光で、最高の一年が開幕！」
           </p>
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5 mb-3 text-xs sm:text-sm">
+        <div id="resultLuckyCard" class="grid grid-cols-2 gap-2.5 mb-3 text-xs sm:text-sm">
           <div class="bg-amber-100 border-2 border-[#2c1810] rounded-2xl p-2.5 flex items-center gap-2.5">
             <span class="inline-flex items-center justify-center w-10 h-10 shrink-0" id="resultElementIcon"></span>
             <div class="min-w-0 flex-1">
@@ -212,7 +212,7 @@
           </div>
         </div>
 
-        <div class="bg-white border-2 border-[#2c1810] rounded-2xl p-3 space-y-1.5 text-xs sm:text-sm font-bold mb-3">
+        <div id="resultItemCard" class="bg-white border-2 border-[#2c1810] rounded-2xl p-3 space-y-1.5 text-xs sm:text-sm font-bold mb-3">
           <div class="flex items-start gap-2">
             <span class="bg-rose-500 text-white text-[11px] font-extrabold px-2 py-0.5 rounded-md border border-[#2c1810] shrink-0">ゾンビラッシュ運</span>
             <span class="text-[#2c1810]" id="resultZombieRush">ゾンビラッシュ無双！大群も一気になぎ倒す！</span>
