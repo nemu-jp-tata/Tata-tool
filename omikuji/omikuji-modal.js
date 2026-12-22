@@ -5,6 +5,7 @@ import { copyResultImageOrDownload } from './share-image.js';
 import { renderEmojiInto, showToast } from './ui-helpers.js';
 
 const STREAK_STORAGE_KEY = 'monsaba_omikuji_streak_v1';
+const CRAZY_DOCTOR_ASSET = './assets/Emoji_crazy_doctor.webp';
 
 const STREAK_CARD_DECO_CLASSES = [
   'ring-4',
@@ -402,7 +403,10 @@ export function createOmikujiModal(state, sound, hooks = {}) {
       poemEl.className =
         'bg-purple-50 border-2 border-purple-400 rounded-2xl p-3 mb-3 text-center';
       poemEl.innerHTML =
-        `<div class="text-[11px] font-extrabold text-purple-700 mb-0.5">クレイジー博士のポエム</div>` +
+        `<div class="inline-flex items-center justify-center gap-1.5 text-[11px] font-extrabold text-purple-700 mb-0.5">` +
+        `<img src="${CRAZY_DOCTOR_ASSET}" alt="クレイジー博士" decoding="async" class="w-6 h-6 rounded-full object-cover border border-purple-500 bg-purple-100 shrink-0" onerror="this.style.display='none'">` +
+        `<span>クレイジー博士のポエム</span>` +
+        `</div>` +
         `<p class="font-extrabold text-sm sm:text-base text-purple-950">${cleanPoem}</p>`;
     }
 
