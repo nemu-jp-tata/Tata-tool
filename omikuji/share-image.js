@@ -9,6 +9,8 @@ const ELEMENT_ASSET_FALLBACK = {
   '岩': 'emoji_rock.webp'
 };
 
+const CRAZY_DOCTOR_ASSET = './assets/Emoji_crazy_doctor.webp';
+
 const COLORS = {
   ink: '#2c1810',
   muted: '#5c403c',
@@ -667,10 +669,11 @@ export async function generateOmikujiImageBlob(
   const elementAsset = getAssetUrl(resolveElementAsset(resultData));
   const itemAsset = getAssetUrl(resolveItemAsset(resultData));
 
-  const [charImg, elementImg, itemImg] = await Promise.all([
+  const [charImg, elementImg, itemImg, doctorImg] = await Promise.all([
     loadImageSafe(imageSpriteSrc),
     loadImageSafe(elementAsset),
-    loadImageSafe(itemAsset)
+    loadImageSafe(itemAsset),
+    loadImageSafe(CRAZY_DOCTOR_ASSET)
   ]);
 
   if (charImg) {
@@ -786,10 +789,47 @@ export async function generateOmikujiImageBlob(
 
   drawPopBox(ctx, poemBoxX, poemBoxY, poemBoxW, poemBoxH, 22, '#f5f3ff', COLORS.ink, 3.5, 5);
 
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#6b21a8';
+  const poemHeadingLabel = 'クレイジー博士のポエム';
   ctx.font = '900 24px "M PLUS Rounded 1c", "Noto Sans JP", sans-serif';
-  ctx.fillText('クレイジー博士のポエム', Math.round(width / 2), poemBoxY + 34);
+  const headingTextW = ctx.measureText(poemHeadingLabel).width;
+  const headingY = poemBoxY + 34;
+
+  if (doctorImg) {
+    const docSize = 44;
+    const docGap = 10;
+    const totalHeadingW = docSize + docGap + headingTextW;
+    const docCx = width / 2 - totalHeadingW / 2 + docSize / 2;
+    const docCy = headingY;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(docCx, docCy, docSize / 2, 0, Math.PI * 2);
+    ctx.fillStyle = '#ede9fe';
+    ctx.fill();
+    ctx.clip();
+
+    const ratio = Math.max(docSize / doctorImg.width, docSize / doctorImg.height);
+    const dw = doctorImg.width * ratio;
+    const dh = doctorImg.height * ratio;
+    ctx.drawImage(doctorImg, Math.round(docCx - dw / 2), Math.round(docCy - dh / 2), Math.round(dw), Math.round(dh));
+    ctx.restore();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(docCx, docCy, docSize / 2, 0, Math.PI * 2);
+    ctx.strokeStyle = '#6b21a8';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#6b21a8';
+    ctx.fillText(poemHeadingLabel, Math.round(docCx + docSize / 2 + docGap), headingY);
+  } else {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#6b21a8';
+    ctx.fillText(poemHeadingLabel, Math.round(width / 2), headingY);
+  }
 
   const poemBody = cleanPoemText(
     resultData.poemBody ||
@@ -798,15 +838,16 @@ export async function generateOmikujiImageBlob(
     ''
   );
 
+  ctx.textAlign = 'center';
   ctx.fillStyle = '#3b0764';
   ctx.font = '900 29px "M PLUS Rounded 1c", "Noto Sans JP", sans-serif';
   const poemLines = wrapTextLines(ctx, poemBody, poemBoxW - 76).slice(0, 2);
 
   if (poemLines.length === 1) {
-    ctx.fillText(poemLines[0], Math.round(width / 2), poemBoxY + 92, poemBoxW - 76);
+    ctx.fillText(poemLines[0], Math.round(width / 2), poemBoxY + 94, poemBoxW - 76);
   } else {
     poemLines.forEach((line, i) => {
-      ctx.fillText(line, Math.round(width / 2), Math.round(poemBoxY + 76 + i * 38), poemBoxW - 76);
+      ctx.fillText(line, Math.round(width / 2), Math.round(poemBoxY + 78 + i * 38), poemBoxW - 76);
     });
   }
 
