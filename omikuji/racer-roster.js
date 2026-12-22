@@ -30,127 +30,38 @@ export function createRacerRoster(state, dom, renderer) {
   // 読み込み済みGIF画像のキャッシュ
   const loadedAssetCache = Object.create(null);
 
-  // 高解像度WebPを段階縮小したData URLキャッシュ
-  const downsampledEmojiCache = Object.create(null);
-  const downsamplingInFlight = Object.create(null);
-
   // 古い画像読み込み処理を無効化するための番号
   let assetLoadGeneration = 0;
-
-  // --------------------------------------------------
-  // 高画質化：段階縮小キャッシュ
-  // --------------------------------------------------
-
-  function buildDownsampledEmojiUrl(assetFile) {
-    if (downsampledEmojiCache[assetFile]) {
-      return Promise.resolve(downsampledEmojiCache[assetFile]);
-    }
-    if (downsamplingInFlight[assetFile]) {
-      return downsamplingInFlight[assetFile];
-    }
-
-    const task = new Promise(resolve => {
-      const src = `./assets/${assetFile}`;
-      const img = new Image();
-      img.decoding = 'async';
-
-      img.onload = () => {
-        try {
-          const nw = img.naturalWidth || 0;
-          const nh = img.naturalHeight || 0;
-          if (nw <= 0 || nh <= 0) {
-            resolve(null);
-            return;
-          }
-
-          // 元画像が小さい場合はそのまま
-          if (Math.max(nw, nh) <= 160) {
-            downsampledEmojiCache[assetFile] = src;
-            resolve(src);
-            return;
-          }
-
-          // 段階縮小（最大辺を 256 -> 96 の2段で落とす）
-          const stages = [256, 96];
-          let curCanvas = document.createElement('canvas');
-          let curCtx = curCanvas.getContext('2d');
-          if (!curCtx) {
-            resolve(null);
-            return;
-          }
-
-          const ratio0 = Math.min(1, stages[0] / Math.max(nw, nh));
-          curCanvas.width = Math.max(1, Math.round(nw * ratio0));
-          curCanvas.height = Math.max(1, Math.round(nh * ratio0));
-          curCtx.imageSmoothingEnabled = true;
-          curCtx.imageSmoothingQuality = 'high';
-          curCtx.drawImage(img, 0, 0, curCanvas.width, curCanvas.height);
-
-          const nextCanvas = document.createElement('canvas');
-          const nextCtx = nextCanvas.getContext('2d');
-          if (!nextCtx) {
-            resolve(null);
-            return;
-          }
-
-          const ratio1 = Math.min(1, stages[1] / Math.max(curCanvas.width, curCanvas.height));
-          nextCanvas.width = Math.max(1, Math.round(curCanvas.width * ratio1));
-          nextCanvas.height = Math.max(1, Math.round(curCanvas.height * ratio1));
-          nextCtx.imageSmoothingEnabled = true;
-          nextCtx.imageSmoothingQuality = 'high';
-          nextCtx.drawImage(curCanvas, 0, 0, nextCanvas.width, nextCanvas.height);
-
-          nextCanvas.toBlob(blob => {
-            if (!blob) {
-              resolve(null);
-              return;
-            }
-            const url = URL.createObjectURL(blob);
-            downsampledEmojiCache[assetFile] = url;
-            resolve(url);
-          }, 'image/webp', 0.92);
-        } catch (_err) {
-          resolve(null);
-        }
-      };
-
-      img.onerror = () => resolve(null);
-      img.src = src;
-    }).finally(() => {
-      delete downsamplingInFlight[assetFile];
-    });
-
-    downsamplingInFlight[assetFile] = task;
-    return task;
-  }
 
   // --------------------------------------------------
   // 共通DOM生成
   // --------------------------------------------------
 
   function createEmojiImage(assetFile, fallbackEmoji, sizeClass = 'w-4 h-4') {
-    const img = document.createElement('img');
+    const wrap = document.createElement('span');
+    wrap.className = 'inline-flex items-center justify-center shrink-0';
 
-    const cachedUrl = assetFile ? downsampledEmojiCache[assetFile] : null;
-    img.src = cachedUrl || `./assets/${assetFile}`;
+    const img = document.createElement('img');
+    img.src = assetFile ? `./assets/${assetFile}` : '';
     img.alt = fallbackEmoji;
-    img.decoding = 'async';
+    img.decoding = 'sync';
+    img.loading = 'eager';
     img.className = `emoji-asset-img ${sizeClass}`;
     img.draggable = false;
 
-    if (assetFile && !cachedUrl) {
-      buildDownsampledEmojiUrl(assetFile).then(url => {
-        if (url && img.isConnected) {
-          img.src = url;
-        }
-      });
-    }
+    const fallback = document.createElement('span');
+    fallback.className = 'hidden leading-none select-none';
+    fallback.setAttribute('aria-hidden', 'true');
+    fallback.textContent = fallbackEmoji;
 
-    img.onerror = () => {
-      img.replaceWith(document.createTextNode(fallbackEmoji));
-    };
+    img.addEventListener('error', () => {
+      img.classList.add('hidden');
+      fallback.classList.remove('hidden');
+    }, { once: true });
 
-    return img;
+    wrap.appendChild(img);
+    wrap.appendChild(fallback);
+    return wrap;
   }
 
   function createSpan(text, className = '') {
@@ -739,15 +650,20 @@ export function createRacerRoster(state, dom, renderer) {
         thumbImg.style.transform = 'scaleX(-1)';
       }
 
-      thumbImg.onerror = () => {
-        thumbImg.replaceWith(
-          document.createTextNode('🐾')
-        );
-      };
+      const thumbFallback = document.createElement('span');
+      thumbFallback.className = 'hidden leading-none select-none';
+      thumbFallback.setAttribute('aria-hidden', 'true');
+      thumbFallback.textContent = '🐾';
+
+      thumbImg.addEventListener('error', () => {
+        thumbImg.classList.add('hidden');
+        thumbFallback.classList.remove('hidden');
+      }, { once: true });
 
       racer.cardThumbEl = thumbImg;
 
       thumbWrap.appendChild(thumbImg);
+      thumbWrap.appendChild(thumbFallback);
 
       const infoCol = document.createElement('div');
 
