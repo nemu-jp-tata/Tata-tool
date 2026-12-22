@@ -21,10 +21,20 @@ function escapeText(value) {
  * 画像が読み込めない場合はfallbackEmojiを表示する
  */
 export function getEmojiImgHtml(assetFile, fallbackEmoji, sizeClass = 'w-4 h-4') {
-  const safeSrc = escapeAttr(`./assets/${assetFile}`);
-  const safeAlt = escapeAttr(fallbackEmoji);
-  const safeClass = escapeAttr(`emoji-asset-img ${sizeClass} object-contain`);
+  const cleanAsset = String(assetFile ?? '').trim();
   const safeFallback = escapeText(fallbackEmoji);
+  const safeClass = escapeAttr(`emoji-asset-img ${sizeClass} object-contain`);
+
+  if (!cleanAsset) {
+    return [
+      '<span class="inline-flex items-center justify-center shrink-0">',
+      `<span class="leading-none select-none" aria-hidden="true">${safeFallback}</span>`,
+      '</span>'
+    ].join('');
+  }
+
+  const safeSrc = escapeAttr(`./assets/${cleanAsset}`);
+  const safeAlt = escapeAttr(fallbackEmoji);
 
   return [
     '<span class="inline-flex items-center justify-center shrink-0">',
@@ -40,17 +50,25 @@ export function getEmojiImgHtml(assetFile, fallbackEmoji, sizeClass = 'w-4 h-4')
 export function renderEmojiInto(el, assetFile, fallbackEmoji, sizeClass = 'w-4 h-4') {
   if (!el) return;
 
+  const cleanAsset = String(assetFile ?? '').trim();
+  const fallback = document.createElement('span');
+  fallback.className = 'leading-none select-none';
+  fallback.setAttribute('aria-hidden', 'true');
+  fallback.textContent = fallbackEmoji;
+
+  if (!cleanAsset) {
+    el.replaceChildren(fallback);
+    return;
+  }
+
+  fallback.classList.add('hidden');
+
   const img = document.createElement('img');
-  img.src = `./assets/${assetFile}`;
+  img.src = `./assets/${cleanAsset}`;
   img.alt = fallbackEmoji;
   img.loading = 'eager';
   img.decoding = 'sync';
   img.className = `emoji-asset-img ${sizeClass} object-contain`;
-
-  const fallback = document.createElement('span');
-  fallback.className = 'hidden leading-none select-none';
-  fallback.setAttribute('aria-hidden', 'true');
-  fallback.textContent = fallbackEmoji;
 
   img.addEventListener('error', () => {
     img.classList.add('hidden');
