@@ -495,11 +495,14 @@ img { max-width: 100%; }
 }
 
 .emoji-asset-img {
+  display: block;
+  max-width: none;
   object-fit: contain;
   vertical-align: middle;
   transform: translateZ(0);
   backface-visibility: hidden;
   filter: contrast(1.03);
+  image-rendering: -webkit-optimize-contrast;
 }
 
 @keyframes tata-waddle {
@@ -727,6 +730,7 @@ img { max-width: 100%; }
     transition-duration: .01ms !important;
   }
 }
+
 /* モーダル表示状態の保険 */
 #omikujiModal.hidden {
   display: none !important;
