@@ -29,6 +29,40 @@ const STREAK_BANNER_CLASSES = [
   'text-[#2c1810]'
 ];
 
+const LUCKY_ITEM_VISUAL_RULES = [
+  { keywords: ['門松'], asset: 'emoji_kadomatsu.webp', icon: '🎍' },
+  { keywords: ['鏡餅', 'お餅', '餅'], asset: 'emoji_dango.webp', icon: '🍡' },
+  { keywords: ['破魔矢', '弓', '矢'], asset: 'emoji_bow.webp', icon: '🏹' },
+  { keywords: ['お守り', '御守', '守護'], asset: 'emoji_charm.webp', icon: '🧧' },
+  { keywords: ['だるま', 'ダルマ'], asset: 'emoji_daruma.webp', icon: '🏮' },
+  { keywords: ['招き猫', '猫'], asset: 'emoji_cat.webp', icon: '🐱' },
+  { keywords: ['お年玉', 'ポチ袋', '小判', '金貨', 'ゴールド'], asset: 'emoji_coin.webp', icon: '🪙' },
+  { keywords: ['獅子舞', '太鼓'], asset: 'emoji_taiko.webp', icon: '🥁' },
+  { keywords: ['羽子板', 'コマ', '独楽'], asset: 'emoji_sparkles.webp', icon: '✨' },
+  { keywords: ['扇子', '扇', '絵馬', '御朱印'], asset: 'emoji_scroll.webp', icon: '📜' },
+  { keywords: ['宝船', '鳥居', '初日の出'], asset: 'emoji_torii.webp', icon: '⛩️' },
+  { keywords: ['クラウン', '王冠', '冠'], asset: 'emoji_crown.webp', icon: '👑' }
+];
+
+const RANK_FALLBACK_ITEM_VISUALS = {
+  1: { asset: 'emoji_crown.webp', icon: '👑' },
+  2: { asset: 'emoji_sparkles.webp', icon: '✨' },
+  3: { asset: 'emoji_coin.webp', icon: '🪙' },
+  4: { asset: 'emoji_scroll.webp', icon: '📜' },
+  5: { asset: 'emoji_dango.webp', icon: '🍡' },
+  6: { asset: 'emoji_torii.webp', icon: '⛩️' }
+};
+
+function resolveLuckyItemVisual(itemName, rankKey = 1) {
+  const name = String(itemName || '');
+  for (const rule of LUCKY_ITEM_VISUAL_RULES) {
+    if (rule.keywords.some(k => name.includes(k))) {
+      return { asset: rule.asset, icon: rule.icon };
+    }
+  }
+  return RANK_FALLBACK_ITEM_VISUALS[rankKey] || { asset: 'emoji_sparkles.webp', icon: '✨' };
+}
+
 function resolveStreakTier(streakCount) {
   const count = Math.max(0, Math.floor(Number(streakCount) || 0));
 
@@ -223,7 +257,6 @@ export function createOmikujiModal(state, sound, hooks = {}) {
 
   function syncModalStreakBanner() {
     const { current, best } = state.streak;
-    // 連勝して負けた場合でも、これまで達成した最も良い記録（best）を優先表示
     const displayCount = Math.max(current, best);
     const tier = resolveStreakTier(displayCount);
 
@@ -283,6 +316,9 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     );
     const pool = FORTUNE_VARIATIONS[rankKey] || FORTUNE_VARIATIONS[3];
 
+    const luckyItem = pickRandomLine(pool.luckyItems, '黄金の開運門松');
+    const itemVisual = resolveLuckyItemVisual(luckyItem, rankKey);
+
     return {
       targetRacer,
       targetRank: rankKey,
@@ -291,7 +327,9 @@ export function createOmikujiModal(state, sound, hooks = {}) {
       title: targetRacer?.assignedFortunePreviewTitle || pickRandomLine(pool.titles, '吉'),
       poem: pickRandomLine(pool.poems, '今年も良き一年になりますように！'),
       luckySkill: `${targetRacer?.element || '草'}属性 / ${targetRacer?.skill || ''}`,
-      luckyItem: pickRandomLine(pool.luckyItems, '黄金の開運門松'),
+      luckyItem,
+      luckyItemAsset: itemVisual.asset,
+      luckyItemIcon: itemVisual.icon,
       zombieRush: pickRandomLine(pool.zombieRush, 'ゾンビラッシュも軽々突破！'),
       money: pickRandomLine(pool.money, 'お年玉・臨時収入の予感！'),
       work: pickRandomLine(pool.work, 'コツコツ積み重ねて大吉！'),
@@ -357,7 +395,12 @@ export function createOmikujiModal(state, sound, hooks = {}) {
       );
     }
     if (itemIconEl) {
-      renderEmojiInto(itemIconEl, 'emoji_kadomatsu.webp', '🎍', 'w-7 h-7');
+      renderEmojiInto(
+        itemIconEl,
+        resultData.luckyItemAsset || 'emoji_sparkles.webp',
+        resultData.luckyItemIcon || '✨',
+        'w-7 h-7'
+      );
     }
 
     if (skillEl) skillEl.textContent = resultData.luckySkill;
@@ -411,8 +454,8 @@ export function createOmikujiModal(state, sound, hooks = {}) {
         title: data.title,
         poem: data.poem,
         itemName: data.luckyItem,
-        itemIcon: '🎍',
-        itemAsset: 'emoji_kadomatsu.webp',
+        itemIcon: data.luckyItemIcon || '✨',
+        itemAsset: data.luckyItemAsset || 'emoji_sparkles.webp',
         zombieRush: data.zombieRush,
         money: data.money,
         work: data.work,
