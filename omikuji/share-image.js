@@ -25,14 +25,41 @@ const COLORS = {
 function resolveStreakVisual(streakCount) {
   const count = Math.max(0, Math.floor(Number(streakCount) || 0));
 
+  if (count >= 10) {
+    return {
+      tier: 'mythic',
+      count,
+      stampText: `${count}連勝！！`,
+      fontSize: 46,
+      topColor: '#ff1e42',
+      midColor: '#b91c1c',
+      botColor: '#7f1d1d',
+      ringColor: '#991b1b',
+      outerRingWidth: 11.5,
+      innerRingWidth: 4,
+      dashPattern: [10, 4],
+      ringAlpha: 1.0,
+      shadowAlpha: 0.65,
+      bgAlpha: 0.96
+    };
+  }
+
   if (count >= 5) {
     return {
       tier: 'legend',
       count,
       stampText: `${count}連勝！！`,
+      fontSize: 44,
       topColor: '#ff2e4c',
       midColor: '#dc2626',
-      botColor: '#991b1b'
+      botColor: '#991b1b',
+      ringColor: '#b91c1b',
+      outerRingWidth: 9.5,
+      innerRingWidth: 3.5,
+      dashPattern: [12, 4.5],
+      ringAlpha: 0.96,
+      shadowAlpha: 0.56,
+      bgAlpha: 0.95
     };
   }
 
@@ -41,9 +68,17 @@ function resolveStreakVisual(streakCount) {
       tier: 'master',
       count,
       stampText: `${count}連勝！！`,
-      topColor: '#ff3b5c',
+      fontSize: 41,
+      topColor: '#fb7185',
       midColor: '#e11d48',
-      botColor: '#9f1239'
+      botColor: '#9f1239',
+      ringColor: '#e11d48',
+      outerRingWidth: 7.5,
+      innerRingWidth: 3,
+      dashPattern: [14, 5.5],
+      ringAlpha: 0.9,
+      shadowAlpha: 0.46,
+      bgAlpha: 0.93
     };
   }
 
@@ -52,9 +87,17 @@ function resolveStreakVisual(streakCount) {
       tier: 'starter',
       count,
       stampText: `${count}連勝！！`,
-      topColor: '#ef4444',
+      fontSize: 38,
+      topColor: '#f87171',
       midColor: '#dc2626',
-      botColor: '#b91c1c'
+      botColor: '#b91c1c',
+      ringColor: '#ef4444',
+      outerRingWidth: 5.5,
+      innerRingWidth: 2,
+      dashPattern: [18, 8],
+      ringAlpha: 0.78,
+      shadowAlpha: 0.34,
+      bgAlpha: 0.9
     };
   }
 
@@ -62,9 +105,17 @@ function resolveStreakVisual(streakCount) {
     tier: 'reset',
     count: 0,
     stampText: '',
+    fontSize: 0,
     topColor: null,
     midColor: null,
-    botColor: null
+    botColor: null,
+    ringColor: null,
+    outerRingWidth: 0,
+    innerRingWidth: 0,
+    dashPattern: [],
+    ringAlpha: 0,
+    shadowAlpha: 0,
+    bgAlpha: 0
   };
 }
 
@@ -205,37 +256,45 @@ function drawBrushStreakStamp(ctx, text, centerX, centerY, maxWidth, visual) {
   ctx.rotate(-0.12);
 
   const radius = 92;
-  const stampColor = visual.midColor || '#dc2626';
+  const stampColor = visual.ringColor || visual.midColor || '#dc2626';
 
   // スタンプ背面の白抜き丸印（視認性アップ）
+  ctx.save();
+  ctx.globalAlpha = visual.bgAlpha ?? 0.92;
   ctx.beginPath();
   ctx.arc(0, 0, radius + 6, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+  ctx.fillStyle = '#ffffff';
   ctx.fill();
+  ctx.restore();
 
-  // 外側の赤丸印（少し掠れ感のある二重円）
+  // 連勝数に応じて太さ・赤みの強さが変化する外枠と破線内枠
+  ctx.save();
+  ctx.globalAlpha = visual.ringAlpha ?? 0.9;
+  ctx.strokeStyle = stampColor;
+
   ctx.beginPath();
   ctx.arc(0, 0, radius, 0, Math.PI * 2);
-  ctx.strokeStyle = stampColor;
-  ctx.lineWidth = 7;
+  ctx.lineWidth = visual.outerRingWidth || 7;
   ctx.stroke();
 
   ctx.beginPath();
-  ctx.arc(0, 0, radius - 10, 0, Math.PI * 2);
-  ctx.strokeStyle = stampColor;
-  ctx.lineWidth = 3;
-  ctx.setLineDash([14, 5]);
+  ctx.arc(0, 0, radius - 11, 0, Math.PI * 2);
+  ctx.lineWidth = visual.innerRingWidth || 3;
+  if (Array.isArray(visual.dashPattern) && visual.dashPattern.length > 0) {
+    ctx.setLineDash(visual.dashPattern);
+  }
   ctx.stroke();
   ctx.setLineDash([]);
+  ctx.restore();
 
-  const fontSize = visual.tier === 'legend' ? 44 : 40;
+  const fontSize = visual.fontSize || (visual.tier === 'legend' ? 44 : 40);
   ctx.font = `900 ${fontSize}px "Noto Serif JP", "Dela Gothic One", serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
   // 濃い赤の影でくっきり浮かせる
   ctx.save();
-  ctx.shadowColor = 'rgba(153, 27, 27, 0.45)';
+  ctx.shadowColor = `rgba(153, 27, 27, ${visual.shadowAlpha ?? 0.45})`;
   ctx.shadowBlur = 0;
   ctx.shadowOffsetX = 2.5;
   ctx.shadowOffsetY = 3.5;
@@ -244,7 +303,7 @@ function drawBrushStreakStamp(ctx, text, centerX, centerY, maxWidth, visual) {
   ctx.strokeText(text, 0, 0, maxWidth);
   ctx.restore();
 
-  // 鮮烈な赤グラデーション
+  // 段階変化する赤グラデーション
   const brushGrad = ctx.createLinearGradient(0, -fontSize * 0.6, 0, fontSize * 0.6);
   brushGrad.addColorStop(0, visual.topColor);
   brushGrad.addColorStop(0.55, visual.midColor);
