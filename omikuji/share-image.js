@@ -10,26 +10,55 @@ const ELEMENT_ASSET_FALLBACK = {
 };
 
 const COLORS = {
-  paper: '#f8f3e8',
-  paperLight: '#fffdf7',
-  ink: '#39332b',
-  muted: '#817466',
-  vermilion: '#a83d32',
-  vermilionLight: '#f2e3dc',
-  gold: '#b18a48',
-  goldLight: '#e8d9b9',
-  line: '#d8c9ad'
+  paper: '#f5ead6',
+  paperLight: '#fffdf8',
+  ink: '#2c1810',
+  muted: '#6e5849',
+  vermilion: '#b91c1c',
+  vermilionDeep: '#881337',
+  vermilionSoft: '#fde8e4',
+  gold: '#d4a017',
+  goldBright: '#f59e0b',
+  goldSoft: '#fef3c7',
+  line: '#d8c39e'
 };
 
-// 運勢タイトルごとの色分け（和紙トーンに馴染む範囲）
-function getFortuneTitleColor(title) {
+// 運勢タイトルごとのグラデーション定義
+function getFortuneGradient(ctx, title, x, y, height = 64) {
   const t = String(title || '');
-  if (t.includes('超大吉') || t.includes('極')) return '#b45309';
-  if (t.includes('大吉')) return '#a83d32';
-  if (t.includes('中吉') || t.includes('吉')) return '#8f5d2c';
-  if (t.includes('末吉') || t.includes('小吉')) return '#3b6e6c';
-  if (t.includes('凶')) return '#475569';
-  return COLORS.vermilion;
+  const grad = ctx.createLinearGradient(x, y - height * 0.5, x, y + height * 0.5);
+
+  if (t.includes('超大吉') || t.includes('極大吉') || t.includes('SSR')) {
+    grad.addColorStop(0, '#fef08a');
+    grad.addColorStop(0.5, '#f59e0b');
+    grad.addColorStop(1, '#b45309');
+    return grad;
+  }
+  if (t.includes('大吉') || t.includes('逆転吉')) {
+    grad.addColorStop(0, '#f87171');
+    grad.addColorStop(0.55, '#dc2626');
+    grad.addColorStop(1, '#881337');
+    return grad;
+  }
+  if (t.includes('中吉') || t.includes('吉')) {
+    grad.addColorStop(0, '#fbbf24');
+    grad.addColorStop(1, '#b91c1c');
+    return grad;
+  }
+  if (t.includes('末吉') || t.includes('小吉')) {
+    grad.addColorStop(0, '#2dd4bf');
+    grad.addColorStop(1, '#0f766e');
+    return grad;
+  }
+  if (t.includes('凶')) {
+    grad.addColorStop(0, '#64748b');
+    grad.addColorStop(1, '#1e293b');
+    return grad;
+  }
+
+  grad.addColorStop(0, '#ef4444');
+  grad.addColorStop(1, '#991b1b');
+  return grad;
 }
 
 // 角丸四角形
@@ -234,19 +263,27 @@ export async function generateOmikujiImageBlob(
   ctx.textBaseline = 'middle';
 
   // --------------------------------------------------
-  // 背景・和紙風の台紙
+  // 背景・正月らしい和紙グラデーション
   // --------------------------------------------------
 
-  ctx.fillStyle = COLORS.paper;
+  const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+  bgGrad.addColorStop(0, '#f3dfc1');
+  bgGrad.addColorStop(0.5, '#f8f0df');
+  bgGrad.addColorStop(1, '#ecd2b0');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, width, height);
+
+  // 四隅のほのかな朱・金グロー
+  const topGlow = ctx.createRadialGradient(width / 2, 0, 20, width / 2, 0, 420);
+  topGlow.addColorStop(0, 'rgba(185, 28, 28, 0.16)');
+  topGlow.addColorStop(1, 'rgba(185, 28, 28, 0)');
+  ctx.fillStyle = topGlow;
   ctx.fillRect(0, 0, width, height);
 
   // 控えめな和紙の横筋
   ctx.save();
-  ctx.strokeStyle = 'rgba(143, 119, 82, 0.055)';
-  ctx.lineWidth = 1;
-
   for (let y = 18; y < height; y += 24) {
-    drawLine(ctx, 0, y, width, y, 'rgba(143, 119, 82, 0.055)', 1);
+    drawLine(ctx, 0, y, width, y, 'rgba(120, 72, 32, 0.05)', 1);
   }
   ctx.restore();
 
@@ -255,15 +292,14 @@ export async function generateOmikujiImageBlob(
   drawRoundRect(ctx, 30, 30, 740, height - 60, 18);
   ctx.fill();
 
-  // 外側の朱色ライン
+  // 外側の朱色ライン＋内側の金色ライン
   ctx.strokeStyle = COLORS.vermilion;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 4;
   drawRoundRect(ctx, 43, 43, 714, height - 86, 12);
   ctx.stroke();
 
-  // 内側の金色ライン
   ctx.strokeStyle = COLORS.gold;
-  ctx.lineWidth = 1;
+  ctx.lineWidth = 1.5;
   drawRoundRect(ctx, 51, 51, 698, height - 102, 9);
   ctx.stroke();
 
@@ -274,67 +310,89 @@ export async function generateOmikujiImageBlob(
     [66, height - 66],
     [734, height - 66]
   ].forEach(([x, y]) => {
-    drawDiamond(ctx, x, y, 8, COLORS.gold);
+    drawDiamond(ctx, x, y, 9, COLORS.goldBright);
   });
 
   // --------------------------------------------------
-  // ヘッダー
+  // ヘッダー（朱色×金色の御札帯）
   // --------------------------------------------------
 
-  ctx.textAlign = 'center';
-  ctx.fillStyle = COLORS.vermilion;
-  ctx.font = '700 17px "M PLUS 2", sans-serif';
-  ctx.fillText('謹 賀 新 年', width / 2, 82);
+  ctx.save();
+  const headerGrad = ctx.createLinearGradient(55, 55, 745, 138);
+  headerGrad.addColorStop(0, '#881337');
+  headerGrad.addColorStop(0.5, '#b91c1c');
+  headerGrad.addColorStop(1, '#92400e');
+  ctx.fillStyle = headerGrad;
+  drawRoundRect(ctx, 55, 55, 690, 82, 10);
+  ctx.fill();
 
-  ctx.fillStyle = COLORS.ink;
-  ctx.font = '800 25px "M PLUS 2", sans-serif';
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 1.5;
+  drawRoundRect(ctx, 55, 55, 690, 82, 10);
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#fde68a';
+  ctx.font = '800 16px "M PLUS 2", sans-serif';
+  ctx.fillText('謹 賀 新 年 ・ 開 運 御 神 籤', width / 2, 78);
+
+  ctx.fillStyle = '#fffbeb';
+  ctx.font = '800 24px "M PLUS 2", sans-serif';
   ctx.fillText(
     'モンスターサバイバル 新年タタおみくじ大レース',
     width / 2,
-    116,
+    112,
     640
   );
+  ctx.restore();
 
-  drawLine(ctx, 150, 145, 650, 145, COLORS.line, 1);
-  drawDiamond(ctx, 400, 145, 7, COLORS.gold);
+  drawLine(ctx, 150, 148, 650, 148, COLORS.gold, 1.2);
+  drawDiamond(ctx, 400, 148, 7, COLORS.vermilion);
 
-  // レアリティ
+  // レアリティ（金縁タグ）
   const rarityText = String(fortune.rarity || '新春開運');
 
-  ctx.fillStyle = COLORS.vermilionLight;
-  drawRoundRect(ctx, 285, 160, 230, 34, 17);
+  const rarityGrad = ctx.createLinearGradient(260, 159, 540, 195);
+  rarityGrad.addColorStop(0, '#fef3c7');
+  rarityGrad.addColorStop(1, '#fde68a');
+  ctx.fillStyle = rarityGrad;
+  drawRoundRect(ctx, 260, 159, 280, 36, 18);
   ctx.fill();
 
-  ctx.strokeStyle = '#dfc4b7';
-  ctx.lineWidth = 1;
-  drawRoundRect(ctx, 285, 160, 230, 34, 17);
+  ctx.strokeStyle = '#d97706';
+  ctx.lineWidth = 1.5;
+  drawRoundRect(ctx, 260, 159, 280, 36, 18);
   ctx.stroke();
 
-  ctx.fillStyle = COLORS.vermilion;
-  ctx.font = '700 16px "M PLUS 2", sans-serif';
+  ctx.fillStyle = '#7c2d12';
+  ctx.font = '800 16px "M PLUS 2", sans-serif';
   ctx.fillText(rarityText, width / 2, 177);
 
   // --------------------------------------------------
   // メイン結果エリア
   // --------------------------------------------------
 
-  ctx.fillStyle = '#fffefa';
-  drawRoundRect(ctx, 75, 212, 650, 214, 12);
-  ctx.fill();
-
-  ctx.strokeStyle = COLORS.line;
-  ctx.lineWidth = 1.5;
-  drawRoundRect(ctx, 75, 212, 650, 214, 12);
-  ctx.stroke();
-
-  // キャラクター画像枠
-  ctx.fillStyle = '#f3ecdf';
-  drawRoundRect(ctx, 98, 232, 180, 174, 10);
+  ctx.fillStyle = '#ffffff';
+  drawRoundRect(ctx, 75, 210, 650, 216, 12);
   ctx.fill();
 
   ctx.strokeStyle = COLORS.gold;
-  ctx.lineWidth = 1.5;
-  drawRoundRect(ctx, 98, 232, 180, 174, 10);
+  ctx.lineWidth = 1.6;
+  drawRoundRect(ctx, 75, 210, 650, 216, 12);
+  ctx.stroke();
+
+  // キャラクター画像枠
+  const thumbGrad = ctx.createLinearGradient(98, 230, 278, 406);
+  thumbGrad.addColorStop(0, '#fef3c7');
+  thumbGrad.addColorStop(0.55, '#fffbeb');
+  thumbGrad.addColorStop(1, '#fce7f3');
+  ctx.fillStyle = thumbGrad;
+  drawRoundRect(ctx, 98, 230, 180, 176, 10);
+  ctx.fill();
+
+  ctx.strokeStyle = COLORS.vermilion;
+  ctx.lineWidth = 2;
+  drawRoundRect(ctx, 98, 230, 180, 176, 10);
   ctx.stroke();
 
   // 画像読み込み
@@ -366,7 +424,7 @@ export async function generateOmikujiImageBlob(
     const dh = charImg.height * ratio;
 
     const dx = 98 + (180 - dw) / 2;
-    const dy = 232 + (174 - dh) / 2;
+    const dy = 230 + (176 - dh) / 2;
 
     ctx.save();
 
@@ -383,27 +441,36 @@ export async function generateOmikujiImageBlob(
     ctx.fillStyle = COLORS.ink;
     ctx.font = '700 24px "M PLUS 2", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(resultData.racerName || 'タタ', 188, 319, 150);
+    ctx.fillText(resultData.racerName || 'タタ', 188, 318, 150);
   }
 
   // 当選理由
   ctx.textAlign = 'left';
   ctx.fillStyle = COLORS.muted;
-  ctx.font = '600 17px "M PLUS 2", sans-serif';
-  ctx.fillText(resultData.triggerText || '', 310, 253, 385);
+  ctx.font = '700 17px "M PLUS 2", sans-serif';
+  ctx.fillText(resultData.triggerText || '', 310, 252, 385);
 
-  // 運勢タイトル（色分け反映）
+  // 運勢タイトル（グラデーション＋影で立体感）
   const fortuneTitle = String(fortune.title || '吉');
 
-  ctx.fillStyle = getFortuneTitleColor(fortuneTitle);
-  ctx.font = '800 58px "M PLUS 2", sans-serif';
+  ctx.save();
+  ctx.font = '900 58px "M PLUS 2", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.shadowColor = 'rgba(44, 24, 16, 0.18)';
+  ctx.shadowBlur = 4;
+  ctx.shadowOffsetY = 3;
+  ctx.fillStyle = getFortuneGradient(ctx, fortuneTitle, 307, 320, 64);
   ctx.fillText(fortuneTitle, 307, 320, 390);
+  ctx.restore();
 
   const titleWidth = Math.min(ctx.measureText(fortuneTitle).width, 300);
-  drawLine(ctx, 310, 363, 310 + titleWidth, 363, COLORS.gold, 2);
+  const barGrad = ctx.createLinearGradient(310, 363, 310 + titleWidth, 363);
+  barGrad.addColorStop(0, '#dc2626');
+  barGrad.addColorStop(1, '#f59e0b');
+  drawLine(ctx, 310, 363, 310 + titleWidth, 363, barGrad, 3.5);
 
   // ラッキー属性・スキル
-  const skillY = 391;
+  const skillY = 392;
   const elemIconSize = 25;
 
   if (elementImg) {
@@ -417,32 +484,37 @@ export async function generateOmikujiImageBlob(
 
   ctx.fillStyle = COLORS.ink;
   const skillLabel = `ラッキー: ${resultData.element || ''}属性 / ${resultData.skill || ''}`;
-  drawFittedText(ctx, skillLabel, 345, skillY, 365, 16, 12.5, '600', 'left');
+  drawFittedText(ctx, skillLabel, 345, skillY, 365, 16, 12.5, '700', 'left');
 
   // --------------------------------------------------
   // ポエム
   // --------------------------------------------------
 
   const poemBoxX = 75;
-  const poemBoxY = 442;
+  const poemBoxY = 440;
   const poemBoxW = 650;
   const poemBoxH = 114;
 
-  ctx.fillStyle = '#f8f1e7';
+  ctx.fillStyle = '#fff8eb';
   drawRoundRect(ctx, poemBoxX, poemBoxY, poemBoxW, poemBoxH, 10);
   ctx.fill();
 
-  ctx.strokeStyle = COLORS.line;
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = '#e2be79';
+  ctx.lineWidth = 1.4;
   drawRoundRect(ctx, poemBoxX, poemBoxY, poemBoxW, poemBoxH, 10);
   ctx.stroke();
 
+  // 左側の朱色アクセントバー
+  ctx.fillStyle = COLORS.vermilion;
+  drawRoundRect(ctx, poemBoxX, poemBoxY + 10, 6, poemBoxH - 20, 3);
+  ctx.fill();
+
   ctx.textAlign = 'center';
   ctx.fillStyle = COLORS.vermilion;
-  ctx.font = '700 15px "M PLUS 2", sans-serif';
+  ctx.font = '800 15px "M PLUS 2", sans-serif';
   ctx.fillText('クレイジー博士のポエム', width / 2, poemBoxY + 25);
 
-  drawLine(ctx, 290, poemBoxY + 43, 510, poemBoxY + 43, COLORS.gold, 1);
+  drawLine(ctx, 270, poemBoxY + 43, 530, poemBoxY + 43, COLORS.gold, 1.2);
 
   const poemBody = cleanPoemText(
     resultData.poemBody ||
@@ -452,73 +524,75 @@ export async function generateOmikujiImageBlob(
   );
 
   ctx.fillStyle = COLORS.ink;
-  ctx.font = '600 18.5px "M PLUS 2", sans-serif';
+  ctx.font = '700 18.5px "M PLUS 2", sans-serif';
 
-  const poemLines = wrapTextLines(ctx, poemBody, poemBoxW - 56).slice(0, 2);
+  const poemLines = wrapTextLines(ctx, poemBody, poemBoxW - 64).slice(0, 2);
 
   if (poemLines.length === 1) {
-    ctx.fillText(poemLines[0], width / 2, poemBoxY + 78, poemBoxW - 56);
+    ctx.fillText(poemLines[0], width / 2, poemBoxY + 78, poemBoxW - 64);
   } else {
     poemLines.forEach((line, i) => {
-      ctx.fillText(line, width / 2, poemBoxY + 67 + i * 26, poemBoxW - 56);
+      ctx.fillText(line, width / 2, poemBoxY + 67 + i * 26, poemBoxW - 64);
     });
   }
 
   // --------------------------------------------------
-  // 今年の運勢（大枠セクション＋4項目）
+  // 今年の運勢（大枠セクション＋彩度を上げた4項目）
   // --------------------------------------------------
 
   const items = [
     {
       label: 'ゾンビラッシュ運',
       text: fortune.zombieRush,
-      badgeBg: '#f4e1dd',
-      badgeText: '#9f2d24'
+      badgeBg: '#fee2e2',
+      badgeBorder: '#fca5a5',
+      badgeText: '#991b1b'
     },
     {
       label: '金運・お年玉',
       text: fortune.money,
-      badgeBg: '#f3e7c8',
-      badgeText: '#8a5a14'
+      badgeBg: '#fef3c7',
+      badgeBorder: '#fcd34d',
+      badgeText: '#92400e'
     },
     {
       label: '仕事・学業',
       text: fortune.work,
-      badgeBg: '#dce7ef',
-      badgeText: '#2c5373'
+      badgeBg: '#dbeafe',
+      badgeBorder: '#93c5fd',
+      badgeText: '#1e40af'
     },
     {
       label: '対人・恋愛',
       text: fortune.love,
-      badgeBg: '#f4e1ea',
-      badgeText: '#963b5d'
+      badgeBg: '#fce7f3',
+      badgeBorder: '#f9a8d4',
+      badgeText: '#9d174d'
     }
   ];
 
   const sectionX = 75;
-  const sectionY = 572;
+  const sectionY = 570;
   const sectionW = 650;
   const rowHeight = 48;
   const rowGap = 8;
   const sectionHeaderH = 44;
   const sectionH = sectionHeaderH + items.length * rowHeight + (items.length - 1) * rowGap + 16;
 
-  // 大枠
-  ctx.fillStyle = '#faf5ea';
+  ctx.fillStyle = '#fffdf7';
   drawRoundRect(ctx, sectionX, sectionY, sectionW, sectionH, 12);
   ctx.fill();
 
-  ctx.strokeStyle = COLORS.gold;
-  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = COLORS.goldBright;
+  ctx.lineWidth = 1.6;
   drawRoundRect(ctx, sectionX, sectionY, sectionW, sectionH, 12);
   ctx.stroke();
 
-  // 大枠見出し
   ctx.textAlign = 'center';
   ctx.fillStyle = COLORS.vermilion;
-  ctx.font = '800 16px "M PLUS 2", sans-serif';
+  ctx.font = '900 16px "M PLUS 2", sans-serif';
   ctx.fillText('今年の運勢', width / 2, sectionY + 23);
-  drawLine(ctx, 250, sectionY + 38, 550, sectionY + 38, COLORS.line, 1);
+  drawLine(ctx, 230, sectionY + 38, 570, sectionY + 38, COLORS.gold, 1.2);
 
   let yCursor = sectionY + sectionHeaderH + 4;
   const badgeW = 166;
@@ -526,12 +600,12 @@ export async function generateOmikujiImageBlob(
   const textMaxW = sectionX + sectionW - 18 - textX;
 
   items.forEach(it => {
-    ctx.fillStyle = '#fffefa';
+    ctx.fillStyle = '#ffffff';
     drawRoundRect(ctx, sectionX + 14, yCursor, sectionW - 28, rowHeight, 8);
     ctx.fill();
 
-    ctx.strokeStyle = COLORS.line;
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#e5d5b5';
+    ctx.lineWidth = 1.1;
     drawRoundRect(ctx, sectionX + 14, yCursor, sectionW - 28, rowHeight, 8);
     ctx.stroke();
 
@@ -540,8 +614,13 @@ export async function generateOmikujiImageBlob(
     drawRoundRect(ctx, sectionX + 24, yCursor + 8, badgeW, 32, 6);
     ctx.fill();
 
+    ctx.strokeStyle = it.badgeBorder;
+    ctx.lineWidth = 1;
+    drawRoundRect(ctx, sectionX + 24, yCursor + 8, badgeW, 32, 6);
+    ctx.stroke();
+
     ctx.fillStyle = it.badgeText;
-    ctx.font = '700 14.5px "M PLUS 2", sans-serif';
+    ctx.font = '800 14.5px "M PLUS 2", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(it.label, sectionX + 24 + badgeW / 2, yCursor + rowHeight / 2);
 
@@ -569,17 +648,21 @@ export async function generateOmikujiImageBlob(
   const itemBoxY = sectionY + sectionH + 14;
   const itemBoxH = 68;
 
-  ctx.fillStyle = '#f5eddd';
+  const itemGrad = ctx.createLinearGradient(75, itemBoxY, 725, itemBoxY + itemBoxH);
+  itemGrad.addColorStop(0, '#fef3c7');
+  itemGrad.addColorStop(0.5, '#fffbeb');
+  itemGrad.addColorStop(1, '#fee2e2');
+  ctx.fillStyle = itemGrad;
   drawRoundRect(ctx, 75, itemBoxY, 650, itemBoxH, 10);
   ctx.fill();
 
-  ctx.strokeStyle = COLORS.gold;
-  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = '#d97706';
+  ctx.lineWidth = 1.6;
   drawRoundRect(ctx, 75, itemBoxY, 650, itemBoxH, 10);
   ctx.stroke();
 
   ctx.fillStyle = COLORS.vermilion;
-  ctx.font = '700 14px "M PLUS 2", sans-serif';
+  ctx.font = '800 14px "M PLUS 2", sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('開 運 ア イ テ ム', width / 2, itemBoxY + 19);
 
@@ -587,7 +670,7 @@ export async function generateOmikujiImageBlob(
   const iconSize = 27;
   const gap = 10;
 
-  ctx.font = '700 19px "M PLUS 2", sans-serif';
+  ctx.font = '800 19px "M PLUS 2", sans-serif';
 
   const maxInnerW = 590;
   const maxTextW = maxInnerW - iconSize - gap;
@@ -606,19 +689,19 @@ export async function generateOmikujiImageBlob(
   }
 
   ctx.fillStyle = COLORS.ink;
-  drawFittedText(ctx, itemName, startX + iconSize + gap, centerY, maxTextW, 19, 14, '700', 'left');
+  drawFittedText(ctx, itemName, startX + iconSize + gap, centerY, maxTextW, 19, 14, '800', 'left');
 
   // --------------------------------------------------
   // 下部の装飾・クレジット
   // --------------------------------------------------
 
   const footerLineY = itemBoxY + itemBoxH + 24;
-  drawLine(ctx, 170, footerLineY, 630, footerLineY, COLORS.line, 1);
-  drawDiamond(ctx, 400, footerLineY, 6, COLORS.gold);
+  drawLine(ctx, 170, footerLineY, 630, footerLineY, COLORS.gold, 1.2);
+  drawDiamond(ctx, 400, footerLineY, 6, COLORS.vermilion);
 
   if (creditText) {
     ctx.save();
-    ctx.font = '500 13px "M PLUS 2", sans-serif';
+    ctx.font = '600 13px "M PLUS 2", sans-serif';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = COLORS.muted;
