@@ -76,7 +76,14 @@
             <span id="raceCommentaryText">初日の出の開運神社ゲートを目指してタタたちが大激走！</span>
           </span>
         </div>
-        <div class="flex items-center gap-2 text-xs sm:text-sm font-extrabold">
+        <div class="flex items-center gap-2 text-xs sm:text-sm font-extrabold flex-wrap">
+          <span id="streakBadge" class="bg-amber-300 text-[#2c1810] border border-[#2c1810] px-2.5 py-0.5 rounded-full inline-flex items-center gap-1.5">
+            <span>🔥 <span id="streakCurrent">0</span>連勝</span>
+            <span class="text-[11px] opacity-80">最高 <span id="streakBest">0</span></span>
+          </span>
+          <button id="btnResetStreak" type="button" class="bg-white/90 hover:bg-rose-100 text-[#2c1810] border border-[#2c1810] px-2 py-0.5 rounded-full text-[11px] font-extrabold">
+            連勝リセット
+          </button>
           <span class="bg-[#2c1810] text-amber-300 px-2.5 py-0.5 rounded-full" id="distanceDisplay">
             0 / 1000m
           </span>
@@ -236,6 +243,10 @@
           </div>
         </div>
 
+        <div id="modalStreakBanner" class="bg-amber-200 border-2 border-[#2c1810] rounded-xl px-3 py-1.5 mb-3 text-center text-xs sm:text-sm font-extrabold text-[#2c1810]">
+          連勝リセット（最高 0連勝）
+        </div>
+
         <div class="bg-amber-100/80 border-2 border-[#2c1810] rounded-xl p-2 mb-4">
           <div class="text-[11px] font-extrabold text-[#2c1810] mb-1">新春レース最終順位</div>
           <div id="resultRankingList" class="flex flex-wrap gap-1.5 text-xs font-extrabold"></div>
@@ -297,12 +308,28 @@
 
     const sound = new SoundEngine();
 
+    const STREAK_STORAGE_KEY = 'monsaba_omikuji_streak_v1';
+
+    function loadInitialStreak() {
+      try {
+        const raw = window.localStorage?.getItem(STREAK_STORAGE_KEY);
+        if (!raw) return { current: 0, best: 0 };
+        const parsed = JSON.parse(raw);
+        const current = Math.max(0, Math.floor(Number(parsed?.current) || 0));
+        const best = Math.max(current, Math.floor(Number(parsed?.best) || 0));
+        return { current, best };
+      } catch {
+        return { current: 0, best: 0 };
+      }
+    }
+
     const STATE = {
       racers: [],
       racerCount: FIXED_RACER_COUNT,
       selectedOshiId: 'furuggu',
       lockOshi: true,
       ruleMode: 'oshi',
+      streak: loadInitialStreak(),
       status: 'IDLE',
       trackLength: 1000,
       cameraX: 0,
@@ -348,10 +375,24 @@
       getView: () => ({ viewWidth, viewHeight })
     };
 
+    function syncStreakDisplay(streak = STATE.streak) {
+      const curEl = document.getElementById('streakCurrent');
+      const bestEl = document.getElementById('streakBest');
+      if (curEl) curEl.textContent = String(streak?.current ?? 0);
+      if (bestEl) bestEl.textContent = String(streak?.best ?? 0);
+    }
+
     const renderer = createCanvasRenderer(canvas, ctx, STATE, DOM.getView);
     const cutin = createCutinController(STATE, DOM, sound);
     const roster = createRacerRoster(STATE, DOM, renderer);
-    const modal = createOmikujiModal(STATE, sound);
+    const modal = createOmikujiModal(STATE, sound, {
+      onStreakUpdated: (streak, outcome) => {
+        syncStreakDisplay(streak);
+        if (outcome?.isNewBest) {
+          showToast(`自己ベスト更新！${streak.current}連勝達成！`);
+        }
+      }
+    });
     const engine = createRaceEngine(STATE, DOM, renderer, cutin, roster, sound, modal.openOmikujiResultModal);
 
     function syncLockOshiButton() {
@@ -430,6 +471,10 @@
       roster.initRacers(engine.resetRacePositions);
       showToast('出走タタと意気込みを入れ替えてリセットしました！');
     });
+    document.getElementById('btnResetStreak').addEventListener('click', () => {
+      modal.resetStreak();
+      showToast('連勝チャレンジの記録をリセットしました');
+    });
     document.getElementById('btnShowLastResult').addEventListener('click', () => {
       if (!STATE.lastResultData) return;
       setOmikujiModalVisible(true);
@@ -495,6 +540,7 @@
     window.addEventListener('load', () => {
       resizeCanvas();
       syncLockOshiButton();
+      syncStreakDisplay(modal.getStreakState());
       roster.initRacers(engine.resetRacePositions);
       if (rafId === null) {
         rafId = requestAnimationFrame(renderLoop);
