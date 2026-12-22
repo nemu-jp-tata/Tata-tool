@@ -42,10 +42,13 @@
 
       <!-- 右：操作ボタン群 -->
       <div class="flex items-center gap-2 self-end md:self-center shrink-0">
-        <button id="btnSoundToggle" class="btn-monsaba-sm bg-gradient-to-b from-amber-300 to-amber-400 hover:from-amber-200 hover:to-amber-300 text-[#2c1810] font-extrabold px-3 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-[0_2px_0_#2c1810]" title="効果音 ON/OFF">
-          <span id="soundIcon" class="inline-flex items-center justify-center w-4 h-4 shrink-0">
-            <img src="./assets/emoji_sound_on.webp" alt="🔊" loading="eager" decoding="sync" class="emoji-asset-img w-4 h-4 object-contain">
-          </span>
+        <button id="btnHowToPlay" type="button" class="btn-monsaba-sm bg-gradient-to-b from-white to-amber-100 hover:from-amber-50 hover:to-amber-200 text-[#2c1810] font-extrabold px-3 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-[0_2px_0_#2c1810]" title="遊び方">
+          <span class="leading-none select-none" aria-hidden="true">📖</span>
+          <span class="whitespace-nowrap">遊び方</span>
+        </button>
+
+        <button id="btnSoundToggle" type="button" class="btn-monsaba-sm bg-gradient-to-b from-amber-300 to-amber-400 hover:from-amber-200 hover:to-amber-300 text-[#2c1810] font-extrabold px-3 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-[0_2px_0_#2c1810]" title="効果音 ON/OFF">
+          <span id="soundIcon" class="leading-none select-none text-base" aria-hidden="true">🔊</span>
           <span class="hidden md:inline whitespace-nowrap" id="soundText">お囃子ON</span>
         </button>
       </div>
@@ -164,6 +167,52 @@
     </section>
 
   </main>
+
+  <!-- 遊び方説明モーダル -->
+  <div id="howToPlayModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-3 overflow-y-auto">
+    <div class="max-w-lg w-full my-auto">
+      <div class="monsaba-panel rounded-3xl p-4 sm:p-6 bg-[#fffdf7] border-[3px] border-[#2c1810] space-y-3">
+        <div class="flex items-center justify-between gap-2 border-b-2 border-dashed border-[#2c1810]/30 pb-2.5">
+          <h2 class="font-pop-title text-lg sm:text-xl text-[#2c1810] flex items-center gap-2">
+            <span aria-hidden="true">📖</span>
+            <span>遊び方ガイド</span>
+          </h2>
+          <button id="btnCloseHowToPlayTop" type="button" class="bg-slate-200 hover:bg-slate-300 text-[#2c1810] border-2 border-[#2c1810] rounded-xl px-2.5 py-1 text-xs font-extrabold">
+            閉じる
+          </button>
+        </div>
+
+        <ol class="space-y-2.5 text-xs sm:text-sm font-bold text-[#2c1810] list-decimal list-inside">
+          <li>
+            <span class="text-rose-700 font-extrabold">推しタタを選ぶ：</span>
+            一覧から応援したいタタを選択します。「推し固定: ON」ならリセットやシャッフル後も推しが維持されます。
+          </li>
+          <li>
+            <span class="text-rose-700 font-extrabold">レース開始＆おみくじ判定：</span>
+            ゴール順位に応じて今年の運勢が決まります。終盤には一発逆転ドラマが起きることもあります。
+          </li>
+          <li>
+            <span class="text-rose-700 font-extrabold">連勝チャレンジと調子：</span>
+            1位ゴールで連勝が伸び、連勝中は推しタタの調子が固定されたまま対戦相手と調子が入れ替わります。
+          </li>
+          <li>
+            <span class="text-rose-700 font-extrabold">結果のシェア：</span>
+            結果モーダルの「結果をコピーしてシェア」で画像をクリップボードへコピーします（非対応環境では画像ダウンロードをご利用ください）。
+          </li>
+        </ol>
+
+        <div class="bg-amber-100 border-2 border-[#2c1810] rounded-2xl p-2.5 text-[11px] sm:text-xs font-extrabold text-amber-950">
+          💡 効果音ボタン（🔊 / 🔇）でいつでもお囃子・効果音のON/OFFを切り替えられます。
+        </div>
+
+        <div class="flex justify-end pt-1">
+          <button id="btnCloseHowToPlayBottom" type="button" class="btn-monsaba bg-rose-500 text-white font-extrabold py-2 px-5 rounded-2xl text-xs sm:text-sm">
+            わかった！
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- 3. お正月・開運おみくじ結果モーダル -->
   <div id="omikujiModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-3 overflow-y-auto">
@@ -297,7 +346,7 @@
   <script type="module">
     import { FIXED_RACER_COUNT } from './racers-data.js';
     import { SoundEngine } from './sound-engine.js';
-    import { renderEmojiInto, showToast } from './ui-helpers.js';
+    import { showToast } from './ui-helpers.js';
     import { createCanvasRenderer } from './race-renderer.js';
     import { createCutinController } from './cutin-controller.js';
     import { createRacerRoster } from './racer-roster.js';
@@ -411,6 +460,26 @@
       label.textContent = locked ? '推し固定: ON' : '推し固定: OFF';
     }
 
+    function syncSoundButton(isOn) {
+      const iconEl = document.getElementById('soundIcon');
+      const textEl = document.getElementById('soundText');
+      if (iconEl) iconEl.textContent = isOn ? '🔊' : '🔇';
+      if (textEl) textEl.textContent = isOn ? 'お囃子ON' : 'お囃子OFF';
+    }
+
+    function setHowToPlayModalVisible(visible) {
+      const el = document.getElementById('howToPlayModal');
+      if (!el) return;
+      if (visible) {
+        el.scrollTop = 0;
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      } else {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+    }
+
     function setOmikujiModalVisible(visible) {
       const el = document.getElementById('omikujiModal');
       if (!el) return;
@@ -462,6 +531,16 @@
 
     window.addEventListener('resize', resizeCanvas);
 
+    document.getElementById('btnHowToPlay').addEventListener('click', () => {
+      setHowToPlayModalVisible(true);
+    });
+    document.getElementById('btnCloseHowToPlayTop').addEventListener('click', () => {
+      setHowToPlayModalVisible(false);
+    });
+    document.getElementById('btnCloseHowToPlayBottom').addEventListener('click', () => {
+      setHowToPlayModalVisible(false);
+    });
+
     document.getElementById('btnStartRace').addEventListener('click', engine.startRaceSequence);
     document.getElementById('btnResetRace').addEventListener('click', () => {
       roster.initRacers(engine.resetRacePositions);
@@ -491,13 +570,7 @@
 
     document.getElementById('btnSoundToggle').addEventListener('click', () => {
       const isOn = sound.toggle();
-      renderEmojiInto(
-        document.getElementById('soundIcon'),
-        isOn ? 'emoji_sound_on.webp' : 'emoji_sound_off.webp',
-        isOn ? '🔊' : '🔇',
-        'w-4 h-4'
-      );
-      document.getElementById('soundText').textContent = isOn ? 'お囃子ON' : 'お囃子OFF';
+      syncSoundButton(isOn);
       if (isOn) sound.playBoost();
     });
 
@@ -515,6 +588,7 @@
     window.addEventListener('load', () => {
       resizeCanvas();
       syncLockOshiButton();
+      syncSoundButton(true);
       syncStreakDisplay(modal.getStreakState());
       roster.initRacers(engine.resetRacePositions);
       if (rafId === null) {
