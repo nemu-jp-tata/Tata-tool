@@ -77,6 +77,21 @@ export function createRacerRoster(state, dom, renderer) {
   }
 
   // --------------------------------------------------
+  // 推しタタ固定状態
+  // --------------------------------------------------
+
+  function isOshiLocked() {
+    if (typeof state.lockOshi === 'boolean') {
+      return state.lockOshi;
+    }
+    return true;
+  }
+
+  function setOshiLocked(locked) {
+    state.lockOshi = Boolean(locked);
+  }
+
+  // --------------------------------------------------
   // キャラクター選出
   // --------------------------------------------------
 
@@ -87,7 +102,12 @@ export function createRacerRoster(state, dom, renderer) {
 
     shuffleArray(pool);
 
-    if (state.ruleMode === 'oshi' && state.selectedOshiId) {
+    const shouldKeepOshi =
+      state.ruleMode === 'oshi' &&
+      isOshiLocked() &&
+      state.selectedOshiId;
+
+    if (shouldKeepOshi) {
       const oshiIdx = pool.findIndex(
         item => item.id === state.selectedOshiId
       );
@@ -988,7 +1008,12 @@ export function createRacerRoster(state, dom, renderer) {
       return racerObj;
     });
 
+    const hasSelectedInConfig = ADMIN_TATA_CONFIG.some(
+      cfg => cfg.id === state.selectedOshiId
+    );
+
     if (
+      !hasSelectedInConfig &&
       !state.racers.some(
         r => r.id === state.selectedOshiId
       )
@@ -1021,6 +1046,8 @@ export function createRacerRoster(state, dom, renderer) {
     renderRacerCards,
     renderMinimapDots,
     updateMinimap,
-    initRacers
+    initRacers,
+    isOshiLocked,
+    setOshiLocked
   };
 }
