@@ -27,6 +27,108 @@ function setText(id, value) {
   return el;
 }
 
+function applyPopClasses(el, classesToAdd = [], classesToRemove = []) {
+  if (!el) return;
+
+  classesToRemove.forEach(cls => el.classList.remove(cls));
+  classesToAdd.forEach(cls => el.classList.add(cls));
+}
+
+function applyPopModalTheme(fortuneTitle = '') {
+  const modal = document.getElementById('omikujiModal');
+  if (modal) {
+    applyPopClasses(modal, ['backdrop-blur-[2px]']);
+    const panel = modal.querySelector('[data-omikuji-panel], .modal-panel, .modal-card');
+    if (panel) {
+      applyPopClasses(
+        panel,
+        [
+          'bg-[#fffdf7]',
+          'border-[4px]',
+          'border-[#2c1810]',
+          'rounded-3xl',
+          'shadow-[8px_8px_0_#2c1810]'
+        ],
+        ['rounded-xl', 'border', 'shadow-xl']
+      );
+    }
+  }
+
+  const rarityBadge = document.getElementById('resultRarityBadge');
+  if (rarityBadge) {
+    applyPopClasses(
+      rarityBadge,
+      [
+        'bg-[#facc15]',
+        'text-[#2c1810]',
+        'border-[3px]',
+        'border-[#2c1810]',
+        'rounded-full',
+        'font-black',
+        'shadow-[3px_3px_0_#2c1810]'
+      ],
+      ['bg-amber-100', 'text-amber-900', 'border']
+    );
+  }
+
+  const titleEl = document.getElementById('resultFortuneTitle');
+  if (titleEl) {
+    const t = String(fortuneTitle || '');
+    let gradientClass = 'from-[#fb7185] via-[#f43f5e] to-[#fb923c]';
+
+    if (t.includes('超大吉') || t.includes('極大吉') || t.includes('SSR')) {
+      gradientClass = 'from-[#fef08a] via-[#f59e0b] to-[#ea580c]';
+    } else if (t.includes('末吉') || t.includes('小吉')) {
+      gradientClass = 'from-[#38bdf8] to-[#0284c7]';
+    } else if (t.includes('凶')) {
+      gradientClass = 'from-[#94a3b8] to-[#334155]';
+    }
+
+    applyPopClasses(
+      titleEl,
+      [
+        'font-black',
+        'bg-gradient-to-b',
+        ...gradientClass.split(' '),
+        'bg-clip-text',
+        'text-transparent',
+        'drop-shadow-[2px_2px_0_#2c1810]'
+      ]
+    );
+  }
+
+  const cardIds = [
+    'resultMainCard',
+    'resultPoem',
+    'resultLuckyCard',
+    'resultItemCard'
+  ];
+
+  cardIds.forEach((id, idx) => {
+    const card = document.getElementById(id);
+    if (!card) return;
+
+    const fills = [
+      'bg-white',
+      'bg-[#fff7ed]',
+      'bg-[#fef9c3]',
+      'bg-gradient-to-r from-[#fbcfe8] via-[#fef08a] to-[#bae6fd]'
+    ];
+
+    applyPopClasses(
+      card,
+      [
+        fills[idx] || 'bg-white',
+        'border-[3px]',
+        'border-[#2c1810]',
+        'rounded-2xl',
+        'shadow-[4px_4px_0_#2c1810]'
+      ],
+      ['border', 'shadow-sm']
+    );
+  });
+}
+
 export function createOmikujiModal(state, sound) {
   function openOmikujiResultModal() {
     const finishOrder = Array.isArray(state.finishOrder)
@@ -154,7 +256,7 @@ export function createOmikujiModal(state, sound) {
     }
 
     // 運勢情報
-    setText('resultRarityBadge', fortune.rarity);
+    setText('resultRarityBadge', fortune.rarity ? `✦ ${fortune.rarity} ✦` : '');
     setText('resultTriggerReason', triggerText);
     setText('resultFortuneTitle', fortune.title);
 
@@ -165,10 +267,11 @@ export function createOmikujiModal(state, sound) {
       poemEl.replaceChildren();
 
       const labelDiv = document.createElement('div');
-      labelDiv.className = 'text-xs font-extrabold text-rose-700 mb-1';
-      labelDiv.textContent = 'クレイジー博士のポエム';
+      labelDiv.className = 'text-xs font-black text-[#f43f5e] tracking-wide mb-1';
+      labelDiv.textContent = '★ クレイジー博士のポエム ★';
 
       const bodyDiv = document.createElement('div');
+      bodyDiv.className = 'font-extrabold text-[#2c1810]';
       bodyDiv.textContent = poemBody;
 
       poemEl.appendChild(labelDiv);
@@ -215,9 +318,9 @@ export function createOmikujiModal(state, sound) {
 
         const isHighlight = r.id === targetRacer.id;
 
-        span.className = `px-2.5 py-0.5 rounded-full border-2 border-[#2c1810] ${
+        span.className = `px-3 py-0.5 rounded-full border-[2.5px] border-[#2c1810] font-black shadow-[2px_2px_0_#2c1810] ${
           isHighlight
-            ? 'bg-amber-400 text-[#2c1810]'
+            ? 'bg-[#facc15] text-[#2c1810]'
             : 'bg-white text-[#2c1810]'
         }`;
 
@@ -226,6 +329,9 @@ export function createOmikujiModal(state, sound) {
         rankListEl.appendChild(span);
       });
     }
+
+    // POPアニメ調スタイルを適用
+    applyPopModalTheme(fortune.title);
 
     // 結果表示ボタン
     const lastResultButton = document.getElementById('btnShowLastResult');
@@ -254,7 +360,7 @@ export function createOmikujiModal(state, sound) {
     const poemText = d.poemBody || cleanPoemText(fortune.poem);
 
     const shareText =
-      `謹賀新年・モンスターサバイバル 新年タタおみくじ大レース\n` +
+      `★ 謹賀新年・新春おみくじ大レース ★\n` +
       `${d.triggerText || ''}\n` +
       `【今年の運勢】${fortune.title || ''}（${fortune.rarity || ''}）\n` +
       `【ラッキー属性】${d.elementIcon || ''}${d.element || ''}属性（${d.skill || ''}）\n` +
