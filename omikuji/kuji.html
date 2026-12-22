@@ -42,13 +42,6 @@
 
       <!-- 右：操作ボタン群 -->
       <div class="flex items-center gap-2 self-end md:self-center shrink-0">
-        <button id="btnModeToggle" class="btn-monsaba-sm bg-amber-50 hover:bg-white text-[#2c1810] font-extrabold px-3 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-2 shadow-[0_2px_0_#2c1810]">
-          <span id="modeIcon" class="inline-flex items-center justify-center w-4 h-4 shrink-0">
-            <img src="./assets/emoji_star.webp" alt="⭐" loading="eager" decoding="sync" class="emoji-asset-img w-4 h-4 object-contain">
-          </span>
-          <span id="modeText" class="whitespace-nowrap">推しタタ順位で運試し</span>
-        </button>
-
         <button id="btnSoundToggle" class="btn-monsaba-sm bg-gradient-to-b from-amber-300 to-amber-400 hover:from-amber-200 hover:to-amber-300 text-[#2c1810] font-extrabold px-3 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-[0_2px_0_#2c1810]" title="効果音 ON/OFF">
           <span id="soundIcon" class="inline-flex items-center justify-center w-4 h-4 shrink-0">
             <img src="./assets/emoji_sound_on.webp" alt="🔊" loading="eager" decoding="sync" class="emoji-asset-img w-4 h-4 object-contain">
@@ -162,7 +155,7 @@
             <span>出走タタ一覧 ＆ 推し選択</span>
           </h2>
           <p class="text-xs sm:text-sm font-bold text-amber-900 mt-0.5" id="ruleDescriptionText">
-            「推しタタ」に選んだ子の<span class="text-rose-600 underline decoration-2">ゴール順位</span>で今年の運勢が決まるよ！
+            「推しタタ」に選んだ子の<span class="text-rose-600 underline decoration-2">ゴール順位</span>で今年の運勢が決まるよ！連勝中は推しタタの調子が固定されます。
           </p>
         </div>
       </div>
@@ -176,7 +169,7 @@
   <div id="omikujiModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-3 overflow-y-auto">
     <div class="max-w-lg w-full my-auto" data-omikuji-panel>
       <div class="omikuji-card-wrap rounded-3xl p-4 sm:p-6 relative overflow-hidden">
-        <div class="flex items-center justify-between gap-2 mb-2">
+        <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
           <span class="bg-rose-600 text-white border-2 border-[#2c1810] text-xs font-extrabold px-3 py-1 rounded-full shadow-sm inline-flex items-center gap-1.5">
             <img src="./assets/emoji_kadomatsu.webp" alt="🎍" loading="eager" decoding="sync" class="emoji-asset-img w-6 h-6 shrink-0 object-contain">
             <span>★ 謹賀新年・新春おみくじ大レース ★</span>
@@ -243,8 +236,13 @@
           </div>
         </div>
 
-        <div id="modalStreakBanner" class="bg-amber-200 border-2 border-[#2c1810] rounded-xl px-3 py-1.5 mb-3 text-center text-xs sm:text-sm font-extrabold text-[#2c1810]">
-          連勝リセット（最高 0連勝）
+        <div class="flex flex-col items-center gap-1.5 mb-3">
+          <span id="modalStreakTitleBadge" class="inline-block bg-white/90 border-2 border-[#2c1810] rounded-full px-3 py-0.5 text-[11px] font-extrabold text-[#2c1810]">
+            🎍 仕切り直しの参拝
+          </span>
+          <div id="modalStreakBanner" class="w-full bg-amber-200 border-2 border-[#2c1810] rounded-xl px-3 py-1.5 text-center text-xs sm:text-sm font-extrabold text-[#2c1810]">
+            連勝リセット（最高 0連勝）
+          </div>
         </div>
 
         <div class="bg-amber-100/80 border-2 border-[#2c1810] rounded-xl p-2 mb-4">
@@ -328,7 +326,7 @@
       racerCount: FIXED_RACER_COUNT,
       selectedOshiId: 'furuggu',
       lockOshi: true,
-      ruleMode: 'oshi',
+      oshiChallengeCondition: null,
       streak: loadInitialStreak(),
       status: 'IDLE',
       trackLength: 1000,
@@ -400,13 +398,11 @@
       const label = document.getElementById('lockOshiText');
       if (!btn || !label) return;
 
-      const isOshiMode = STATE.ruleMode === 'oshi';
       const locked = Boolean(STATE.lockOshi);
 
-      btn.disabled = !isOshiMode;
+      btn.disabled = false;
       btn.setAttribute('aria-pressed', String(locked));
-      btn.classList.toggle('opacity-50', !isOshiMode);
-      btn.classList.toggle('cursor-not-allowed', !isOshiMode);
+      btn.classList.remove('opacity-50', 'cursor-not-allowed');
       btn.classList.toggle('bg-amber-300', locked);
       btn.classList.toggle('hover:bg-amber-200', locked);
       btn.classList.toggle('bg-white', !locked);
@@ -469,11 +465,12 @@
     document.getElementById('btnStartRace').addEventListener('click', engine.startRaceSequence);
     document.getElementById('btnResetRace').addEventListener('click', () => {
       roster.initRacers(engine.resetRacePositions);
-      showToast('出走タタと意気込みを入れ替えてリセットしました！');
+      showToast('対戦相手と調子を入れ替えてリセットしました！');
     });
     document.getElementById('btnResetStreak').addEventListener('click', () => {
       modal.resetStreak();
-      showToast('連勝チャレンジの記録をリセットしました');
+      roster.initRacers(engine.resetRacePositions);
+      showToast('連勝チャレンジをリセットし、推しタタの調子も再抽選しました');
     });
     document.getElementById('btnShowLastResult').addEventListener('click', () => {
       if (!STATE.lastResultData) return;
@@ -481,37 +478,15 @@
     });
 
     document.getElementById('btnLockOshi').addEventListener('click', () => {
-      if (STATE.ruleMode !== 'oshi') return;
       const nextLocked = !roster.isOshiLocked();
       roster.setOshiLocked(nextLocked);
       syncLockOshiButton();
       showToast(nextLocked ? 'リセット・シャッフル時に推しタタを固定します！' : '推しタタの固定を解除しました');
     });
 
-    document.getElementById('btnModeToggle').addEventListener('click', () => {
-      STATE.ruleMode = STATE.ruleMode === 'oshi' ? 'first' : 'oshi';
-      const modeIcon = document.getElementById('modeIcon');
-      const modeText = document.getElementById('modeText');
-      const ruleDesc = document.getElementById('ruleDescriptionText');
-
-      if (STATE.ruleMode === 'oshi') {
-        renderEmojiInto(modeIcon, 'emoji_star.webp', '⭐', 'w-4 h-4');
-        modeText.textContent = '推しタタ順位で運試し';
-        ruleDesc.innerHTML = '「推しタタ」に選んだ子の<span class="text-rose-600 underline decoration-2">ゴール順位</span>で今年の運勢が決まるよ！';
-      } else {
-        renderEmojiInto(modeIcon, 'emoji_trophy.webp', '🏆', 'w-4 h-4');
-        modeText.textContent = '1位タタの神託モード';
-        ruleDesc.innerHTML = '<span class="text-rose-600 underline decoration-2">1位でゴールしたタタ</span>に割り当てられた運勢が今年の運勢になるよ！';
-      }
-      syncLockOshiButton();
-      roster.renderRacerCards();
-      roster.updateMinimap();
-      roster.syncRacerDomPositions();
-    });
-
     document.getElementById('btnRandomizeFortunes').addEventListener('click', () => {
       roster.initRacers(engine.resetRacePositions);
-      showToast('出走タタ・調子・運勢をシャッフルしました！');
+      showToast('対戦相手・調子・運勢をシャッフルしました！');
     });
 
     document.getElementById('btnSoundToggle').addEventListener('click', () => {
@@ -532,7 +507,7 @@
     document.getElementById('btnRaceAgain').addEventListener('click', () => {
       setOmikujiModalVisible(false);
       roster.initRacers(engine.resetRacePositions);
-      showToast('出走タタ・調子・運勢をリセットして出走待機にしました！');
+      showToast('対戦相手・調子・運勢を更新して出走待機にしました！');
     });
 
     document.getElementById('btnCopyShare').addEventListener('click', modal.shareCurrentResult);
