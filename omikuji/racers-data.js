@@ -89,7 +89,7 @@ export const ADMIN_TATA_CONFIG = [
     name: 'ネコオリ',
     element: '水',
     elementIcon: '💧',
-    elementAsset: 'emoji_warter.webp',
+    elementAsset: 'emoji_water.webp',
     elementBadge: 'bg-sky-400 text-[#2c1810]',
     skill: 'アイスブロック',
     color: '#38bdf8',
@@ -173,7 +173,7 @@ export const ADMIN_TATA_CONFIG = [
     name: 'ウミミ',
     element: '水',
     elementIcon: '💧',
-    elementAsset: 'emoji_warter.webp',
+    elementAsset: 'emoji_water.webp',
     elementBadge: 'bg-sky-400 text-[#2c1810]',
     skill: 'クラウドミスト',
     color: '#38bdf8',
@@ -243,7 +243,7 @@ export const ADMIN_TATA_CONFIG = [
     name: 'トコペン',
     element: '水',
     elementIcon: '💧',
-    elementAsset: 'emoji_warter.webp',
+    elementAsset: 'emoji_water.webp',
     elementBadge: 'bg-sky-400 text-[#2c1810]',
     skill: 'アイスカウンター',
     color: '#38bdf8',
@@ -313,7 +313,7 @@ export const ADMIN_TATA_CONFIG = [
     name: 'シズクジ',
     element: '水',
     elementIcon: '💧',
-    elementAsset: 'emoji_warter.webp',
+    elementAsset: 'emoji_water.webp',
     elementBadge: 'bg-sky-400 text-[#2c1810]',
     skill: '水眠弾',
     color: '#38bdf8',
@@ -383,7 +383,7 @@ export const ADMIN_TATA_CONFIG = [
     name: 'ネムクラゲ',
     element: '水',
     elementIcon: '💧',
-    elementAsset: 'emoji_warter.webp',
+    elementAsset: 'emoji_water.webp',
     elementBadge: 'bg-sky-400 text-[#2c1810]',
     skill: '水療玉',
     color: '#38bdf8',
@@ -437,5 +437,8 @@ export const ADMIN_TATA_CONFIG = [
 ];
 
 export function pickFakeCondition() {
+  if (!Array.isArray(FAKE_CONDITION_POOL) || FAKE_CONDITION_POOL.length === 0) {
+    return { badge: '✨ 通常', badgeClass: 'bg-amber-200 text-[#2c1810]', motto: '「今日も元気に走ろう！」' };
+  }
   return FAKE_CONDITION_POOL[Math.floor(Math.random() * FAKE_CONDITION_POOL.length)];
 }
