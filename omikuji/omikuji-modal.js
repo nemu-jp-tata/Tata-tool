@@ -1,6 +1,7 @@
 // omikuji-modal.js
 
 import { FORTUNE_VARIATIONS, pickRandomLine } from './fortune-data.js';
+import { downloadOmikujiImage } from './share-image.js';
 import { renderEmojiInto, showToast } from './ui-helpers.js';
 
 const STREAK_STORAGE_KEY = 'monsaba_omikuji_streak_v1';
@@ -163,15 +164,13 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     return getStreakState();
   }
 
-  function evaluateWinForStreak(resultData) {
-    if (!resultData) return false;
+  function evaluateWinForStreak() {
     const oshiRacer = state.racers.find(r => r.id === state.selectedOshiId);
-    const rank = oshiRacer?.finishRank ?? resultData.targetRank;
-    return rank === 1;
+    return oshiRacer?.finishRank === 1;
   }
 
   function recordStreakFromResult(resultData) {
-    const won = evaluateWinForStreak(resultData);
+    const won = evaluateWinForStreak();
     const prevBest = state.streak.best;
 
     if (won) {
@@ -373,6 +372,34 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     }
   }
 
+  function buildImagePayload(data, target) {
+    return {
+      racerName: target?.name || 'タタ',
+      spriteSrc: target?.spriteSrc || '',
+      flipX: !!target?.flipX,
+      triggerText: data.triggerReason,
+      poemBody: data.poem,
+      element: target?.element || '草',
+      elementIcon: target?.elementIcon || '🌿',
+      elementAsset: target?.elementAsset || 'emoji_grass.webp',
+      skill: target?.skill || '',
+      streak: state.streak.current,
+      bestStreak: state.streak.best,
+      fortune: {
+        rarity: data.rarity,
+        title: data.title,
+        poem: data.poem,
+        itemName: data.luckyItem,
+        itemIcon: '🎍',
+        itemAsset: 'emoji_kadomatsu.webp',
+        zombieRush: data.zombieRush,
+        money: data.money,
+        work: data.work,
+        love: data.love
+      }
+    };
+  }
+
   async function shareCurrentResult() {
     const data = state.lastResultData;
     if (!data) return;
@@ -388,13 +415,34 @@ export function createOmikujiModal(state, sound, hooks = {}) {
       `ラッキー：${data.luckySkill} / ${data.luckyItem}`
     ].join('\n');
 
+    let copied = false;
     try {
       await navigator.clipboard.writeText(text);
-      showToast('おみくじ結果と連勝称号をコピーしました！');
+      copied = true;
     } catch {
-      showToast('コピーに失敗しました。手動で選択してください。');
+      copied = false;
+    }
+
+    const target =
+      data.targetRacer || state.racers.find(r => r.id === state.selectedOshiId);
+    const downloaded = await downloadOmikujiImage(
+      buildImagePayload(data, target),
+      state.finishOrder,
+      target?.spriteSrc || ''
+    );
+
+    if (copied && downloaded) {
+      showToast('結果をコピーし、シェア用画像をダウンロードしました！');
+    } else if (downloaded) {
+      showToast('コピーは失敗しましたが、シェア用画像をダウンロードしました！');
+    } else if (copied) {
+      showToast('結果をコピーしました（画像ダウンロードは失敗しました）');
+    } else {
+      showToast('コピーと画像ダウンロードに失敗しました。');
     }
   }
+
+  syncModalStreakBanner();
 
   return {
     openOmikujiResultModal,
