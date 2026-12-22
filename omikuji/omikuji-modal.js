@@ -1,404 +1,296 @@
-import { generateFortuneForRank } from './fortune-data.js';
-import { renderEmojiInto } from './ui-helpers.js';
-import { copyResultImageOrDownload } from './share-image.js';
+// omikuji-modal.js
 
-function cleanPoemText(text) {
-  return String(text || '')
-    .replace(/[（(][^）)]*[）)]\s*$/, '')
-    .replace(/^[（(]|[）)]$/g, '')
-    .trim();
+import { FORTUNE_VARIATIONS, pickRandomLine } from './fortune-data.js';
+import { renderEmojiInto, showToast } from './ui-helpers.js';
+
+const STREAK_STORAGE_KEY = 'monsaba_omikuji_streak_v1';
+
+function loadStoredStreak() {
+  try {
+    const raw = window.localStorage?.getItem(STREAK_STORAGE_KEY);
+    if (!raw) return { current: 0, best: 0 };
+    const parsed = JSON.parse(raw);
+    const current = Math.max(0, Math.floor(Number(parsed?.current) || 0));
+    const best = Math.max(current, Math.floor(Number(parsed?.best) || 0));
+    return { current, best };
+  } catch {
+    return { current: 0, best: 0 };
+  }
 }
 
-function getValidRank(rank, fallback = 1) {
-  const value = Number(rank);
-
-  return Number.isInteger(value) && value > 0
-    ? value
-    : fallback;
+function saveStoredStreak(streak) {
+  try {
+    window.localStorage?.setItem(
+      STREAK_STORAGE_KEY,
+      JSON.stringify({
+        current: Math.max(0, Math.floor(Number(streak?.current) || 0)),
+        best: Math.max(0, Math.floor(Number(streak?.best) || 0))
+      })
+    );
+  } catch {
+    // ストレージ制限時はメモリ上のSTATEのみで継続
+  }
 }
 
-function setText(id, value) {
-  const el = document.getElementById(id);
+export function createOmikujiModal(state, sound, hooks = {}) {
+  const { onStreakUpdated } = hooks;
 
-  if (el) {
-    el.textContent = String(value ?? '');
+  if (!state.streak || typeof state.streak !== 'object') {
+    state.streak = loadStoredStreak();
+  } else {
+    const stored = loadStoredStreak();
+    state.streak.current = Math.max(
+      0,
+      Math.floor(Number(state.streak.current ?? stored.current) || 0)
+    );
+    state.streak.best = Math.max(
+      state.streak.current,
+      Math.floor(Number(state.streak.best ?? stored.best) || 0)
+    );
   }
 
-  return el;
-}
+  let lastStreakOutcome = {
+    won: false,
+    isNewBest: false,
+    current: state.streak.current,
+    best: state.streak.best
+  };
 
-function applyPopClasses(el, classesToAdd = [], classesToRemove = []) {
-  if (!el) return;
-
-  classesToRemove.forEach(cls => el.classList.remove(cls));
-  classesToAdd.forEach(cls => el.classList.add(cls));
-}
-
-function showModalElement(modal) {
-  if (!modal) return;
-  modal.classList.remove('hidden');
-  modal.classList.add('flex');
-}
-
-function applyPopModalTheme(fortuneTitle = '') {
-  const modal = document.getElementById('omikujiModal');
-  if (modal) {
-    applyPopClasses(modal, ['backdrop-blur-[2px]']);
-    const panel = modal.querySelector('[data-omikuji-panel], .modal-panel, .modal-card');
-    if (panel) {
-      applyPopClasses(
-        panel,
-        [
-          'bg-[#fffdf7]',
-          'border-[4px]',
-          'border-[#2c1810]',
-          'rounded-3xl',
-          'shadow-[8px_8px_0_#2c1810]'
-        ],
-        ['rounded-xl', 'border', 'shadow-xl']
-      );
+  function emitStreakUpdate() {
+    saveStoredStreak(state.streak);
+    if (typeof onStreakUpdated === 'function') {
+      onStreakUpdated({ ...state.streak }, { ...lastStreakOutcome });
     }
   }
 
-  const rarityBadge = document.getElementById('resultRarityBadge');
-  if (rarityBadge) {
-    applyPopClasses(
-      rarityBadge,
-      [
-        'bg-[#facc15]',
-        'text-[#2c1810]',
-        'border-[3px]',
-        'border-[#2c1810]',
-        'rounded-full',
-        'font-black',
-        'shadow-[3px_3px_0_#2c1810]'
-      ],
-      ['bg-amber-100', 'text-amber-900', 'border']
-    );
+  function getStreakState() {
+    return {
+      current: state.streak.current,
+      best: state.streak.best
+    };
   }
 
-  const titleEl = document.getElementById('resultFortuneTitle');
-  if (titleEl) {
-    const t = String(fortuneTitle || '');
-    let colorClass = 'text-[#e11d48]';
+  function resetStreak() {
+    state.streak = { current: 0, best: 0 };
+    lastStreakOutcome = {
+      won: false,
+      isNewBest: false,
+      current: 0,
+      best: 0
+    };
+    emitStreakUpdate();
+    syncModalStreakBanner();
+    return getStreakState();
+  }
 
-    if (t.includes('超大吉') || t.includes('極大吉') || t.includes('SSR')) {
-      colorClass = 'text-[#ea580c]';
-    } else if (t.includes('末吉') || t.includes('小吉')) {
-      colorClass = 'text-[#0284c7]';
-    } else if (t.includes('凶')) {
-      colorClass = 'text-[#334155]';
+  function evaluateWinForStreak(resultData) {
+    if (!resultData) return false;
+    if (state.ruleMode === 'oshi') {
+      const oshiRacer = state.racers.find(r => r.id === state.selectedOshiId);
+      const rank = oshiRacer?.finishRank ?? resultData.targetRank;
+      return rank === 1;
+    }
+    return resultData.targetRank === 1;
+  }
+
+  function recordStreakFromResult(resultData) {
+    const won = evaluateWinForStreak(resultData);
+    const prevBest = state.streak.best;
+
+    if (won) {
+      state.streak.current += 1;
+      if (state.streak.current > state.streak.best) {
+        state.streak.best = state.streak.current;
+      }
+    } else {
+      state.streak.current = 0;
     }
 
-    applyPopClasses(
-      titleEl,
-      ['font-black', colorClass, 'drop-shadow-[2px_2px_0_#2c1810]'],
-      ['text-transparent', 'bg-clip-text', 'bg-gradient-to-b']
-    );
+    lastStreakOutcome = {
+      won,
+      isNewBest: won && state.streak.current > prevBest,
+      current: state.streak.current,
+      best: state.streak.best
+    };
+
+    emitStreakUpdate();
+    syncModalStreakBanner();
+    return lastStreakOutcome;
   }
 
-  const cardIds = [
-    'resultMainCard',
-    'resultPoem',
-    'resultLuckyCard',
-    'resultItemCard'
-  ];
+  function syncModalStreakBanner() {
+    const banner = document.getElementById('modalStreakBanner');
+    if (!banner) return;
 
-  cardIds.forEach((id, idx) => {
-    const card = document.getElementById(id);
-    if (!card) return;
+    const { current, best } = state.streak;
+    const newBestTag = lastStreakOutcome.isNewBest ? ' ★自己ベスト更新！' : '';
+    const statusText = lastStreakOutcome.won
+      ? `🔥 ${current}連勝中！（最高 ${best}連勝${newBestTag}）`
+      : current > 0
+        ? `🔥 ${current}連勝中！（最高 ${best}連勝）`
+        : `連勝リセット（最高 ${best}連勝）`;
 
-    const fills = [
-      'bg-white',
-      'bg-[#fff7ed]',
-      'bg-[#fef9c3]',
-      'bg-gradient-to-r from-[#fbcfe8] via-[#fef08a] to-[#bae6fd]'
-    ];
+    banner.textContent = statusText;
+  }
 
-    applyPopClasses(
-      card,
-      [
-        fills[idx] || 'bg-white',
-        'border-[3px]',
-        'border-[#2c1810]',
-        'rounded-2xl',
-        'shadow-[4px_4px_0_#2c1810]'
-      ],
-      ['border', 'shadow-sm']
+  function buildResultData() {
+    const sortedByRank = [...state.finishOrder].sort(
+      (a, b) => (a.finishRank || 99) - (b.finishRank || 99)
     );
-  });
-}
 
-export function createOmikujiModal(state, sound) {
+    const oshiRacer =
+      state.racers.find(r => r.id === state.selectedOshiId) ||
+      sortedByRank[0];
+
+    let targetRacer = oshiRacer;
+    let triggerReason = '';
+
+    if (state.ruleMode === 'first') {
+      targetRacer = sortedByRank[0] || oshiRacer;
+      triggerReason = `1位タタ「${targetRacer?.name || ''}」の神託が降りた！`;
+    } else {
+      const rank = oshiRacer?.finishRank || 1;
+      triggerReason = `推しタタ「${oshiRacer?.name || ''}」が ${rank}位 でゴール！`;
+    }
+
+    const rankKey = Math.min(
+      6,
+      Math.max(1, targetRacer?.finishRank || targetRacer?.assignedFortuneRank || 1)
+    );
+    const pool = FORTUNE_VARIATIONS[rankKey] || FORTUNE_VARIATIONS[3];
+
+    return {
+      targetRacer,
+      targetRank: rankKey,
+      triggerReason,
+      rarity: pool.rarity || '✦ 開運おみくじ ✦',
+      title: targetRacer?.assignedFortunePreviewTitle || pickRandomLine(pool.titles, '吉'),
+      poem: pickRandomLine(pool.poems, '今年も良き一年になりますように！'),
+      luckySkill: `${targetRacer?.element || '草'}属性 / ${targetRacer?.skill || ''}`,
+      luckyItem: pickRandomLine(pool.luckyItems, '黄金の開運門松'),
+      zombieRush: pickRandomLine(pool.zombieRush, 'ゾンビラッシュも軽々突破！'),
+      money: pickRandomLine(pool.money, 'お年玉・臨時収入の予感！'),
+      work: pickRandomLine(pool.work, 'コツコツ積み重ねて大吉！'),
+      love: pickRandomLine(pool.love, '素敵なご縁に恵まれる予感！'),
+      rankings: sortedByRank.map(r => ({
+        id: r.id,
+        name: r.name,
+        rank: r.finishRank
+      }))
+    };
+  }
+
   function openOmikujiResultModal() {
-    const modal = document.getElementById('omikujiModal');
+    const resultData = buildResultData();
+    state.lastResultData = resultData;
 
-    try {
-      const finishOrder = Array.isArray(state.finishOrder)
-        ? state.finishOrder
-        : [];
+    recordStreakFromResult(resultData);
 
-      const racers = Array.isArray(state.racers)
-        ? state.racers
-        : [];
+    const modalEl = document.getElementById('omikujiModal');
+    if (!modalEl) return;
 
-      let targetRacer = finishOrder[0] || racers[0];
+    const target = resultData.targetRacer;
 
-      if (state.ruleMode === 'oshi') {
-        const selectedRacer = racers.find(
-          r => r && r.id === state.selectedOshiId
-        );
+    const rarityEl = document.getElementById('resultRarityBadge');
+    const gifEl = document.getElementById('resultTataGif');
+    const reasonEl = document.getElementById('resultTriggerReason');
+    const titleEl = document.getElementById('resultFortuneTitle');
+    const poemEl = document.getElementById('resultPoem');
+    const elemIconEl = document.getElementById('resultElementIcon');
+    const itemIconEl = document.getElementById('resultItemIcon');
+    const skillEl = document.getElementById('resultLuckySkill');
+    const itemEl = document.getElementById('resultLuckyItem');
+    const zombieEl = document.getElementById('resultZombieRush');
+    const moneyEl = document.getElementById('resultMoney');
+    const workEl = document.getElementById('resultWork');
+    const loveEl = document.getElementById('resultLove');
+    const rankListEl = document.getElementById('resultRankingList');
 
-        if (selectedRacer) {
-          targetRacer = selectedRacer;
-        }
-      }
+    if (rarityEl) rarityEl.textContent = resultData.rarity;
+    if (gifEl) {
+      gifEl.src = target?.spriteSrc || '';
+      gifEl.alt = target?.name || '当選タタ';
+    }
+    if (reasonEl) reasonEl.textContent = resultData.triggerReason;
+    if (titleEl) titleEl.textContent = resultData.title;
+    if (poemEl) {
+      poemEl.innerHTML = `<p class="font-extrabold text-sm sm:text-base text-[#2c1810]">「${resultData.poem}」</p>`;
+    }
 
-      if (!targetRacer) {
-        console.warn('おみくじ結果を表示できません。対象タタが見つかりません。');
-        showModalElement(modal);
-        return;
-      }
-
-      const finishIndex = finishOrder.findIndex(
-        r => r && r.id === targetRacer.id
-      );
-
-      const fallbackRank = finishIndex >= 0
-        ? finishIndex + 1
-        : 1;
-
-      const rank = getValidRank(
-        targetRacer.finishRank,
-        fallbackRank
-      );
-
-      let fortune;
-
-      if (state.ruleMode === 'oshi') {
-        fortune = generateFortuneForRank(rank);
-      } else {
-        const assignedRank = getValidRank(
-          targetRacer.assignedFortuneRank,
-          1
-        );
-
-        fortune = generateFortuneForRank(assignedRank);
-      }
-
-      if (!fortune || typeof fortune !== 'object') {
-        console.warn('運勢データを取得できませんでした。');
-        showModalElement(modal);
-        return;
-      }
-
-      fortune = { ...fortune };
-
-      if (state.ruleMode !== 'oshi') {
-        fortune.title =
-          targetRacer.assignedFortunePreviewTitle ||
-          fortune.title;
-      }
-
-      const racerName = String(targetRacer.name || '名無しのタタ');
-
-      const triggerText = state.ruleMode === 'oshi'
-        ? `推しタタ「${racerName}」が ${rank}位 でゴール！`
-        : `1位ゴール「${racerName}」が運んできた御神籤！`;
-
-      const poemBody = cleanPoemText(fortune.poem);
-      const fullPoem = `クレイジー博士のポエム\n${poemBody}`;
-
-      state.lastResultData = {
-        racerName,
-        rank,
-        fortune,
-        poemBody,
-        fullPoem,
-        triggerText,
-        elementIcon: targetRacer.elementIcon || '',
-        elementAsset: targetRacer.elementAsset || '',
-        element: targetRacer.element || '',
-        skill: targetRacer.skill || '',
-        spriteSrc: targetRacer.spriteSrc || '',
-        removeBlackBg: !!targetRacer.removeBlackBg,
-        flipX: !!targetRacer.flipX
-      };
-
-      try {
-        sound?.playFanfare?.();
-      } catch (err) {
-        console.warn('ファンファーレを再生できませんでした。', err);
-      }
-
-      const resImg = document.getElementById('resultTataGif');
-
-      if (resImg) {
-        if (targetRacer.spriteSrc) {
-          resImg.src = targetRacer.spriteSrc;
-        } else {
-          resImg.removeAttribute('src');
-        }
-
-        resImg.classList.toggle(
-          'blend-remove-black',
-          !!targetRacer.removeBlackBg
-        );
-
-        resImg.style.transform = targetRacer.flipX
-          ? 'scaleX(-1)'
-          : 'scaleX(1)';
-      }
-
-      setText('resultRarityBadge', fortune.rarity ? `✦ ${fortune.rarity} ✦` : '');
-      setText('resultTriggerReason', triggerText);
-      setText('resultFortuneTitle', fortune.title);
-
-      const poemEl = document.getElementById('resultPoem');
-
-      if (poemEl) {
-        poemEl.replaceChildren();
-
-        const labelDiv = document.createElement('div');
-        labelDiv.className = 'text-xs font-black text-[#f43f5e] tracking-wide mb-1';
-        labelDiv.textContent = '★ クレイジー博士のポエム ★';
-
-        const bodyDiv = document.createElement('div');
-        bodyDiv.className = 'font-extrabold text-[#2c1810]';
-        bodyDiv.textContent = poemBody;
-
-        poemEl.appendChild(labelDiv);
-        poemEl.appendChild(bodyDiv);
-      }
-
+    if (elemIconEl) {
       renderEmojiInto(
-        document.getElementById('resultElementIcon'),
-        targetRacer.elementAsset,
-        targetRacer.elementIcon || '✨',
-        'w-9 h-9 object-contain'
+        elemIconEl,
+        target?.elementAsset || 'emoji_grass.webp',
+        target?.elementIcon || '🌿',
+        'w-7 h-7'
       );
+    }
+    if (itemIconEl) {
+      renderEmojiInto(itemIconEl, 'emoji_kadomatsu.webp', '🎍', 'w-7 h-7');
+    }
 
-      setText(
-        'resultLuckySkill',
-        `${targetRacer.element || ''}属性 / ${targetRacer.skill || ''}`
-      );
+    if (skillEl) skillEl.textContent = resultData.luckySkill;
+    if (itemEl) itemEl.textContent = resultData.luckyItem;
+    if (zombieEl) zombieEl.textContent = resultData.zombieRush;
+    if (moneyEl) moneyEl.textContent = resultData.money;
+    if (workEl) workEl.textContent = resultData.work;
+    if (loveEl) loveEl.textContent = resultData.love;
 
-      renderEmojiInto(
-        document.getElementById('resultItemIcon'),
-        fortune.itemAsset,
-        fortune.itemIcon || '🎁',
-        'w-9 h-9 object-contain'
-      );
+    if (rankListEl) {
+      rankListEl.replaceChildren();
+      resultData.rankings.forEach(item => {
+        const chip = document.createElement('span');
+        chip.className =
+          item.rank === 1
+            ? 'bg-amber-400 text-[#2c1810] border border-[#2c1810] px-2 py-0.5 rounded-full'
+            : 'bg-white text-[#2c1810] border border-[#2c1810]/60 px-2 py-0.5 rounded-full';
+        chip.textContent = `${item.rank}位: ${item.name}`;
+        rankListEl.appendChild(chip);
+      });
+    }
 
-      setText('resultLuckyItem', fortune.itemName);
-      setText('resultZombieRush', fortune.zombieRush);
-      setText('resultMoney', fortune.money);
-      setText('resultWork', fortune.work);
-      setText('resultLove', fortune.love);
+    const showLastBtn = document.getElementById('btnShowLastResult');
+    if (showLastBtn) showLastBtn.classList.remove('hidden');
 
-      const rankListEl = document.getElementById('resultRankingList');
+    modalEl.scrollTop = 0;
+    modalEl.classList.remove('hidden');
+    modalEl.classList.add('flex');
 
-      if (rankListEl) {
-        rankListEl.replaceChildren();
-
-        finishOrder.forEach((r, idx) => {
-          if (!r) return;
-
-          const span = document.createElement('span');
-          const isHighlight = r.id === targetRacer.id;
-
-          span.className = `px-3 py-0.5 rounded-full border-[2.5px] border-[#2c1810] font-black shadow-[2px_2px_0_#2c1810] ${
-            isHighlight
-              ? 'bg-[#facc15] text-[#2c1810]'
-              : 'bg-white text-[#2c1810]'
-          }`;
-
-          span.textContent = `${idx + 1}位:${r.name || '名無しのタタ'}`;
-          rankListEl.appendChild(span);
-        });
-      }
-
-      applyPopModalTheme(fortune.title);
-
-      const lastResultButton = document.getElementById('btnShowLastResult');
-      if (lastResultButton) {
-        lastResultButton.classList.remove('hidden');
-      }
-    } catch (err) {
-      console.error('おみくじ結果の描画中にエラーが発生しました。', err);
-    } finally {
-      showModalElement(modal);
+    if (sound && typeof sound.playFanfare === 'function') {
+      sound.playFanfare();
     }
   }
 
   async function shareCurrentResult() {
-    if (!state.lastResultData) {
-      console.warn('共有できるおみくじ結果がありません。');
-      return;
-    }
+    const data = state.lastResultData;
+    if (!data) return;
 
-    const d = state.lastResultData;
-    const fortune = d.fortune || {};
-    const poemText = d.poemBody || cleanPoemText(fortune.poem);
+    const streakPart =
+      state.streak.current > 0
+        ? `🔥 ${state.streak.current}連勝中（最高${state.streak.best}連勝）\n`
+        : `最高${state.streak.best}連勝\n`;
 
-    const shareText =
-      `★ 謹賀新年・新春おみくじ大レース ★\n` +
-      `${d.triggerText || ''}\n` +
-      `【今年の運勢】${fortune.title || ''}（${fortune.rarity || ''}）\n` +
-      `【ラッキー属性】${d.elementIcon || ''}${d.element || ''}属性（${d.skill || ''}）\n` +
-      `【開運アイテム】${fortune.itemIcon || ''}${fortune.itemName || ''}\n` +
-      `クレイジー博士のポエム：${poemText}`;
-
-    let textCopied = false;
+    const text = [
+      '🎍 モンスターサバイバル 新年タタおみくじ大レース 🎍',
+      data.triggerReason,
+      `運勢：${data.title}（${data.rarity}）`,
+      streakPart.trim(),
+      `ラッキー：${data.luckySkill} / ${data.luckyItem}`
+    ].join('\n');
 
     try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareText);
-        textCopied = true;
-      }
-    } catch (_err) {
-      // フォールバックへ
-    }
-
-    if (!textCopied) {
-      const textarea = document.createElement('textarea');
-      textarea.value = shareText;
-      textarea.style.position = 'fixed';
-      textarea.style.left = '-9999px';
-      textarea.style.top = '0';
-      textarea.style.opacity = '0';
-
-      document.body.appendChild(textarea);
-
-      try {
-        textarea.focus();
-        textarea.select();
-        textCopied = document.execCommand('copy');
-      } catch (err) {
-        console.warn('テキストのコピーに失敗しました。', err);
-      } finally {
-        textarea.remove();
-      }
-    }
-
-    const currentSpriteSrc =
-      document.getElementById('resultTataGif')?.src ||
-      d.spriteSrc ||
-      '';
-
-    try {
-      await copyResultImageOrDownload(
-        d,
-        Array.isArray(state.finishOrder) ? state.finishOrder : [],
-        currentSpriteSrc
-      );
-    } catch (err) {
-      console.error('結果画像の共有に失敗しました。', err);
+      await navigator.clipboard.writeText(text);
+      showToast('おみくじ結果と連勝記録をコピーしました！');
+    } catch {
+      showToast('コピーに失敗しました。手動で選択してください。');
     }
   }
 
   return {
     openOmikujiResultModal,
-    shareCurrentResult
+    shareCurrentResult,
+    getStreakState,
+    resetStreak,
+    recordStreakFromResult
   };
 }
