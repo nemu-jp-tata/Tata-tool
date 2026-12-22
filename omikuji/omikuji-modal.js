@@ -63,6 +63,17 @@ function resolveLuckyItemVisual(itemName, rankKey = 1) {
   return RANK_FALLBACK_ITEM_VISUALS[rankKey] || { asset: 'emoji_sparkles.webp', icon: '✨' };
 }
 
+function cleanPoemText(text) {
+  let out = String(text || '').trim();
+  while (
+    (out.startsWith('「') && out.endsWith('」')) ||
+    (out.startsWith('『') && out.endsWith('』'))
+  ) {
+    out = out.slice(1, -1).trim();
+  }
+  return out;
+}
+
 function resolveStreakTier(streakCount) {
   const count = Math.max(0, Math.floor(Number(streakCount) || 0));
 
@@ -318,6 +329,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
 
     const luckyItem = pickRandomLine(pool.luckyItems, '黄金の開運門松');
     const itemVisual = resolveLuckyItemVisual(luckyItem, rankKey);
+    const poem = cleanPoemText(pickRandomLine(pool.poems, '今年も良き一年になりますように！'));
 
     return {
       targetRacer,
@@ -325,7 +337,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
       triggerReason,
       rarity: pool.rarity || '✦ 開運おみくじ ✦',
       title: targetRacer?.assignedFortunePreviewTitle || pickRandomLine(pool.titles, '吉'),
-      poem: pickRandomLine(pool.poems, '今年も良き一年になりますように！'),
+      poem,
       luckySkill: `${targetRacer?.element || '草'}属性 / ${targetRacer?.skill || ''}`,
       luckyItem,
       luckyItemAsset: itemVisual.asset,
@@ -383,11 +395,12 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     if (reasonEl) reasonEl.textContent = resultData.triggerReason;
     if (titleEl) titleEl.textContent = resultData.title;
     if (poemEl) {
+      const cleanPoem = cleanPoemText(resultData.poem);
       poemEl.className =
         'bg-purple-50 border-2 border-purple-400 rounded-2xl p-3 mb-3 text-center';
       poemEl.innerHTML =
         `<div class="text-[11px] font-extrabold text-purple-700 mb-0.5">クレイジー博士のポエム</div>` +
-        `<p class="font-extrabold text-sm sm:text-base text-purple-950">${resultData.poem}</p>`;
+        `<p class="font-extrabold text-sm sm:text-base text-purple-950">${cleanPoem}</p>`;
     }
 
     if (elemIconEl) {
@@ -446,7 +459,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
       spriteSrc: target?.spriteSrc || '',
       flipX: !!target?.flipX,
       triggerText: data.triggerReason,
-      poemBody: data.poem,
+      poemBody: cleanPoemText(data.poem),
       element: target?.element || '草',
       elementIcon: target?.elementIcon || '🌿',
       elementAsset: target?.elementAsset || 'emoji_grass.webp',
@@ -456,7 +469,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
       fortune: {
         rarity: data.rarity,
         title: data.title,
-        poem: data.poem,
+        poem: cleanPoemText(data.poem),
         itemName: data.luckyItem,
         itemIcon: data.luckyItemIcon || '✨',
         itemAsset: data.luckyItemAsset || 'emoji_sparkles.webp',
