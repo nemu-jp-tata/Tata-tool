@@ -22,6 +22,78 @@ const COLORS = {
   popPink: '#fbcfe8'
 };
 
+function resolveStreakVisual(streakCount) {
+  const count = Math.max(0, Math.floor(Number(streakCount) || 0));
+
+  if (count >= 5) {
+    return {
+      tier: 'legend',
+      count,
+      title: '伝説の開運神',
+      badgeText: `👑 ${count}連勝・伝説の開運神`,
+      badgeBg: '#fde047',
+      badgeTextColor: '#713f12',
+      glowColor: 'rgba(251, 191, 36, 0.72)',
+      outerRingColor: '#f43f5e'
+    };
+  }
+
+  if (count >= 3) {
+    return {
+      tier: 'master',
+      count,
+      title: '破竹の開運マスター',
+      badgeText: `🔥 ${count}連勝・破竹の開運マスター`,
+      badgeBg: '#fed7aa',
+      badgeTextColor: '#9a3412',
+      glowColor: 'rgba(251, 146, 60, 0.55)',
+      outerRingColor: '#fb923c'
+    };
+  }
+
+  if (count >= 1) {
+    return {
+      tier: 'starter',
+      count,
+      title: '幸先の良いスタート',
+      badgeText: `✨ ${count}連勝・幸先の良いスタート`,
+      badgeBg: '#a7f3d0',
+      badgeTextColor: '#065f46',
+      glowColor: 'rgba(52, 211, 153, 0.45)',
+      outerRingColor: '#10b981'
+    };
+  }
+
+  return {
+    tier: 'reset',
+    count: 0,
+    title: '仕切り直しの参拝',
+    badgeText: '🎍 仕切り直しの参拝',
+    badgeBg: '#fef3c7',
+    badgeTextColor: COLORS.ink,
+    glowColor: null,
+    outerRingColor: null
+  };
+}
+
+function extractStreakInfo(resultData) {
+  const rawStreak =
+    typeof resultData?.streak === 'object'
+      ? resultData.streak?.current
+      : (resultData?.streak ?? resultData?.streakCurrent ?? 0);
+
+  const current = Math.max(0, Math.floor(Number(rawStreak) || 0));
+
+  const rawBest =
+    typeof resultData?.streak === 'object'
+      ? resultData.streak?.best
+      : (resultData?.bestStreak ?? resultData?.streakBest ?? current);
+
+  const best = Math.max(current, Math.floor(Number(rawBest) || 0));
+
+  return { current, best };
+}
+
 // 運勢タイトルごとのアニメ調グラデーション
 function getFortuneGradient(ctx, title, x, y, height = 64) {
   const t = String(title || '');
@@ -351,6 +423,8 @@ export async function generateOmikujiImageBlob(
   }
 
   const fortune = resultData.fortune || {};
+  const streakInfo = extractStreakInfo(resultData);
+  const streakVisual = resolveStreakVisual(streakInfo.current);
   const width = 1080;
   const height = 1080;
 
@@ -392,12 +466,24 @@ export async function generateOmikujiImageBlob(
   }
   ctx.restore();
 
+  // 連勝ティアに応じた台紙外周グロー
+  if (streakVisual.glowColor && streakVisual.outerRingColor) {
+    ctx.save();
+    ctx.shadowColor = streakVisual.glowColor;
+    ctx.shadowBlur = streakVisual.tier === 'legend' ? 36 : 24;
+    ctx.strokeStyle = streakVisual.outerRingColor;
+    ctx.lineWidth = streakVisual.tier === 'legend' ? 10 : 7;
+    drawRoundRect(ctx, 28, 28, width - 56, height - 56, 36);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // メイン台紙
   drawPopBox(ctx, 36, 36, width - 72, height - 72, 30, COLORS.popCream, COLORS.ink, 5, 8);
 
   // 内側のポップな点線フレーム
   ctx.save();
-  ctx.strokeStyle = COLORS.popRed;
+  ctx.strokeStyle = streakVisual.outerRingColor || COLORS.popRed;
   ctx.lineWidth = 3;
   ctx.setLineDash([12, 10]);
   drawRoundRect(ctx, 56, 56, width - 112, height - 112, 22);
@@ -431,26 +517,32 @@ export async function generateOmikujiImageBlob(
   ctx.fillText('モンスターサバイバル 新年タタおみくじ大レース', width / 2, 146, width - 200);
   ctx.restore();
 
-  // レアリティバッジ＋推しタタバッジ
+  // レアリティバッジ＋推しタタバッジ＋連勝称号バッジ
   const rarityText = String(fortune.rarity || '新春開運');
   const oshiName = String(resultData.racerName || '').trim();
   const badgeY = 190;
   const badgeH = 44;
 
   if (oshiName) {
-    drawPopBox(ctx, 185, badgeY, 390, badgeH, 22, COLORS.popYellow, COLORS.ink, 3.5, 4);
+    drawPopBox(ctx, 92, badgeY, 270, badgeH, 22, COLORS.popYellow, COLORS.ink, 3.5, 4);
     ctx.fillStyle = COLORS.ink;
-    drawFittedText(ctx, `✦ ${rarityText} ✦`, 380, badgeY + badgeH / 2, 356, 20, 14, '900', 'center');
+    drawFittedText(ctx, `✦ ${rarityText} ✦`, 227, badgeY + badgeH / 2, 242, 18, 13, '900', 'center');
 
-    drawPopBox(ctx, 595, badgeY, 300, badgeH, 22, '#ffffff', COLORS.ink, 3.5, 4);
+    drawPopBox(ctx, 376, badgeY, 234, badgeH, 22, '#ffffff', COLORS.ink, 3.5, 4);
     ctx.fillStyle = COLORS.popRed;
-    drawFittedText(ctx, `★ 推し: ${oshiName}`, 745, badgeY + badgeH / 2, 268, 19, 14, '900', 'center');
+    drawFittedText(ctx, `★ 推し: ${oshiName}`, 493, badgeY + badgeH / 2, 206, 17, 13, '900', 'center');
+
+    drawPopBox(ctx, 624, badgeY, 364, badgeH, 22, streakVisual.badgeBg, COLORS.ink, 3.5, 4);
+    ctx.fillStyle = streakVisual.badgeTextColor;
+    drawFittedText(ctx, streakVisual.badgeText, 806, badgeY + badgeH / 2, 336, 17, 13, '900', 'center');
   } else {
-    const rarityBoxW = 460;
-    const rarityBoxX = (width - rarityBoxW) / 2;
-    drawPopBox(ctx, rarityBoxX, badgeY, rarityBoxW, badgeH, 22, COLORS.popYellow, COLORS.ink, 3.5, 4);
+    drawPopBox(ctx, 140, badgeY, 380, badgeH, 22, COLORS.popYellow, COLORS.ink, 3.5, 4);
     ctx.fillStyle = COLORS.ink;
-    drawFittedText(ctx, `✦ ${rarityText} ✦`, width / 2, badgeY + badgeH / 2, rarityBoxW - 32, 20, 14, '900', 'center');
+    drawFittedText(ctx, `✦ ${rarityText} ✦`, 330, badgeY + badgeH / 2, 348, 19, 14, '900', 'center');
+
+    drawPopBox(ctx, 540, badgeY, 400, badgeH, 22, streakVisual.badgeBg, COLORS.ink, 3.5, 4);
+    ctx.fillStyle = streakVisual.badgeTextColor;
+    drawFittedText(ctx, streakVisual.badgeText, 740, badgeY + badgeH / 2, 368, 18, 13, '900', 'center');
   }
 
   // メイン結果エリア
@@ -684,17 +776,19 @@ export async function generateOmikujiImageBlob(
   ctx.fillStyle = COLORS.ink;
   drawFittedText(ctx, itemName, startX + iconSize + gap, centerY, maxTextW, 23, 16, '900', 'left');
 
-  // フッター（順位サマリー＋クレジット）
+  // フッター（順位サマリー＋最高連勝＋クレジット）
   const footerY = height - 62;
   const rankSummary = buildTopRankSummary(finishOrder);
+  const streakFooter = streakInfo.best > 0 ? `最高${streakInfo.best}連勝` : '';
+  const leftFooter = [rankSummary, streakFooter].filter(Boolean).join('  |  ');
 
-  if (rankSummary) {
+  if (leftFooter) {
     ctx.save();
     ctx.font = '800 16px "M PLUS Rounded 1c", sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = COLORS.muted;
-    drawFittedText(ctx, rankSummary, 94, footerY, 680, 16, 13, '800', 'left');
+    drawFittedText(ctx, leftFooter, 94, footerY, 680, 16, 13, '800', 'left');
     ctx.restore();
   }
 
