@@ -268,7 +268,7 @@
     import { createCutinController } from './cutin-controller.js';
     import { createRacerRoster } from './racer-roster.js';
     import { createRaceEngine } from './race-engine.js';
-    import { createOmikujiModal, setOmikujiModalVisible } from './omikuji-modal.js';
+    import { createOmikujiModal } from './omikuji-modal.js';
 
     const sound = new SoundEngine();
 
@@ -326,6 +326,18 @@
     const roster = createRacerRoster(STATE, DOM, renderer);
     const modal = createOmikujiModal(STATE, sound);
     const engine = createRaceEngine(STATE, DOM, renderer, cutin, roster, sound, modal.openOmikujiResultModal);
+
+    function setOmikujiModalVisible(visible) {
+      const el = document.getElementById('omikujiModal');
+      if (!el) return;
+      if (visible) {
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      } else {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+    }
 
     function applyHighQualityCanvasSmoothing() {
       if (!ctx) return;
