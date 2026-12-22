@@ -441,34 +441,6 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       drawCanvasEmoji(obs.canvasKey, ox, oy, itemSize);
     });
 
-    // タタの影
-    racers.forEach(r => {
-      if (!r || !Number.isFinite(r.x)) return;
-
-      const rx = meterToScreenX(r.x) + 18;
-      if (rx < -60 || rx > w + 60) return;
-
-      const lane = Number(r.lane);
-      if (!Number.isFinite(lane) || lane < 0 || lane >= laneCount) return;
-
-      const laneCenterY = trackTop + (lane + 0.5) * laneHeight;
-      const isOshi = r.id === state.selectedOshiId && state.ruleMode === 'oshi';
-      const shadowY = laneCenterY + 18;
-      const scale = Number.isFinite(r.scale) && r.scale > 0 ? r.scale : 1;
-      const radiusX = (isOshi ? 22 : 16) * scale;
-
-      ctx.fillStyle = isOshi ? 'rgba(250, 204, 21, 0.6)' : 'rgba(44, 24, 16, 0.25)';
-      ctx.beginPath();
-      ctx.ellipse(rx, shadowY, radiusX, 5, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      if (isOshi) {
-        ctx.strokeStyle = '#2c1810';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-      }
-    });
-
     // パーティクル
     const particles = Array.isArray(state.particles) ? state.particles : [];
 
