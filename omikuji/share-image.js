@@ -134,6 +134,7 @@ function drawFittedText(
 
   ctx.save();
   ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
 
   let size = baseSize;
 
@@ -420,26 +421,48 @@ export async function generateOmikujiImageBlob(
   drawLine(ctx, 150, 148, 650, 148, COLORS.gold, 1.2);
   drawDiamond(ctx, 400, 148, 7, COLORS.vermilion);
 
-  // レアリティ（金縁タグ）
+  // レアリティ（金縁タグ・中央固定）
   const rarityText = String(fortune.rarity || '新春開運');
+  const rarityBoxW = 320;
+  const rarityBoxH = 36;
+  const rarityBoxX = (width - rarityBoxW) / 2;
+  const rarityBoxY = 159;
 
-  const rarityGrad = ctx.createLinearGradient(260, 159, 540, 195);
+  ctx.save();
+
+  const rarityGrad = ctx.createLinearGradient(
+    rarityBoxX,
+    rarityBoxY,
+    rarityBoxX + rarityBoxW,
+    rarityBoxY + rarityBoxH
+  );
 
   rarityGrad.addColorStop(0, '#fff0bd');
   rarityGrad.addColorStop(1, '#f8d77c');
 
   ctx.fillStyle = rarityGrad;
-  drawRoundRect(ctx, 260, 159, 280, 36, 18);
+  drawRoundRect(ctx, rarityBoxX, rarityBoxY, rarityBoxW, rarityBoxH, 18);
   ctx.fill();
 
   ctx.strokeStyle = '#c28a2b';
   ctx.lineWidth = 1.5;
-  drawRoundRect(ctx, 260, 159, 280, 36, 18);
+  drawRoundRect(ctx, rarityBoxX, rarityBoxY, rarityBoxW, rarityBoxH, 18);
   ctx.stroke();
 
   ctx.fillStyle = '#78351f';
-  ctx.font = '800 16px "M PLUS 2", sans-serif';
-  ctx.fillText(rarityText, width / 2, 177);
+  drawFittedText(
+    ctx,
+    rarityText,
+    width / 2,
+    rarityBoxY + rarityBoxH / 2,
+    rarityBoxW - 28,
+    16,
+    12.5,
+    '800',
+    'center'
+  );
+
+  ctx.restore();
 
   // --------------------------------------------------
   // メイン結果エリア
