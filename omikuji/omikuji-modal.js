@@ -151,6 +151,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
 
   function resetStreak() {
     state.streak = { current: 0, best: 0 };
+    state.oshiChallengeCondition = null;
     lastStreakOutcome = {
       won: false,
       isNewBest: false,
@@ -164,12 +165,9 @@ export function createOmikujiModal(state, sound, hooks = {}) {
 
   function evaluateWinForStreak(resultData) {
     if (!resultData) return false;
-    if (state.ruleMode === 'oshi') {
-      const oshiRacer = state.racers.find(r => r.id === state.selectedOshiId);
-      const rank = oshiRacer?.finishRank ?? resultData.targetRank;
-      return rank === 1;
-    }
-    return resultData.targetRank === 1;
+    const oshiRacer = state.racers.find(r => r.id === state.selectedOshiId);
+    const rank = oshiRacer?.finishRank ?? resultData.targetRank;
+    return rank === 1;
   }
 
   function recordStreakFromResult(resultData) {
@@ -181,8 +179,18 @@ export function createOmikujiModal(state, sound, hooks = {}) {
       if (state.streak.current > state.streak.best) {
         state.streak.best = state.streak.current;
       }
+      if (resultData?.targetRacer) {
+        state.oshiChallengeCondition = {
+          racerId: resultData.targetRacer.id,
+          badge: resultData.targetRacer.fakeConditionBadge,
+          badgeClass: resultData.targetRacer.fakeConditionClass,
+          motto: resultData.targetRacer.fakeMotto,
+          mods: { ...(resultData.targetRacer.conditionMods || {}) }
+        };
+      }
     } else {
       state.streak.current = 0;
+      state.oshiChallengeCondition = null;
     }
 
     lastStreakOutcome = {
@@ -227,12 +235,18 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     banner.classList.add(...tier.bannerClass.split(' '));
 
     const newBestTag = lastStreakOutcome.isNewBest ? ' ★自己ベスト更新！' : '';
-    const mainLine =
+    const guideText = lastStreakOutcome.won
+      ? '次のレースも1位で連勝継続！推しタタの調子は固定のまま、対戦相手と調子が入れ替わります。'
+      : '連勝チャレンジ終了！次のレースから推しタタの調子も再抽選されます。';
+
+    const summaryLine =
       current > 0
         ? `${tier.badgeText}（最高 ${best}連勝${newBestTag}）`
         : `${tier.badgeText}（最高 ${best}連勝）`;
 
-    banner.textContent = mainLine;
+    banner.innerHTML =
+      `<div>${summaryLine}</div>` +
+      `<div class="text-[11px] font-bold mt-0.5 opacity-90">${guideText}</div>`;
   }
 
   function buildResultData() {
@@ -240,20 +254,12 @@ export function createOmikujiModal(state, sound, hooks = {}) {
       (a, b) => (a.finishRank || 99) - (b.finishRank || 99)
     );
 
-    const oshiRacer =
+    const targetRacer =
       state.racers.find(r => r.id === state.selectedOshiId) ||
       sortedByRank[0];
 
-    let targetRacer = oshiRacer;
-    let triggerReason = '';
-
-    if (state.ruleMode === 'first') {
-      targetRacer = sortedByRank[0] || oshiRacer;
-      triggerReason = `1位タタ「${targetRacer?.name || ''}」の神託が降りた！`;
-    } else {
-      const rank = oshiRacer?.finishRank || 1;
-      triggerReason = `推しタタ「${oshiRacer?.name || ''}」が ${rank}位 でゴール！`;
-    }
+    const rank = targetRacer?.finishRank || 1;
+    const triggerReason = `推しタタ「${targetRacer?.name || ''}」が ${rank}位 でゴール！`;
 
     const rankKey = Math.min(
       6,
@@ -274,6 +280,8 @@ export function createOmikujiModal(state, sound, hooks = {}) {
       money: pickRandomLine(pool.money, 'お年玉・臨時収入の予感！'),
       work: pickRandomLine(pool.work, 'コツコツ積み重ねて大吉！'),
       love: pickRandomLine(pool.love, '素敵なご縁に恵まれる予感！'),
+      streak: state.streak.current,
+      bestStreak: state.streak.best,
       rankings: sortedByRank.map(r => ({
         id: r.id,
         name: r.name,
@@ -287,6 +295,8 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     state.lastResultData = resultData;
 
     recordStreakFromResult(resultData);
+    resultData.streak = state.streak.current;
+    resultData.bestStreak = state.streak.best;
 
     const modalEl = document.getElementById('omikujiModal');
     if (!modalEl) return;
@@ -368,10 +378,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     if (!data) return;
 
     const tier = resolveStreakTier(state.streak.current);
-    const streakPart =
-      state.streak.current > 0
-        ? `${tier.badgeText}（最高${state.streak.best}連勝）`
-        : `${tier.badgeText}（最高${state.streak.best}連勝）`;
+    const streakPart = `${tier.badgeText}（最高${state.streak.best}連勝）`;
 
     const text = [
       '🎍 モンスターサバイバル 新年タタおみくじ大レース 🎍',
