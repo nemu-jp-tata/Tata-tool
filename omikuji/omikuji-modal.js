@@ -240,12 +240,20 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     banner.classList.remove(...STREAK_BANNER_CLASSES);
     banner.classList.add(...tier.bannerClass.split(' '));
 
+    const wonFlag =
+      typeof state.lastResultData?.won === 'boolean'
+        ? state.lastResultData.won
+        : lastStreakOutcome.won;
+
     const newBestTag = lastStreakOutcome.isNewBest ? ' ★自己ベスト更新！' : '';
-    const guideText = lastStreakOutcome.won
-      ? '次のレースも1位で連勝継続！推しタタの調子は固定のまま、対戦相手と調子が入れ替わります。'
-      : displayCount > 0
-        ? `今回の連勝は途切れましたが、達成記録（最高 ${best}連勝）を刻みました！次から推しタタの調子も再抽選されます。`
-        : '連勝チャレンジ開始！次のレースから推しタタの調子も再抽選されます。';
+
+    let guideText = '連勝チャレンジ開始！次のレースから推しタタの調子も再抽選されます。';
+    if (wonFlag) {
+      guideText =
+        '次のレースも1位で連勝継続！推しタタの調子は固定のまま、対戦相手と調子が入れ替わります。';
+    } else if (displayCount > 0) {
+      guideText = `今回の連勝は途切れましたが、達成記録（最高 ${best}連勝）を刻みました！次から推しタタの調子も再抽選されます。`;
+    }
 
     const summaryLine =
       displayCount > 0
@@ -288,6 +296,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
       money: pickRandomLine(pool.money, 'お年玉・臨時収入の予感！'),
       work: pickRandomLine(pool.work, 'コツコツ積み重ねて大吉！'),
       love: pickRandomLine(pool.love, '素敵なご縁に恵まれる予感！'),
+      won: false,
       streak: state.streak.current,
       bestStreak: state.streak.best,
       rankings: sortedByRank.map(r => ({
@@ -302,9 +311,11 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     const resultData = buildResultData();
     state.lastResultData = resultData;
 
-    recordStreakFromResult(resultData);
+    const outcome = recordStreakFromResult(resultData);
+    resultData.won = outcome.won;
     resultData.streak = state.streak.current;
     resultData.bestStreak = state.streak.best;
+    syncModalStreakBanner();
 
     const modalEl = document.getElementById('omikujiModal');
     if (!modalEl) return;
