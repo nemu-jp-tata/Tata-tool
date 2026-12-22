@@ -34,17 +34,10 @@ function applyPopClasses(el, classesToAdd = [], classesToRemove = []) {
   classesToAdd.forEach(cls => el.classList.add(cls));
 }
 
-export function setOmikujiModalVisible(visible) {
-  const modal = document.getElementById('omikujiModal');
+function showModalElement(modal) {
   if (!modal) return;
-
-  if (visible) {
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-  } else {
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-  }
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
 }
 
 function applyPopModalTheme(fortuneTitle = '') {
@@ -138,196 +131,204 @@ function applyPopModalTheme(fortuneTitle = '') {
 
 export function createOmikujiModal(state, sound) {
   function openOmikujiResultModal() {
-    const finishOrder = Array.isArray(state.finishOrder)
-      ? state.finishOrder
-      : [];
-
-    const racers = Array.isArray(state.racers)
-      ? state.racers
-      : [];
-
-    let targetRacer = finishOrder[0] || racers[0];
-
-    if (state.ruleMode === 'oshi') {
-      const selectedRacer = racers.find(
-        r => r && r.id === state.selectedOshiId
-      );
-
-      if (selectedRacer) {
-        targetRacer = selectedRacer;
-      }
-    }
-
-    if (!targetRacer) {
-      console.warn('おみくじ結果を表示できません。対象タタが見つかりません。');
-      return;
-    }
-
-    const finishIndex = finishOrder.findIndex(
-      r => r && r.id === targetRacer.id
-    );
-
-    const fallbackRank = finishIndex >= 0
-      ? finishIndex + 1
-      : 1;
-
-    const rank = getValidRank(
-      targetRacer.finishRank,
-      fallbackRank
-    );
-
-    let fortune;
-
-    if (state.ruleMode === 'oshi') {
-      fortune = generateFortuneForRank(rank);
-    } else {
-      const assignedRank = getValidRank(
-        targetRacer.assignedFortuneRank,
-        1
-      );
-
-      fortune = generateFortuneForRank(assignedRank);
-    }
-
-    if (!fortune || typeof fortune !== 'object') {
-      console.warn('運勢データを取得できませんでした。');
-      return;
-    }
-
-    fortune = { ...fortune };
-
-    if (state.ruleMode !== 'oshi') {
-      fortune.title =
-        targetRacer.assignedFortunePreviewTitle ||
-        fortune.title;
-    }
-
-    const racerName = String(targetRacer.name || '名無しのタタ');
-
-    const triggerText = state.ruleMode === 'oshi'
-      ? `推しタタ「${racerName}」が ${rank}位 でゴール！`
-      : `1位ゴール「${racerName}」が運んできた御神籤！`;
-
-    const poemBody = cleanPoemText(fortune.poem);
-    const fullPoem = `クレイジー博士のポエム\n${poemBody}`;
-
-    state.lastResultData = {
-      racerName,
-      rank,
-      fortune,
-      poemBody,
-      fullPoem,
-      triggerText,
-      elementIcon: targetRacer.elementIcon || '',
-      elementAsset: targetRacer.elementAsset || '',
-      element: targetRacer.element || '',
-      skill: targetRacer.skill || '',
-      spriteSrc: targetRacer.spriteSrc || '',
-      removeBlackBg: !!targetRacer.removeBlackBg,
-      flipX: !!targetRacer.flipX
-    };
+    const modal = document.getElementById('omikujiModal');
 
     try {
-      sound?.playFanfare?.();
-    } catch (err) {
-      console.warn('ファンファーレを再生できませんでした。', err);
-    }
+      const finishOrder = Array.isArray(state.finishOrder)
+        ? state.finishOrder
+        : [];
 
-    const resImg = document.getElementById('resultTataGif');
+      const racers = Array.isArray(state.racers)
+        ? state.racers
+        : [];
 
-    if (resImg) {
-      if (targetRacer.spriteSrc) {
-        resImg.src = targetRacer.spriteSrc;
-      } else {
-        resImg.removeAttribute('src');
+      let targetRacer = finishOrder[0] || racers[0];
+
+      if (state.ruleMode === 'oshi') {
+        const selectedRacer = racers.find(
+          r => r && r.id === state.selectedOshiId
+        );
+
+        if (selectedRacer) {
+          targetRacer = selectedRacer;
+        }
       }
 
-      resImg.classList.toggle(
-        'blend-remove-black',
-        !!targetRacer.removeBlackBg
+      if (!targetRacer) {
+        console.warn('おみくじ結果を表示できません。対象タタが見つかりません。');
+        showModalElement(modal);
+        return;
+      }
+
+      const finishIndex = finishOrder.findIndex(
+        r => r && r.id === targetRacer.id
       );
 
-      resImg.style.transform = targetRacer.flipX
-        ? 'scaleX(-1)'
-        : 'scaleX(1)';
+      const fallbackRank = finishIndex >= 0
+        ? finishIndex + 1
+        : 1;
+
+      const rank = getValidRank(
+        targetRacer.finishRank,
+        fallbackRank
+      );
+
+      let fortune;
+
+      if (state.ruleMode === 'oshi') {
+        fortune = generateFortuneForRank(rank);
+      } else {
+        const assignedRank = getValidRank(
+          targetRacer.assignedFortuneRank,
+          1
+        );
+
+        fortune = generateFortuneForRank(assignedRank);
+      }
+
+      if (!fortune || typeof fortune !== 'object') {
+        console.warn('運勢データを取得できませんでした。');
+        showModalElement(modal);
+        return;
+      }
+
+      fortune = { ...fortune };
+
+      if (state.ruleMode !== 'oshi') {
+        fortune.title =
+          targetRacer.assignedFortunePreviewTitle ||
+          fortune.title;
+      }
+
+      const racerName = String(targetRacer.name || '名無しのタタ');
+
+      const triggerText = state.ruleMode === 'oshi'
+        ? `推しタタ「${racerName}」が ${rank}位 でゴール！`
+        : `1位ゴール「${racerName}」が運んできた御神籤！`;
+
+      const poemBody = cleanPoemText(fortune.poem);
+      const fullPoem = `クレイジー博士のポエム\n${poemBody}`;
+
+      state.lastResultData = {
+        racerName,
+        rank,
+        fortune,
+        poemBody,
+        fullPoem,
+        triggerText,
+        elementIcon: targetRacer.elementIcon || '',
+        elementAsset: targetRacer.elementAsset || '',
+        element: targetRacer.element || '',
+        skill: targetRacer.skill || '',
+        spriteSrc: targetRacer.spriteSrc || '',
+        removeBlackBg: !!targetRacer.removeBlackBg,
+        flipX: !!targetRacer.flipX
+      };
+
+      try {
+        sound?.playFanfare?.();
+      } catch (err) {
+        console.warn('ファンファーレを再生できませんでした。', err);
+      }
+
+      const resImg = document.getElementById('resultTataGif');
+
+      if (resImg) {
+        if (targetRacer.spriteSrc) {
+          resImg.src = targetRacer.spriteSrc;
+        } else {
+          resImg.removeAttribute('src');
+        }
+
+        resImg.classList.toggle(
+          'blend-remove-black',
+          !!targetRacer.removeBlackBg
+        );
+
+        resImg.style.transform = targetRacer.flipX
+          ? 'scaleX(-1)'
+          : 'scaleX(1)';
+      }
+
+      setText('resultRarityBadge', fortune.rarity ? `✦ ${fortune.rarity} ✦` : '');
+      setText('resultTriggerReason', triggerText);
+      setText('resultFortuneTitle', fortune.title);
+
+      const poemEl = document.getElementById('resultPoem');
+
+      if (poemEl) {
+        poemEl.replaceChildren();
+
+        const labelDiv = document.createElement('div');
+        labelDiv.className = 'text-xs font-black text-[#f43f5e] tracking-wide mb-1';
+        labelDiv.textContent = '★ クレイジー博士のポエム ★';
+
+        const bodyDiv = document.createElement('div');
+        bodyDiv.className = 'font-extrabold text-[#2c1810]';
+        bodyDiv.textContent = poemBody;
+
+        poemEl.appendChild(labelDiv);
+        poemEl.appendChild(bodyDiv);
+      }
+
+      renderEmojiInto(
+        document.getElementById('resultElementIcon'),
+        targetRacer.elementAsset,
+        targetRacer.elementIcon || '✨',
+        'w-9 h-9 object-contain'
+      );
+
+      setText(
+        'resultLuckySkill',
+        `${targetRacer.element || ''}属性 / ${targetRacer.skill || ''}`
+      );
+
+      renderEmojiInto(
+        document.getElementById('resultItemIcon'),
+        fortune.itemAsset,
+        fortune.itemIcon || '🎁',
+        'w-9 h-9 object-contain'
+      );
+
+      setText('resultLuckyItem', fortune.itemName);
+      setText('resultZombieRush', fortune.zombieRush);
+      setText('resultMoney', fortune.money);
+      setText('resultWork', fortune.work);
+      setText('resultLove', fortune.love);
+
+      const rankListEl = document.getElementById('resultRankingList');
+
+      if (rankListEl) {
+        rankListEl.replaceChildren();
+
+        finishOrder.forEach((r, idx) => {
+          if (!r) return;
+
+          const span = document.createElement('span');
+          const isHighlight = r.id === targetRacer.id;
+
+          span.className = `px-3 py-0.5 rounded-full border-[2.5px] border-[#2c1810] font-black shadow-[2px_2px_0_#2c1810] ${
+            isHighlight
+              ? 'bg-[#facc15] text-[#2c1810]'
+              : 'bg-white text-[#2c1810]'
+          }`;
+
+          span.textContent = `${idx + 1}位:${r.name || '名無しのタタ'}`;
+          rankListEl.appendChild(span);
+        });
+      }
+
+      applyPopModalTheme(fortune.title);
+
+      const lastResultButton = document.getElementById('btnShowLastResult');
+      if (lastResultButton) {
+        lastResultButton.classList.remove('hidden');
+      }
+    } catch (err) {
+      console.error('おみくじ結果の描画中にエラーが発生しました。', err);
+    } finally {
+      showModalElement(modal);
     }
-
-    setText('resultRarityBadge', fortune.rarity ? `✦ ${fortune.rarity} ✦` : '');
-    setText('resultTriggerReason', triggerText);
-    setText('resultFortuneTitle', fortune.title);
-
-    const poemEl = document.getElementById('resultPoem');
-
-    if (poemEl) {
-      poemEl.replaceChildren();
-
-      const labelDiv = document.createElement('div');
-      labelDiv.className = 'text-xs font-black text-[#f43f5e] tracking-wide mb-1';
-      labelDiv.textContent = '★ クレイジー博士のポエム ★';
-
-      const bodyDiv = document.createElement('div');
-      bodyDiv.className = 'font-extrabold text-[#2c1810]';
-      bodyDiv.textContent = poemBody;
-
-      poemEl.appendChild(labelDiv);
-      poemEl.appendChild(bodyDiv);
-    }
-
-    renderEmojiInto(
-      document.getElementById('resultElementIcon'),
-      targetRacer.elementAsset,
-      targetRacer.elementIcon || '✨',
-      'w-9 h-9 object-contain'
-    );
-
-    setText(
-      'resultLuckySkill',
-      `${targetRacer.element || ''}属性 / ${targetRacer.skill || ''}`
-    );
-
-    renderEmojiInto(
-      document.getElementById('resultItemIcon'),
-      fortune.itemAsset,
-      fortune.itemIcon || '🎁',
-      'w-9 h-9 object-contain'
-    );
-
-    setText('resultLuckyItem', fortune.itemName);
-    setText('resultZombieRush', fortune.zombieRush);
-    setText('resultMoney', fortune.money);
-    setText('resultWork', fortune.work);
-    setText('resultLove', fortune.love);
-
-    const rankListEl = document.getElementById('resultRankingList');
-
-    if (rankListEl) {
-      rankListEl.replaceChildren();
-
-      finishOrder.forEach((r, idx) => {
-        if (!r) return;
-
-        const span = document.createElement('span');
-        const isHighlight = r.id === targetRacer.id;
-
-        span.className = `px-3 py-0.5 rounded-full border-[2.5px] border-[#2c1810] font-black shadow-[2px_2px_0_#2c1810] ${
-          isHighlight
-            ? 'bg-[#facc15] text-[#2c1810]'
-            : 'bg-white text-[#2c1810]'
-        }`;
-
-        span.textContent = `${idx + 1}位:${r.name || '名無しのタタ'}`;
-        rankListEl.appendChild(span);
-      });
-    }
-
-    applyPopModalTheme(fortune.title);
-
-    const lastResultButton = document.getElementById('btnShowLastResult');
-    if (lastResultButton) {
-      lastResultButton.classList.remove('hidden');
-    }
-
-    setOmikujiModalVisible(true);
   }
 
   async function shareCurrentResult() {
