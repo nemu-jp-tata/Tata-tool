@@ -129,8 +129,8 @@ export function createRaceEngine(
     state.slowMoFactor = 1.0;
     state.commentaryCooldown = 0;
 
-    // 調子補正のブレと合わせて10連勝が約1%（単発約63%）に収まりやすい逆転抽選率
-    const dramaChancePerRace = 0.22;
+    // 独走を抑えた分の単発勝率を補いつつ、10連勝約1%前後を狙う逆転抽選率
+    const dramaChancePerRace = 0.19;
     state.dramaScheduled = Math.random() < dramaChancePerRace;
     state.dramaTriggered = false;
     state.guaranteedWinnerId = null;
@@ -322,7 +322,7 @@ export function createRaceEngine(
           lastRunner.id === state.selectedOshiId &&
           state.ruleMode === 'oshi';
 
-        // 推しタタが先頭のときはブレーキ対象から外し、調子悪化時だけ波乱を残す
+        // 推しタタが先頭のときはブレーキ対象から外し、敵の調子ブレによる波乱だけ残す
         if (Math.random() < 0.5 && !isOshiFront) {
           const nonOshiCandidates = sortedActive.filter(
             (r, idx) =>
@@ -476,10 +476,11 @@ export function createRaceEngine(
       const rankRatio =
         1 - (r.x / Math.max(1, leaderX));
 
-      const catchupBonus = rankRatio * 15;
+      // 団子状態・接戦を作りやすい追走ボーナス
+      const catchupBonus = rankRatio * 22;
 
-      // 調子補正の揺らぎを織り込みつつ、単発約63%（10連勝約1%）を狙う推し補正
-      const oshiBonus = isOshi ? 8.2 : 0;
+      // 常時ボーナスを抑えて独走を防止
+      const oshiBonus = isOshi ? 4.8 : 0;
 
       const randomSwing =
         (Math.random() - 0.49) * 28;
@@ -491,7 +492,7 @@ export function createRaceEngine(
       const boostBonus = r.conditionMods?.boostBonus ?? 0;
 
       const boostChance =
-        Math.max(0.05, (isOshi ? 0.40 : 0.24) + boostBonus) *
+        Math.max(0.05, (isOshi ? 0.31 : 0.25) + boostBonus) *
         effectiveDt;
 
       if (
@@ -587,7 +588,7 @@ export function createRaceEngine(
         r.id !== guaranteedWinner.id &&
         state.racersFinishedCount === 0
       ) {
-        currentSpeed *= 0.60;
+        currentSpeed *= 0.57;
       }
 
       r.speed = Math.max(18, currentSpeed);
