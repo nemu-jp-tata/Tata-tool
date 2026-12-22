@@ -11,8 +11,22 @@ const CANVAS_EMOJI_MAP = {
 function loadSceneImage(file) {
   const img = new Image();
   img.decoding = 'async';
+  img.dataset.failed = '0';
+  img.onerror = () => {
+    img.dataset.failed = '1';
+  };
   img.src = `./assets/${file}`;
   return img;
+}
+
+function isImageReady(img) {
+  return Boolean(
+    img &&
+    img.dataset.failed !== '1' &&
+    img.complete &&
+    img.naturalWidth > 0 &&
+    img.naturalHeight > 0
+  );
 }
 
 export function createCanvasRenderer(canvas, ctx, state, getView) {
@@ -42,7 +56,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     const view = getView?.() || {};
     const viewWidth = Number(view.viewWidth) || 0;
 
-    if (viewWidth <= 0) return 0;
+    if (viewWidth <= 0 || !Number.isFinite(meterX)) return 0;
 
     const scale = viewWidth / getViewMeters();
     const cameraX = Number(state.cameraX) || 0;
@@ -58,17 +72,10 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     const view = getView?.() || {};
     const h = Number(view.viewHeight) || 0;
 
-    const racers = Array.isArray(state.racers)
-      ? state.racers
-      : [];
-
+    const racers = Array.isArray(state.racers) ? state.racers : [];
     const laneCount = racers.length;
 
-    const skyHeight = Math.max(
-      90,
-      Math.min(h * 0.30, h * 0.38)
-    );
-
+    const skyHeight = Math.max(90, Math.min(h * 0.30, h * 0.38));
     const bottomPadding = 28;
     const trackTop = skyHeight;
     const trackBottom = Math.max(trackTop, h - bottomPadding);
@@ -90,6 +97,9 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
   // =========================================
 
   function positiveModulo(value, divisor) {
+    if (!Number.isFinite(value) || !Number.isFinite(divisor) || divisor <= 0) {
+      return 0;
+    }
     return ((value % divisor) + divisor) % divisor;
   }
 
@@ -99,14 +109,14 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     }
 
     const src = canvasEmojiImgs[key];
-    const srcW = src?.naturalWidth || 0;
-    const srcH = src?.naturalHeight || 0;
 
     ctx.save();
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
 
-    if (src && src.complete && srcW > 0 && srcH > 0) {
+    if (isImageReady(src)) {
+      const srcW = src.naturalWidth;
+      const srcH = src.naturalHeight;
       const aspect = srcW / srcH;
 
       let drawWidth = size;
@@ -164,11 +174,9 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
 
   function drawBackground(w, h, skyHeight) {
     const cameraX = Number(state.cameraX) || 0;
+    const parallaxScale = w / getViewMeters();
 
-    if (
-      sceneImages.sky.complete &&
-      sceneImages.sky.naturalWidth > 0
-    ) {
+    if (isImageReady(sceneImages.sky)) {
       const img = sceneImages.sky;
       const skyScale = 1.14;
       const skyWidth = w * skyScale;
@@ -186,30 +194,24 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       ctx.fillRect(0, 0, w, h);
     }
 
-    if (
-      sceneImages.fuji.complete &&
-      sceneImages.fuji.naturalWidth > 0
-    ) {
+    if (isImageReady(sceneImages.fuji)) {
       const img = sceneImages.fuji;
       const aspect = img.naturalWidth / img.naturalHeight;
       const fujiHeight = skyHeight * 1.15;
       const fujiWidth = fujiHeight * aspect;
-      const fujiX = w * 0.63 - cameraX * (w / getViewMeters()) * 0.035;
+      const fujiX = w * 0.63 - cameraX * parallaxScale * 0.035;
       const fujiY = skyHeight - fujiHeight * 0.78;
 
       ctx.drawImage(img, fujiX - fujiWidth / 2, fujiY, fujiWidth, fujiHeight);
     }
 
-    if (
-      sceneImages.sun.complete &&
-      sceneImages.sun.naturalWidth > 0
-    ) {
+    if (isImageReady(sceneImages.sun)) {
       const img = sceneImages.sun;
       const aspect = img.naturalWidth / img.naturalHeight;
       const sunSize = Math.min(skyHeight * 0.43, w * 0.15);
       const sunWidth = sunSize * aspect;
       const sunHeight = sunSize;
-      const sunX = w * 0.82 - cameraX * (w / getViewMeters()) * 0.015;
+      const sunX = w * 0.82 - cameraX * parallaxScale * 0.015;
       const sunY = skyHeight * 0.38;
 
       ctx.drawImage(img, sunX - sunWidth / 2, sunY - sunHeight / 2, sunWidth, sunHeight);
@@ -221,18 +223,15 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
   // =========================================
 
   function drawRaceGrass(w, trackTop, trackBottom, trackHeight, laneCount) {
-    if (
-      sceneImages.grass.complete &&
-      sceneImages.grass.naturalWidth > 0
-    ) {
+    if (trackHeight <= 0 || laneCount <= 0) return;
+
+    if (isImageReady(sceneImages.grass)) {
       const img = sceneImages.grass;
+      const view = getView?.() || {};
+      const canvasBottom = Math.max(trackBottom, Number(view.viewHeight) || trackBottom);
 
       ctx.save();
       ctx.beginPath();
-
-      const view = getView?.() || {};
-      const canvasBottom = Number(view.viewHeight) || trackBottom;
-
       ctx.rect(0, trackTop, w, Math.max(0, canvasBottom - trackTop));
       ctx.clip();
 
@@ -241,33 +240,29 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       const tileWidth = tileHeight * (img.naturalWidth / img.naturalHeight);
       const grassY = trackTop - (tileHeight - trackHeight) * 0.72;
 
-      const viewWidth = Number(view.viewWidth) || 0;
-
-      if (viewWidth < 640 && tileWidth > 0) {
-        const extensionHeight = 14;
-        const sourceStripHeight = Math.max(1, Math.floor(img.naturalHeight * 0.12));
-        const grassBottom = grassY + tileHeight;
-        const scale = w / getViewMeters();
-        const scrollOffset = positiveModulo((Number(state.cameraX) || 0) * scale, tileWidth);
-
-        for (let x = -scrollOffset; x < w; x += tileWidth) {
-          ctx.drawImage(
-            img,
-            0,
-            img.naturalHeight - sourceStripHeight,
-            img.naturalWidth,
-            sourceStripHeight,
-            x,
-            grassBottom,
-            tileWidth,
-            extensionHeight
-          );
-        }
-      }
-
       if (tileWidth > 0) {
         const scale = w / getViewMeters();
         const scrollOffset = positiveModulo((Number(state.cameraX) || 0) * scale, tileWidth);
+
+        if (w < 640) {
+          const extensionHeight = 14;
+          const sourceStripHeight = Math.max(1, Math.floor(img.naturalHeight * 0.12));
+          const grassBottom = grassY + tileHeight;
+
+          for (let x = -scrollOffset; x < w; x += tileWidth) {
+            ctx.drawImage(
+              img,
+              0,
+              img.naturalHeight - sourceStripHeight,
+              img.naturalWidth,
+              sourceStripHeight,
+              x,
+              grassBottom,
+              tileWidth,
+              extensionHeight
+            );
+          }
+        }
 
         for (let x = -scrollOffset; x < w; x += tileWidth) {
           ctx.drawImage(img, x, grassY, tileWidth, tileHeight);
@@ -339,9 +334,6 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       ctx.strokeRect(fx, 10, flagStep, 13);
     }
 
-    // コース
-    const racers = Array.isArray(state.racers) ? state.racers : [];
-
     if (laneCount <= 0 || trackHeight <= 0) {
       return;
     }
@@ -390,7 +382,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       ctx.strokeRect(sx - 20, labelY, 40, 16);
 
       ctx.fillStyle = '#2c1810';
-      ctx.font = 'bold 10px "M PLUS Rounded 1c"';
+      ctx.font = 'bold 10px "M PLUS Rounded 1c", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'alphabetic';
       ctx.fillText(`${m}m`, sx, labelY + 11);
@@ -481,13 +473,17 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
 
     sakuraPetals.forEach(sp => {
       if (!sp || !Number.isFinite(sp.x) || !Number.isFinite(sp.y)) return;
+      if (sp.y < -20 || sp.y > h + 20) return;
+
+      const radius = Math.max(0, Number(sp.size) || 0);
+      if (radius <= 0) return;
 
       ctx.save();
       ctx.translate(positiveModulo(sp.x, w), sp.y);
       ctx.rotate(Number(sp.rot) || 0);
       ctx.fillStyle = sp.color || '#f9a8d4';
       ctx.beginPath();
-      ctx.ellipse(0, 0, Math.max(0, Number(sp.size) || 0), Math.max(0, Number(sp.size) || 0) * 0.6, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, radius, radius * 0.6, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     });
@@ -503,7 +499,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       }
 
       ft.life -= dt;
-      ft.offsetY -= 12 * dt;
+      ft.offsetY = (Number(ft.offsetY) || 0) - 12 * dt;
 
       if (ft.life <= 0) {
         floatingTexts.splice(i, 1);
@@ -517,14 +513,17 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       }
 
       const worldScreenX = meterToScreenX(ft.x) + 18;
-      const blendedX = worldScreenX * 0.25 + (Number(ft.anchorScreenX) || 0) * 0.75;
+      const anchorX = Number.isFinite(Number(ft.anchorScreenX))
+        ? Number(ft.anchorScreenX)
+        : worldScreenX;
+      const blendedX = worldScreenX * 0.25 + anchorX * 0.75;
       const fx = Math.min(w - 95, Math.max(95, blendedX));
       const fy = Math.max(trackTop + 18, trackTop + (lane + 0.22) * laneHeight + ft.offsetY);
       const alpha = Math.min(1, ft.life / 0.35);
 
       ctx.save();
       ctx.globalAlpha = alpha;
-      ctx.font = '900 13px "M PLUS Rounded 1c"';
+      ctx.font = '900 13px "M PLUS Rounded 1c", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
