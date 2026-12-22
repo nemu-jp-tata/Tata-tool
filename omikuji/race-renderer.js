@@ -10,44 +10,6 @@ const CANVAS_EMOJI_MAP = {
 
 export function createCanvasRenderer(canvas, ctx, state, getView) {
   const canvasEmojiImgs = Object.create(null);
-  const canvasEmojiScaledCache = Object.create(null);
-
-  // =========================================
-  // 画像読み込み＆段階縮小キャッシュ
-  // =========================================
-
-  function createDownsampledCanvas(img, maxDim) {
-    const nw = img.naturalWidth || 0;
-    const nh = img.naturalHeight || 0;
-    if (nw <= 0 || nh <= 0) return null;
-
-    const ratio = Math.min(1, maxDim / Math.max(nw, nh));
-    const c = document.createElement('canvas');
-    c.width = Math.max(1, Math.round(nw * ratio));
-    c.height = Math.max(1, Math.round(nh * ratio));
-
-    const cctx = c.getContext('2d');
-    if (!cctx) return null;
-
-    cctx.imageSmoothingEnabled = true;
-    cctx.imageSmoothingQuality = 'high';
-    cctx.drawImage(img, 0, 0, c.width, c.height);
-    return c;
-  }
-
-  function buildEmojiPyramid(key, img) {
-    const nw = img.naturalWidth || 0;
-    const nh = img.naturalHeight || 0;
-    if (nw <= 0 || nh <= 0) return;
-
-    const mid = createDownsampledCanvas(img, 256);
-    const small = mid ? createDownsampledCanvas(mid, 128) : null;
-
-    canvasEmojiScaledCache[key] = {
-      mid,
-      small
-    };
-  }
 
   const sceneImages = {
     sky: new Image(),
@@ -92,12 +54,10 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
 
     img.onload = () => {
       canvasEmojiImgs[key] = img;
-      buildEmojiPyramid(key, img);
     };
 
     img.onerror = () => {
       delete canvasEmojiImgs[key];
-      delete canvasEmojiScaledCache[key];
     };
 
     img.src = `./assets/${cfg.file}`;
@@ -169,25 +129,18 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     return ((value % divisor) + divisor) % divisor;
   }
 
-  function pickSourceForEmoji(key, size) {
-    const pyramid = canvasEmojiScaledCache[key];
-    const baseImg = canvasEmojiImgs[key];
-
-    if (pyramid) {
-      if (size <= 96 && pyramid.small) return pyramid.small;
-      if (size <= 192 && pyramid.mid) return pyramid.mid;
-    }
-    return baseImg;
-  }
-
   function drawCanvasEmoji(key, cx, cy, size) {
     if (!ctx || !Number.isFinite(cx) || !Number.isFinite(cy)) {
       return;
     }
 
-    const src = pickSourceForEmoji(key, size);
-    const srcW = src?.naturalWidth || src?.width || 0;
-    const srcH = src?.naturalHeight || src?.height || 0;
+    const src = canvasEmojiImgs[key];
+    const srcW = src?.naturalWidth || 0;
+    const srcH = src?.naturalHeight || 0;
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
 
     if (src && srcW > 0 && srcH > 0) {
       const aspect = srcW / srcH;
@@ -201,21 +154,22 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
         drawWidth = size * aspect;
       }
 
-      ctx.drawImage(
-        src,
-        cx - drawWidth / 2,
-        cy - drawHeight / 2,
-        drawWidth,
-        drawHeight
-      );
+      const dw = Math.max(1, Math.round(drawWidth));
+      const dh = Math.max(1, Math.round(drawHeight));
+      const dx = Math.round(cx - dw / 2);
+      const dy = Math.round(cy - dh / 2);
+
+      ctx.drawImage(src, dx, dy, dw, dh);
     } else {
       const fallback = CANVAS_EMOJI_MAP[key]?.fallback || '✨';
 
-      ctx.font = `${size}px sans-serif`;
+      ctx.font = `${Math.round(size)}px "M PLUS Rounded 1c", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(fallback, cx, cy);
+      ctx.fillText(fallback, Math.round(cx), Math.round(cy));
     }
+
+    ctx.restore();
   }
 
   function drawRoundedRect(x, y, width, height, radius) {
