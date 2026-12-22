@@ -136,10 +136,12 @@ export function createRaceEngine(
     state.guaranteedWinnerId = null;
 
     state.racers.forEach((r, idx) => {
+      const speedFactor = r.conditionMods?.speedFactor ?? 1.0;
+
       r.x = 10;
       r.lane = idx;
       r.speed = 0;
-      r.baseSpeed = 76 + Math.random() * 10;
+      r.baseSpeed = (76 + Math.random() * 10) * speedFactor;
 
       r.stateEffect = null;
       r.effectTimer = 0;
@@ -463,8 +465,11 @@ export function createRaceEngine(
       // ランダム加速
       // --------------------------------------------
 
+      const boostBonus = r.conditionMods?.boostBonus ?? 0;
+
       const boostChance =
-        (isOshi ? 0.34 : 0.25) * effectiveDt;
+        Math.max(0.05, (isOshi ? 0.34 : 0.25) + boostBonus) *
+        effectiveDt;
 
       if (
         !r.stateEffect &&
@@ -631,12 +636,17 @@ export function createRaceEngine(
             '#38bdf8'
           );
         } else {
+          const hazardResist = r.conditionMods?.hazardResist ?? 0;
+          const durationScale =
+            obs.effect === 'T3_BOOST'
+              ? 1.0
+              : Math.max(0.65, 1.0 - hazardResist);
+
           r.stateEffect = obs.effect;
 
           r.effectTimer =
-            obs.effect === 'T3_BOOST'
-              ? 1.4
-              : 1.05;
+            (obs.effect === 'T3_BOOST' ? 1.4 : 1.05) *
+            durationScale;
 
           if (obs.effect === 'T3_BOOST') {
             playSound('playBoost');
