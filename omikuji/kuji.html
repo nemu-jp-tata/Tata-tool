@@ -374,6 +374,7 @@
       racerCount: FIXED_RACER_COUNT,
       selectedOshiId: 'furuggu',
       lockOshi: true,
+      prioritizeOshiFirst: false,
       oshiChallengeCondition: null,
       forceRerollOshiCondition: false,
       streak: loadInitialStreak(),
@@ -543,10 +544,12 @@
 
     document.getElementById('btnStartRace').addEventListener('click', engine.startRaceSequence);
     document.getElementById('btnResetRace').addEventListener('click', () => {
+      STATE.prioritizeOshiFirst = false;
       roster.initRacers(engine.resetRacePositions);
       showToast('対戦相手と調子を入れ替えてリセットしました！');
     });
     document.getElementById('btnResetStreak').addEventListener('click', () => {
+      STATE.prioritizeOshiFirst = false;
       modal.resetStreak();
       roster.initRacers(engine.resetRacePositions);
       showToast('連勝チャレンジをリセットし、推しタタの調子も再抽選しました');
@@ -566,8 +569,9 @@
     document.getElementById('btnRandomizeFortunes').addEventListener('click', () => {
       STATE.oshiChallengeCondition = null;
       STATE.forceRerollOshiCondition = true;
+      STATE.prioritizeOshiFirst = true;
       roster.initRacers(engine.resetRacePositions);
-      showToast('対戦相手・推しタタの調子・運勢をシャッフルしました！');
+      showToast('推しタタを先頭に配置し、対戦相手・調子・運勢をシャッフルしました！');
     });
 
     document.getElementById('btnSoundToggle').addEventListener('click', () => {
@@ -581,6 +585,7 @@
     });
     document.getElementById('btnRaceAgain').addEventListener('click', () => {
       const wasWin = Boolean(STATE.lastResultData?.won);
+      STATE.prioritizeOshiFirst = false;
       setOmikujiModalVisible(false);
       roster.initRacers(engine.resetRacePositions);
       showToast(
