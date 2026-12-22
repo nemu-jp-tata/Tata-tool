@@ -88,10 +88,11 @@ export function createRacerRoster(state, dom, renderer) {
   }
 
   function resolveOshiCondition(racerId) {
+    const forceReroll = Boolean(state.forceRerollOshiCondition);
     const streakActive = (state.streak?.current || 0) > 0;
     const saved = state.oshiChallengeCondition;
 
-    if (streakActive && saved && saved.racerId === racerId) {
+    if (!forceReroll && streakActive && saved && saved.racerId === racerId) {
       return cloneCondition(saved);
     }
 
@@ -100,6 +101,7 @@ export function createRacerRoster(state, dom, renderer) {
       racerId,
       ...picked
     };
+    state.forceRerollOshiCondition = false;
     return picked;
   }
 
@@ -429,7 +431,8 @@ export function createRacerRoster(state, dom, renderer) {
 
     state.racers.forEach((racer, idx) => {
       const isOshi = racer.id === state.selectedOshiId;
-      const isLockedCondition = isOshi && (state.streak?.current || 0) > 0;
+      const isLockedCondition =
+        isOshi && (state.streak?.current || 0) > 0 && !state.forceRerollOshiCondition;
 
       const card = document.createElement('div');
       card.className =
@@ -440,6 +443,7 @@ export function createRacerRoster(state, dom, renderer) {
         if (state.selectedOshiId !== racer.id) {
           state.selectedOshiId = racer.id;
           state.oshiChallengeCondition = null;
+          state.forceRerollOshiCondition = false;
           initRacers(null);
         }
       });
