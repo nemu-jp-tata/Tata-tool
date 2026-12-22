@@ -1,7 +1,7 @@
 // omikuji-modal.js
 
 import { FORTUNE_VARIATIONS, pickRandomLine } from './fortune-data.js';
-import { downloadOmikujiImage } from './share-image.js';
+import { copyResultImageOrDownload } from './share-image.js';
 import { renderEmojiInto, showToast } from './ui-helpers.js';
 
 const STREAK_STORAGE_KEY = 'monsaba_omikuji_streak_v1';
@@ -407,42 +407,15 @@ export function createOmikujiModal(state, sound, hooks = {}) {
 
     isSharing = true;
     try {
-      const tier = resolveStreakTier(state.streak.current);
-      const streakPart = `${tier.badgeText}（最高${state.streak.best}連勝）`;
-
-      const text = [
-        '🎍 モンスターサバイバル 新年タタおみくじ大レース 🎍',
-        data.triggerReason,
-        `運勢：${data.title}（${data.rarity}）`,
-        streakPart,
-        `ラッキー：${data.luckySkill} / ${data.luckyItem}`
-      ].join('\n');
-
-      let copied = false;
-      try {
-        await navigator.clipboard.writeText(text);
-        copied = true;
-      } catch {
-        copied = false;
-      }
-
       const target =
         data.targetRacer || state.racers.find(r => r.id === state.selectedOshiId);
-      const downloaded = await downloadOmikujiImage(
+      await copyResultImageOrDownload(
         buildImagePayload(data, target),
         state.finishOrder,
         target?.spriteSrc || ''
       );
-
-      if (copied && downloaded) {
-        showToast('結果をコピーし、シェア用画像をダウンロードしました！');
-      } else if (downloaded) {
-        showToast('コピーは失敗しましたが、シェア用画像をダウンロードしました！');
-      } else if (copied) {
-        showToast('結果をコピーしました（画像ダウンロードは失敗しました）');
-      } else {
-        showToast('コピーと画像ダウンロードに失敗しました。');
-      }
+    } catch {
+      showToast('結果画像のコピーに失敗しました。');
     } finally {
       isSharing = false;
     }
