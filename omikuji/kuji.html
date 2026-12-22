@@ -307,7 +307,7 @@
 
           <button id="btnRaceAgain" class="btn-monsaba flex-1 bg-rose-500 text-white font-extrabold py-2.5 px-3 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-1.5">
             <img src="./assets/emoji_reset.webp" alt="🔄" loading="eager" decoding="sync" class="emoji-asset-img w-4 h-4 object-contain">
-            <span>もう一回レースする</span>
+            <span id="btnRaceAgainText">もう一回レースする</span>
           </button>
 
           <button id="btnCloseModal" class="btn-monsaba w-full sm:w-auto bg-slate-200 text-[#2c1810] font-extrabold py-2.5 px-4 rounded-2xl text-xs sm:text-sm">
@@ -324,7 +324,6 @@
   </div>
 
   <script>
-    // 画像が存在しない場合は alt の絵文字へ自動フォールバック（キャプチャフェーズで動的要素にも対応）
     window.addEventListener('error', (event) => {
       const target = event.target;
       if (!(target instanceof HTMLImageElement)) return;
@@ -376,6 +375,7 @@
       selectedOshiId: 'furuggu',
       lockOshi: true,
       oshiChallengeCondition: null,
+      forceRerollOshiCondition: false,
       streak: loadInitialStreak(),
       status: 'IDLE',
       trackLength: 1000,
@@ -564,8 +564,8 @@
     });
 
     document.getElementById('btnRandomizeFortunes').addEventListener('click', () => {
-      // 推しタタ固定中でも運勢シャッフル時は固定調子を解除して再抽選する
       STATE.oshiChallengeCondition = null;
+      STATE.forceRerollOshiCondition = true;
       roster.initRacers(engine.resetRacePositions);
       showToast('対戦相手・推しタタの調子・運勢をシャッフルしました！');
     });
@@ -580,9 +580,14 @@
       setOmikujiModalVisible(false);
     });
     document.getElementById('btnRaceAgain').addEventListener('click', () => {
+      const wasWin = Boolean(STATE.lastResultData?.won);
       setOmikujiModalVisible(false);
       roster.initRacers(engine.resetRacePositions);
-      showToast('対戦相手・調子・運勢を更新して出走待機にしました！');
+      showToast(
+        wasWin
+          ? '連勝チャレンジ続行！対戦相手と調子を更新しました！'
+          : '対戦相手・調子・運勢を更新して出走待機にしました！'
+      );
     });
 
     document.getElementById('btnCopyShare').addEventListener('click', modal.shareCurrentResult);
