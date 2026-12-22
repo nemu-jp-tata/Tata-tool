@@ -161,7 +161,7 @@
   </main>
 
   <!-- 3. お正月・開運おみくじ結果モーダル -->
-  <div id="omikujiModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 overflow-y-auto">
+  <div id="omikujiModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-3 overflow-y-auto">
     <div class="max-w-lg w-full my-auto" data-omikuji-panel>
       <div class="omikuji-card-wrap rounded-3xl p-4 sm:p-6 relative overflow-hidden">
         <div class="flex items-center justify-between gap-2 mb-2">
@@ -268,7 +268,7 @@
     import { createCutinController } from './cutin-controller.js';
     import { createRacerRoster } from './racer-roster.js';
     import { createRaceEngine } from './race-engine.js';
-    import { createOmikujiModal } from './omikuji-modal.js';
+    import { createOmikujiModal, setOmikujiModalVisible } from './omikuji-modal.js';
 
     const sound = new SoundEngine();
 
@@ -371,7 +371,7 @@
       showToast('出走タタと意気込みを入れ替えてリセットしました！');
     });
     document.getElementById('btnShowLastResult').addEventListener('click', () => {
-      document.getElementById('omikujiModal').classList.remove('hidden');
+      setOmikujiModalVisible(true);
     });
 
     document.getElementById('btnModeToggle').addEventListener('click', () => {
@@ -412,10 +412,10 @@
     });
 
     document.getElementById('btnCloseModal').addEventListener('click', () => {
-      document.getElementById('omikujiModal').classList.add('hidden');
+      setOmikujiModalVisible(false);
     });
     document.getElementById('btnRaceAgain').addEventListener('click', () => {
-      document.getElementById('omikujiModal').classList.add('hidden');
+      setOmikujiModalVisible(false);
       roster.initRacers(engine.resetRacePositions);
       showToast('出走タタ・調子・運勢をリセットして出走待機にしました！');
     });
