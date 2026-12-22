@@ -855,6 +855,35 @@ function downloadBlobAsPng(
   }
 }
 
+// シェア用PNG画像をダウンロード（コピーは行わない）
+export async function downloadOmikujiImage(
+  resultData,
+  finishOrder = [],
+  spriteSrc = '',
+  filename = 'tata-omikuji-result.png',
+  creditText = 'Created by nemu'
+) {
+  let blob = null;
+
+  try {
+    blob = await generateOmikujiImageBlob(
+      resultData,
+      finishOrder,
+      spriteSrc,
+      creditText
+    );
+  } catch (err) {
+    console.error('おみくじ画像の生成中にエラーが発生しました。', err);
+    return false;
+  }
+
+  if (!blob) {
+    return false;
+  }
+
+  return downloadBlobAsPng(blob, filename);
+}
+
 // 画像コピーまたはダウンロード
 export async function copyResultImageOrDownload(
   resultData,
