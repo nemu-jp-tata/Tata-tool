@@ -288,6 +288,7 @@ export function createRacerRoster(state, dom, renderer) {
       r._displayCache = {
         name: null,
         isOshi: null,
+        showName: null,
         badgeKey: null,
         imageClassKey: null
       };
@@ -295,17 +296,27 @@ export function createRacerRoster(state, dom, renderer) {
   }
 
   // --------------------------------------------------
-  // キャラクター名プレート更新（推し星によるはみ出し防止）
+  // キャラクター名プレート更新（出走前のみ表示）
   // --------------------------------------------------
 
   function updateNamePlate(r) {
     if (!r.nameEl) return;
 
+    const showName = state.status === 'IDLE';
     const isOshi =
       r.id === state.selectedOshiId &&
       state.ruleMode === 'oshi';
 
     const cache = r._displayCache;
+
+    if (cache.showName !== showName) {
+      r.nameEl.classList.toggle('hidden', !showName);
+      cache.showName = showName;
+    }
+
+    if (!showName) {
+      return;
+    }
 
     if (
       cache.name === r.name &&
@@ -960,6 +971,7 @@ export function createRacerRoster(state, dom, renderer) {
         _displayCache: {
           name: null,
           isOshi: null,
+          showName: null,
           badgeKey: null,
           imageClassKey: null
         }
