@@ -43,6 +43,14 @@ export function createRaceEngine(
     }
   }
 
+  function isOshiRacer(racer) {
+    return Boolean(
+      racer &&
+      state.selectedOshiId &&
+      racer.id === state.selectedOshiId
+    );
+  }
+
   function updateCommentary(htmlText, cooldownSec = 1.4) {
     if (!raceCommentary) return;
     if (state.commentaryCooldown > 0) return;
@@ -129,8 +137,8 @@ export function createRaceEngine(
     state.slowMoFactor = 1.0;
     state.commentaryCooldown = 0;
 
-    // 独走を抑えた分の単発勝率を補いつつ、10連勝約1%前後を狙う逆転抽選率
-    const dramaChancePerRace = 0.19;
+    // 10連勝確率約1%（単勝率 ~63%前後）を狙い、終盤の波乱を抑えめに抽選
+    const dramaChancePerRace = 0.12;
     state.dramaScheduled = Math.random() < dramaChancePerRace;
     state.dramaTriggered = false;
     state.guaranteedWinnerId = null;
@@ -306,28 +314,19 @@ export function createRaceEngine(
       );
 
       const frontRunner = sortedActive[0];
-
-      const lastRunner =
-        sortedActive[sortedActive.length - 1];
-
+      const lastRunner = sortedActive[sortedActive.length - 1];
       const gap = frontRunner.x - lastRunner.x;
 
       if (gap >= 35) {
         state.dramaTriggered = true;
 
-        const isOshiFront =
-          frontRunner.id === state.selectedOshiId &&
-          state.ruleMode === 'oshi';
-        const isOshiLast =
-          lastRunner.id === state.selectedOshiId &&
-          state.ruleMode === 'oshi';
+        const isOshiFront = isOshiRacer(frontRunner);
+        const isOshiLast = isOshiRacer(lastRunner);
 
         // 推しタタが先頭のときはブレーキ対象から外し、敵の調子ブレによる波乱だけ残す
-        if (Math.random() < 0.5 && !isOshiFront) {
+        if (Math.random() < 0.35 && !isOshiFront) {
           const nonOshiCandidates = sortedActive.filter(
-            (r, idx) =>
-              idx > 0 &&
-              !(r.id === state.selectedOshiId && state.ruleMode === 'oshi')
+            (r, idx) => idx > 0 && !isOshiRacer(r)
           );
 
           const challenger =
@@ -377,12 +376,9 @@ export function createRaceEngine(
 
           return;
         } else {
-          const oshiActive =
-            state.ruleMode === 'oshi'
-              ? state.racers.find(
-                  r => r.id === state.selectedOshiId && !r.finished
-                )
-              : null;
+          const oshiActive = state.racers.find(
+            r => isOshiRacer(r) && !r.finished
+          );
 
           const surgeTarget = isOshiLast
             ? lastRunner
@@ -444,7 +440,6 @@ export function createRaceEngine(
     // ----------------------------------------------
 
     state.racers.forEach(r => {
-      // ゴール済みの選手は位置を変更しない
       if (r.finished) {
         return;
       }
@@ -469,21 +464,19 @@ export function createRaceEngine(
       // 基本速度
       // --------------------------------------------
 
-      const isOshi =
-        r.id === state.selectedOshiId &&
-        state.ruleMode === 'oshi';
+      const isOshi = isOshiRacer(r);
 
       const rankRatio =
         1 - (r.x / Math.max(1, leaderX));
 
       // 団子状態・接戦を作りやすい追走ボーナス
-      const catchupBonus = rankRatio * 22;
+      const catchupBonus = rankRatio * 21;
 
-      // 常時ボーナスを抑えて独走を防止
-      const oshiBonus = isOshi ? 4.8 : 0;
+      // 推しタタをほんの少し底上げ（単勝率 ~63% / 10連勝 ~1% 目安）
+      const oshiBonus = isOshi ? 7.5 : 0;
 
       const randomSwing =
-        (Math.random() - 0.49) * 28;
+        (Math.random() - 0.49) * 26;
 
       // --------------------------------------------
       // ランダム加速
@@ -492,7 +485,7 @@ export function createRaceEngine(
       const boostBonus = r.conditionMods?.boostBonus ?? 0;
 
       const boostChance =
-        Math.max(0.05, (isOshi ? 0.31 : 0.25) + boostBonus) *
+        Math.max(0.05, (isOshi ? 0.37 : 0.25) + boostBonus) *
         effectiveDt;
 
       if (
@@ -554,8 +547,6 @@ export function createRaceEngine(
             )
           : 0;
 
-        // 一発逆転専用の超高速加速
-        // 最低4倍、最大6倍
         const surgeBoost = Math.min(
           6.0,
           4.0 + aheadGap * 0.025
@@ -627,7 +618,6 @@ export function createRaceEngine(
 
         obs.triggeredBy.add(r.id);
 
-        // 逆転対象者は通常障害物を無効化
         if (
           r.id === state.guaranteedWinnerId &&
           obs.effect !== 'T3_BOOST'
@@ -642,7 +632,6 @@ export function createRaceEngine(
           return;
         }
 
-        // 加速中は氷・餅トラップを無効化
         if (
           (
             obs.effect === 'FREEZE' ||
@@ -789,7 +778,6 @@ export function createRaceEngine(
       state.racers.length > 0 &&
       state.racersFinishedCount >= state.racers.length
     ) {
-      // FINISHEDに変更することで重複実行を防ぐ
       state.status = 'FINISHED';
 
       if (photoFinishBadge) {
@@ -808,7 +796,6 @@ export function createRaceEngine(
         startButton.disabled = false;
       }
 
-      // 結果表示のタイマーを1回だけ登録
       if (finishCallbackTimer === null) {
         finishCallbackTimer = setTimeout(() => {
           finishCallbackTimer = null;
