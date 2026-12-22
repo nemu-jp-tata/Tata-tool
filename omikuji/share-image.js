@@ -76,6 +76,24 @@ function wrapTextLines(ctx, text, maxWidth) {
   return lines;
 }
 
+// 1行で収まるようにフォントサイズを縮小して描画（見切れ防止）
+function drawFittedText(ctx, text, x, y, maxWidth, baseSize, minSize, weight = '600', align = 'left') {
+  const str = String(text ?? '');
+  ctx.save();
+  ctx.textAlign = align;
+
+  let size = baseSize;
+  while (size > minSize) {
+    ctx.font = `${weight} ${size}px "M PLUS 2", sans-serif`;
+    if (ctx.measureText(str).width <= maxWidth) break;
+    size -= 0.5;
+  }
+
+  ctx.font = `${weight} ${size}px "M PLUS 2", sans-serif`;
+  ctx.fillText(str, x, y, maxWidth);
+  ctx.restore();
+}
+
 // 画像読み込み
 function loadImageSafe(src) {
   return new Promise(resolve => {
@@ -194,7 +212,7 @@ export async function generateOmikujiImageBlob(
 
   const fortune = resultData.fortune || {};
   const width = 800;
-  const height = 1000;
+  const height = 1040;
 
   const canvas = document.createElement('canvas');
   if (!canvas) return null;
@@ -234,27 +252,27 @@ export async function generateOmikujiImageBlob(
 
   // 台紙
   ctx.fillStyle = COLORS.paperLight;
-  drawRoundRect(ctx, 30, 30, 740, 940, 18);
+  drawRoundRect(ctx, 30, 30, 740, height - 60, 18);
   ctx.fill();
 
   // 外側の朱色ライン
   ctx.strokeStyle = COLORS.vermilion;
   ctx.lineWidth = 3;
-  drawRoundRect(ctx, 43, 43, 714, 914, 12);
+  drawRoundRect(ctx, 43, 43, 714, height - 86, 12);
   ctx.stroke();
 
   // 内側の金色ライン
   ctx.strokeStyle = COLORS.gold;
   ctx.lineWidth = 1;
-  drawRoundRect(ctx, 51, 51, 698, 898, 9);
+  drawRoundRect(ctx, 51, 51, 698, height - 102, 9);
   ctx.stroke();
 
   // 四隅の小さな飾り
   [
     [66, 66],
     [734, 66],
-    [66, 934],
-    [734, 934]
+    [66, height - 66],
+    [734, height - 66]
   ].forEach(([x, y]) => {
     drawDiamond(ctx, x, y, 8, COLORS.gold);
   });
@@ -266,12 +284,10 @@ export async function generateOmikujiImageBlob(
   ctx.textAlign = 'center';
   ctx.fillStyle = COLORS.vermilion;
   ctx.font = '700 17px "M PLUS 2", sans-serif';
-
   ctx.fillText('謹 賀 新 年', width / 2, 82);
 
   ctx.fillStyle = COLORS.ink;
   ctx.font = '800 25px "M PLUS 2", sans-serif';
-
   ctx.fillText(
     'モンスターサバイバル 新年タタおみくじ大レース',
     width / 2,
@@ -303,22 +319,22 @@ export async function generateOmikujiImageBlob(
   // --------------------------------------------------
 
   ctx.fillStyle = '#fffefa';
-  drawRoundRect(ctx, 75, 215, 650, 220, 12);
+  drawRoundRect(ctx, 75, 212, 650, 214, 12);
   ctx.fill();
 
   ctx.strokeStyle = COLORS.line;
   ctx.lineWidth = 1.5;
-  drawRoundRect(ctx, 75, 215, 650, 220, 12);
+  drawRoundRect(ctx, 75, 212, 650, 214, 12);
   ctx.stroke();
 
   // キャラクター画像枠
   ctx.fillStyle = '#f3ecdf';
-  drawRoundRect(ctx, 98, 237, 180, 176, 10);
+  drawRoundRect(ctx, 98, 232, 180, 174, 10);
   ctx.fill();
 
   ctx.strokeStyle = COLORS.gold;
   ctx.lineWidth = 1.5;
-  drawRoundRect(ctx, 98, 237, 180, 176, 10);
+  drawRoundRect(ctx, 98, 232, 180, 174, 10);
   ctx.stroke();
 
   // 画像読み込み
@@ -350,7 +366,7 @@ export async function generateOmikujiImageBlob(
     const dh = charImg.height * ratio;
 
     const dx = 98 + (180 - dw) / 2;
-    const dy = 237 + (176 - dh) / 2;
+    const dy = 232 + (174 - dh) / 2;
 
     ctx.save();
 
@@ -367,100 +383,50 @@ export async function generateOmikujiImageBlob(
     ctx.fillStyle = COLORS.ink;
     ctx.font = '700 24px "M PLUS 2", sans-serif';
     ctx.textAlign = 'center';
-
-    ctx.fillText(
-      resultData.racerName || 'タタ',
-      188,
-      325,
-      150
-    );
+    ctx.fillText(resultData.racerName || 'タタ', 188, 319, 150);
   }
 
   // 当選理由
   ctx.textAlign = 'left';
   ctx.fillStyle = COLORS.muted;
   ctx.font = '600 17px "M PLUS 2", sans-serif';
-
-  ctx.fillText(
-    resultData.triggerText || '',
-    310,
-    258,
-    385
-  );
+  ctx.fillText(resultData.triggerText || '', 310, 253, 385);
 
   // 運勢タイトル（色分け反映）
   const fortuneTitle = String(fortune.title || '吉');
 
   ctx.fillStyle = getFortuneTitleColor(fortuneTitle);
   ctx.font = '800 58px "M PLUS 2", sans-serif';
+  ctx.fillText(fortuneTitle, 307, 320, 390);
 
-  ctx.fillText(
-    fortuneTitle,
-    307,
-    326,
-    390
-  );
-
-  // 運勢タイトル下の飾り線
-  const titleWidth = Math.min(
-    ctx.measureText(fortuneTitle).width,
-    300
-  );
-
-  drawLine(
-    ctx,
-    310,
-    369,
-    310 + titleWidth,
-    369,
-    COLORS.gold,
-    2
-  );
+  const titleWidth = Math.min(ctx.measureText(fortuneTitle).width, 300);
+  drawLine(ctx, 310, 363, 310 + titleWidth, 363, COLORS.gold, 2);
 
   // ラッキー属性・スキル
-  const skillY = 397;
+  const skillY = 391;
   const elemIconSize = 25;
 
   if (elementImg) {
-    ctx.drawImage(
-      elementImg,
-      310,
-      skillY - elemIconSize / 2,
-      elemIconSize,
-      elemIconSize
-    );
+    ctx.drawImage(elementImg, 310, skillY - elemIconSize / 2, elemIconSize, elemIconSize);
   } else {
     ctx.textAlign = 'center';
     ctx.fillStyle = COLORS.vermilion;
     ctx.font = '700 20px "M PLUS 2", sans-serif';
-
-    ctx.fillText(
-      resultData.elementIcon || '◆',
-      310 + elemIconSize / 2,
-      skillY
-    );
+    ctx.fillText(resultData.elementIcon || '◆', 310 + elemIconSize / 2, skillY);
   }
 
   ctx.fillStyle = COLORS.ink;
-  ctx.font = '600 16px "M PLUS 2", sans-serif';
-  ctx.textAlign = 'left';
-
-  const skillLabel =
-    `ラッキー: ${resultData.element || ''}属性 / ${resultData.skill || ''}`;
-
-  const clippedSkill =
-    wrapTextLines(ctx, skillLabel, 365)[0] || skillLabel;
-
-  ctx.fillText(clippedSkill, 345, skillY, 365);
+  const skillLabel = `ラッキー: ${resultData.element || ''}属性 / ${resultData.skill || ''}`;
+  drawFittedText(ctx, skillLabel, 345, skillY, 365, 16, 12.5, '600', 'left');
 
   // --------------------------------------------------
   // ポエム
   // --------------------------------------------------
 
   const poemBoxX = 75;
-  const poemBoxY = 452;
+  const poemBoxY = 442;
   const poemBoxW = 650;
-  const poemBoxH = 122;
+  const poemBoxH = 114;
 
   ctx.fillStyle = '#f8f1e7';
   drawRoundRect(ctx, poemBoxX, poemBoxY, poemBoxW, poemBoxH, 10);
@@ -471,16 +437,13 @@ export async function generateOmikujiImageBlob(
   drawRoundRect(ctx, poemBoxX, poemBoxY, poemBoxW, poemBoxH, 10);
   ctx.stroke();
 
-  // ポエム見出し
   ctx.textAlign = 'center';
   ctx.fillStyle = COLORS.vermilion;
   ctx.font = '700 15px "M PLUS 2", sans-serif';
+  ctx.fillText('クレイジー博士のポエム', width / 2, poemBoxY + 25);
 
-  ctx.fillText('クレイジー博士のポエム', width / 2, poemBoxY + 27);
+  drawLine(ctx, 290, poemBoxY + 43, 510, poemBoxY + 43, COLORS.gold, 1);
 
-  drawLine(ctx, 290, poemBoxY + 47, 510, poemBoxY + 47, COLORS.gold, 1);
-
-  // ポエム本文
   const poemBody = cleanPoemText(
     resultData.poemBody ||
     fortune.poem ||
@@ -489,34 +452,20 @@ export async function generateOmikujiImageBlob(
   );
 
   ctx.fillStyle = COLORS.ink;
-  ctx.font = '600 19px "M PLUS 2", sans-serif';
+  ctx.font = '600 18.5px "M PLUS 2", sans-serif';
 
-  const poemLines = wrapTextLines(
-    ctx,
-    poemBody,
-    poemBoxW - 56
-  ).slice(0, 2);
+  const poemLines = wrapTextLines(ctx, poemBody, poemBoxW - 56).slice(0, 2);
 
   if (poemLines.length === 1) {
-    ctx.fillText(
-      poemLines[0],
-      width / 2,
-      poemBoxY + 82,
-      poemBoxW - 56
-    );
+    ctx.fillText(poemLines[0], width / 2, poemBoxY + 78, poemBoxW - 56);
   } else {
     poemLines.forEach((line, i) => {
-      ctx.fillText(
-        line,
-        width / 2,
-        poemBoxY + 70 + i * 27,
-        poemBoxW - 56
-      );
+      ctx.fillText(line, width / 2, poemBoxY + 67 + i * 26, poemBoxW - 56);
     });
   }
 
   // --------------------------------------------------
-  // 運勢項目（4項目・バッジ色分け）
+  // 今年の運勢（大枠セクション＋4項目）
   // --------------------------------------------------
 
   const items = [
@@ -546,50 +495,68 @@ export async function generateOmikujiImageBlob(
     }
   ];
 
-  let yCursor = 590;
+  const sectionX = 75;
+  const sectionY = 572;
+  const sectionW = 650;
   const rowHeight = 48;
-  const rowGap = 7;
-  const badgeW = 175;
+  const rowGap = 8;
+  const sectionHeaderH = 44;
+  const sectionH = sectionHeaderH + items.length * rowHeight + (items.length - 1) * rowGap + 16;
+
+  // 大枠
+  ctx.fillStyle = '#faf5ea';
+  drawRoundRect(ctx, sectionX, sectionY, sectionW, sectionH, 12);
+  ctx.fill();
+
+  ctx.strokeStyle = COLORS.gold;
+  ctx.lineWidth = 1.4;
+  drawRoundRect(ctx, sectionX, sectionY, sectionW, sectionH, 12);
+  ctx.stroke();
+
+  // 大枠見出し
+  ctx.textAlign = 'center';
+  ctx.fillStyle = COLORS.vermilion;
+  ctx.font = '800 16px "M PLUS 2", sans-serif';
+  ctx.fillText('今年の運勢', width / 2, sectionY + 23);
+  drawLine(ctx, 250, sectionY + 38, 550, sectionY + 38, COLORS.line, 1);
+
+  let yCursor = sectionY + sectionHeaderH + 4;
+  const badgeW = 166;
+  const textX = sectionX + 18 + badgeW + 14;
+  const textMaxW = sectionX + sectionW - 18 - textX;
 
   items.forEach(it => {
-    // 行の背景
     ctx.fillStyle = '#fffefa';
-    drawRoundRect(ctx, 75, yCursor, 650, rowHeight, 8);
+    drawRoundRect(ctx, sectionX + 14, yCursor, sectionW - 28, rowHeight, 8);
     ctx.fill();
 
     ctx.strokeStyle = COLORS.line;
     ctx.lineWidth = 1;
-    drawRoundRect(ctx, 75, yCursor, 650, rowHeight, 8);
+    drawRoundRect(ctx, sectionX + 14, yCursor, sectionW - 28, rowHeight, 8);
     ctx.stroke();
 
     // ラベルバッジ
     ctx.fillStyle = it.badgeBg;
-    drawRoundRect(ctx, 88, yCursor + 8, badgeW, 32, 6);
+    drawRoundRect(ctx, sectionX + 24, yCursor + 8, badgeW, 32, 6);
     ctx.fill();
 
     ctx.fillStyle = it.badgeText;
-    ctx.font = '700 15px "M PLUS 2", sans-serif';
+    ctx.font = '700 14.5px "M PLUS 2", sans-serif';
     ctx.textAlign = 'center';
+    ctx.fillText(it.label, sectionX + 24 + badgeW / 2, yCursor + rowHeight / 2);
 
-    ctx.fillText(
-      it.label,
-      88 + badgeW / 2,
-      yCursor + rowHeight / 2
-    );
-
-    // 内容
+    // 内容（見切れ防止のため自動縮小）
     ctx.fillStyle = COLORS.ink;
-    ctx.font = '600 16px "M PLUS 2", sans-serif';
-    ctx.textAlign = 'left';
-
-    const itemValue = String(it.text ?? '');
-    const clipped = wrapTextLines(ctx, itemValue, 410)[0] || '';
-
-    ctx.fillText(
-      clipped,
-      280,
+    drawFittedText(
+      ctx,
+      String(it.text ?? ''),
+      textX,
       yCursor + rowHeight / 2,
-      410
+      textMaxW,
+      15.5,
+      12,
+      '600',
+      'left'
     );
 
     yCursor += rowHeight + rowGap;
@@ -599,26 +566,24 @@ export async function generateOmikujiImageBlob(
   // 開運アイテム
   // --------------------------------------------------
 
+  const itemBoxY = sectionY + sectionH + 14;
+  const itemBoxH = 68;
+
   ctx.fillStyle = '#f5eddd';
-  drawRoundRect(ctx, 75, 820, 650, 68, 10);
+  drawRoundRect(ctx, 75, itemBoxY, 650, itemBoxH, 10);
   ctx.fill();
 
   ctx.strokeStyle = COLORS.gold;
   ctx.lineWidth = 1.2;
-  drawRoundRect(ctx, 75, 820, 650, 68, 10);
+  drawRoundRect(ctx, 75, itemBoxY, 650, itemBoxH, 10);
   ctx.stroke();
 
-  // 見出し
   ctx.fillStyle = COLORS.vermilion;
   ctx.font = '700 14px "M PLUS 2", sans-serif';
   ctx.textAlign = 'center';
+  ctx.fillText('開 運 ア イ テ ム', width / 2, itemBoxY + 19);
 
-  ctx.fillText('開 運 ア イ テ ム', width / 2, 839);
-
-  // アイテム名
   const itemName = String(fortune.itemName || '');
-  const itemText = itemName;
-
   const iconSize = 27;
   const gap = 10;
 
@@ -626,64 +591,38 @@ export async function generateOmikujiImageBlob(
 
   const maxInnerW = 590;
   const maxTextW = maxInnerW - iconSize - gap;
-  const textW = Math.min(ctx.measureText(itemText).width, maxTextW);
+  const textW = Math.min(ctx.measureText(itemName).width, maxTextW);
   const totalW = iconSize + gap + textW;
   const startX = (width - totalW) / 2;
-  const centerY = 866;
+  const centerY = itemBoxY + 46;
 
-  // アイテム画像
   if (itemImg) {
-    ctx.drawImage(
-      itemImg,
-      startX,
-      centerY - iconSize / 2,
-      iconSize,
-      iconSize
-    );
+    ctx.drawImage(itemImg, startX, centerY - iconSize / 2, iconSize, iconSize);
   } else {
     ctx.fillStyle = COLORS.vermilion;
     ctx.textAlign = 'center';
     ctx.font = '700 23px "M PLUS 2", sans-serif';
-
-    ctx.fillText(
-      fortune.itemIcon || '◆',
-      startX + iconSize / 2,
-      centerY
-    );
+    ctx.fillText(fortune.itemIcon || '◆', startX + iconSize / 2, centerY);
   }
 
   ctx.fillStyle = COLORS.ink;
-  ctx.font = '700 19px "M PLUS 2", sans-serif';
-  ctx.textAlign = 'left';
-
-  ctx.fillText(
-    itemText,
-    startX + iconSize + gap,
-    centerY,
-    maxTextW
-  );
+  drawFittedText(ctx, itemName, startX + iconSize + gap, centerY, maxTextW, 19, 14, '700', 'left');
 
   // --------------------------------------------------
   // 下部の装飾・クレジット
   // --------------------------------------------------
 
-  drawLine(ctx, 170, 914, 630, 914, COLORS.line, 1);
-  drawDiamond(ctx, 400, 914, 6, COLORS.gold);
+  const footerLineY = itemBoxY + itemBoxH + 24;
+  drawLine(ctx, 170, footerLineY, 630, footerLineY, COLORS.line, 1);
+  drawDiamond(ctx, 400, footerLineY, 6, COLORS.gold);
 
   if (creditText) {
     ctx.save();
-
     ctx.font = '500 13px "M PLUS 2", sans-serif';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = COLORS.muted;
-
-    ctx.fillText(
-      String(creditText),
-      710,
-      932
-    );
-
+    ctx.fillText(String(creditText), 710, footerLineY + 18);
     ctx.restore();
   }
 
