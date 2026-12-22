@@ -855,7 +855,7 @@ function downloadBlobAsPng(
   }
 }
 
-// シェア用PNG画像をダウンロード（コピーは行わない）
+// シェア用PNG画像をダウンロード（手動保存・フォールバック用途）
 export async function downloadOmikujiImage(
   resultData,
   finishOrder = [],
@@ -884,7 +884,7 @@ export async function downloadOmikujiImage(
   return downloadBlobAsPng(blob, filename);
 }
 
-// 画像コピーまたはダウンロード
+// 画像コピーを優先し、非対応・失敗時は自動保存せずダウンロードを案内
 export async function copyResultImageOrDownload(
   resultData,
   finishOrder,
@@ -906,7 +906,7 @@ export async function copyResultImageOrDownload(
   }
 
   if (!blob) {
-    showToast('画像の生成に失敗しました');
+    showToast('画像の生成に失敗しました。時間をおいて再度お試しください。');
     return;
   }
 
@@ -926,14 +926,8 @@ export async function copyResultImageOrDownload(
       return;
     }
   } catch (_err) {
-    // コピー非対応・権限エラー時はダウンロードへ
+    // 端末やブラウザの制限で画像コピーできない場合は案内へ
   }
 
-  const downloaded = downloadBlobAsPng(blob);
-
-  if (downloaded) {
-    showToast('画像をPNGファイルとして保存しました！');
-  } else {
-    showToast('画像を保存できませんでした');
-  }
+  showToast('この環境では画像コピーに非対応のため、画像のダウンロードをご利用ください。');
 }
