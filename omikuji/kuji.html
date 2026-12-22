@@ -132,7 +132,12 @@
           </button>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="btnLockOshi" type="button" aria-pressed="true" class="btn-monsaba-sm bg-amber-300 hover:bg-amber-200 text-[#2c1810] font-extrabold px-3 py-1.5 rounded-xl text-xs sm:text-sm inline-flex items-center gap-1.5 shadow-[0_2px_0_#2c1810]">
+            <img src="./assets/emoji_star.webp" alt="⭐" loading="eager" decoding="sync" class="emoji-asset-img w-4 h-4 object-contain">
+            <span id="lockOshiText">推し固定: ON</span>
+          </button>
+
           <button id="btnRandomizeFortunes" class="btn-monsaba-sm bg-purple-400 hover:bg-purple-300 text-[#2c1810] font-extrabold px-3 py-1.5 rounded-xl text-xs sm:text-sm inline-flex items-center gap-1.5 shadow-[0_2px_0_#2c1810]">
             <img src="./assets/emoji_dice.webp" alt="🎲" loading="eager" decoding="sync" class="emoji-asset-img w-4 h-4 object-contain">
             <span>運勢シャッフル</span>
@@ -296,6 +301,7 @@
       racers: [],
       racerCount: FIXED_RACER_COUNT,
       selectedOshiId: 'furuggu',
+      lockOshi: true,
       ruleMode: 'oshi',
       status: 'IDLE',
       trackLength: 1000,
@@ -347,6 +353,26 @@
     const roster = createRacerRoster(STATE, DOM, renderer);
     const modal = createOmikujiModal(STATE, sound);
     const engine = createRaceEngine(STATE, DOM, renderer, cutin, roster, sound, modal.openOmikujiResultModal);
+
+    function syncLockOshiButton() {
+      const btn = document.getElementById('btnLockOshi');
+      const label = document.getElementById('lockOshiText');
+      if (!btn || !label) return;
+
+      const isOshiMode = STATE.ruleMode === 'oshi';
+      const locked = Boolean(STATE.lockOshi);
+
+      btn.disabled = !isOshiMode;
+      btn.setAttribute('aria-pressed', String(locked));
+      btn.classList.toggle('opacity-50', !isOshiMode);
+      btn.classList.toggle('cursor-not-allowed', !isOshiMode);
+      btn.classList.toggle('bg-amber-300', locked);
+      btn.classList.toggle('hover:bg-amber-200', locked);
+      btn.classList.toggle('bg-white', !locked);
+      btn.classList.toggle('hover:bg-slate-100', !locked);
+
+      label.textContent = locked ? '推し固定: ON' : '推し固定: OFF';
+    }
 
     function setOmikujiModalVisible(visible) {
       const el = document.getElementById('omikujiModal');
@@ -409,6 +435,14 @@
       setOmikujiModalVisible(true);
     });
 
+    document.getElementById('btnLockOshi').addEventListener('click', () => {
+      if (STATE.ruleMode !== 'oshi') return;
+      const nextLocked = !roster.isOshiLocked();
+      roster.setOshiLocked(nextLocked);
+      syncLockOshiButton();
+      showToast(nextLocked ? 'リセット・シャッフル時に推しタタを固定します！' : '推しタタの固定を解除しました');
+    });
+
     document.getElementById('btnModeToggle').addEventListener('click', () => {
       STATE.ruleMode = STATE.ruleMode === 'oshi' ? 'first' : 'oshi';
       const modeIcon = document.getElementById('modeIcon');
@@ -424,6 +458,7 @@
         modeText.textContent = '1位タタの神託モード';
         ruleDesc.innerHTML = '<span class="text-rose-600 underline decoration-2">1位でゴールしたタタ</span>に割り当てられた運勢が今年の運勢になるよ！';
       }
+      syncLockOshiButton();
       roster.renderRacerCards();
       roster.updateMinimap();
       roster.syncRacerDomPositions();
@@ -459,6 +494,7 @@
 
     window.addEventListener('load', () => {
       resizeCanvas();
+      syncLockOshiButton();
       roster.initRacers(engine.resetRacePositions);
       if (rafId === null) {
         rafId = requestAnimationFrame(renderLoop);
