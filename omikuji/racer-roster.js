@@ -111,12 +111,16 @@ export function createRacerRoster(state, dom, renderer) {
     shuffleArray(pool);
 
     const shouldKeepOshi = isOshiLocked() && state.selectedOshiId;
+    const prioritizeFirst = Boolean(state.prioritizeOshiFirst);
 
     if (shouldKeepOshi) {
       const oshiIdx = pool.findIndex(item => item.id === state.selectedOshiId);
       if (oshiIdx !== -1) {
         const [oshiItem] = pool.splice(oshiIdx, 1);
         const others = pool.slice(0, Math.max(0, safeCount - 1));
+        if (prioritizeFirst) {
+          return [oshiItem, ...others];
+        }
         const combined = [oshiItem, ...others];
         shuffleArray(combined);
         return combined;
@@ -444,6 +448,7 @@ export function createRacerRoster(state, dom, renderer) {
           state.selectedOshiId = racer.id;
           state.oshiChallengeCondition = null;
           state.forceRerollOshiCondition = false;
+          state.prioritizeOshiFirst = false;
           initRacers(null);
         }
       });
