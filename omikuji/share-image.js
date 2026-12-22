@@ -403,7 +403,7 @@ export async function generateOmikujiImageBlob(
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffe6a0';
   ctx.font = '800 16px "M PLUS 2", sans-serif';
-  ctx.fillText('謹 賀 新 年 ・ 開 運 御 神 籤', width / 2, 78);
+  ctx.fillText('謹 賀 新 年 ・ 新 春 大 レ ー ス', width / 2, 78);
 
   ctx.fillStyle = '#fffbeb';
   ctx.font = '800 24px "M PLUS 2", sans-serif';
@@ -525,7 +525,7 @@ export async function generateOmikujiImageBlob(
   ctx.font = '700 17px "M PLUS 2", sans-serif';
   ctx.fillText(resultData.triggerText || '', 310, 252, 385);
 
-  // 運勢タイトル（グラデーション＋影で立体感）
+  // 運勢タイトル（グラデーション＋影・微細な縁取りで可読性向上）
   const fortuneTitle = String(fortune.title || '吉');
 
   ctx.save();
@@ -535,6 +535,10 @@ export async function generateOmikujiImageBlob(
   ctx.shadowColor = 'rgba(44, 24, 16, 0.18)';
   ctx.shadowBlur = 4;
   ctx.shadowOffsetY = 3;
+
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(255, 253, 247, 0.75)';
+  ctx.strokeText(fortuneTitle, 307, 320, 390);
 
   ctx.fillStyle = getFortuneGradient(
     ctx,
