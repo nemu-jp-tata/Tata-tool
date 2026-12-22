@@ -30,13 +30,13 @@ function resolveStreakVisual(streakCount) {
       tier: 'mythic',
       count,
       stampText: `${count}連勝！！`,
-      fontSize: 46,
+      fontSize: 38,
       topColor: '#ff1e42',
       midColor: '#b91c1c',
       botColor: '#7f1d1d',
       ringColor: '#991b1b',
-      outerRingWidth: 11.5,
-      innerRingWidth: 4,
+      outerRingWidth: 11,
+      innerRingWidth: 3.5,
       dashPattern: [10, 4],
       ringAlpha: 1.0,
       shadowAlpha: 0.65,
@@ -49,13 +49,13 @@ function resolveStreakVisual(streakCount) {
       tier: 'legend',
       count,
       stampText: `${count}連勝！！`,
-      fontSize: 44,
+      fontSize: 36,
       topColor: '#ff2e4c',
       midColor: '#dc2626',
       botColor: '#991b1b',
-      ringColor: '#b91c1b',
+      ringColor: '#b91b1b',
       outerRingWidth: 9.5,
-      innerRingWidth: 3.5,
+      innerRingWidth: 3.2,
       dashPattern: [12, 4.5],
       ringAlpha: 0.96,
       shadowAlpha: 0.56,
@@ -68,13 +68,13 @@ function resolveStreakVisual(streakCount) {
       tier: 'master',
       count,
       stampText: `${count}連勝！！`,
-      fontSize: 41,
+      fontSize: 34,
       topColor: '#fb7185',
       midColor: '#e11d48',
       botColor: '#9f1239',
       ringColor: '#e11d48',
       outerRingWidth: 7.5,
-      innerRingWidth: 3,
+      innerRingWidth: 2.8,
       dashPattern: [14, 5.5],
       ringAlpha: 0.9,
       shadowAlpha: 0.46,
@@ -87,17 +87,17 @@ function resolveStreakVisual(streakCount) {
       tier: 'starter',
       count,
       stampText: `${count}連勝！！`,
-      fontSize: 38,
+      fontSize: 32,
       topColor: '#f87171',
       midColor: '#dc2626',
       botColor: '#b91c1c',
       ringColor: '#ef4444',
       outerRingWidth: 5.5,
-      innerRingWidth: 2,
+      innerRingWidth: 2.2,
       dashPattern: [18, 8],
-      ringAlpha: 0.78,
+      ringAlpha: 0.82,
       shadowAlpha: 0.34,
-      bgAlpha: 0.9
+      bgAlpha: 0.92
     };
   }
 
@@ -253,21 +253,19 @@ function drawBrushStreakStamp(ctx, text, centerX, centerY, maxWidth, visual) {
 
   ctx.save();
   ctx.translate(centerX, centerY);
-  ctx.rotate(-0.12);
+  ctx.rotate(-0.08);
 
-  const radius = 92;
+  const radius = 104;
   const stampColor = visual.ringColor || visual.midColor || '#dc2626';
 
-  // スタンプ背面の白抜き丸印（視認性アップ）
   ctx.save();
-  ctx.globalAlpha = visual.bgAlpha ?? 0.92;
+  ctx.globalAlpha = visual.bgAlpha ?? 0.94;
   ctx.beginPath();
-  ctx.arc(0, 0, radius + 6, 0, Math.PI * 2);
+  ctx.arc(0, 0, radius + 4, 0, Math.PI * 2);
   ctx.fillStyle = '#ffffff';
   ctx.fill();
   ctx.restore();
 
-  // 連勝数に応じて太さ・赤みの強さが変化する外枠と破線内枠
   ctx.save();
   ctx.globalAlpha = visual.ringAlpha ?? 0.9;
   ctx.strokeStyle = stampColor;
@@ -278,7 +276,7 @@ function drawBrushStreakStamp(ctx, text, centerX, centerY, maxWidth, visual) {
   ctx.stroke();
 
   ctx.beginPath();
-  ctx.arc(0, 0, radius - 11, 0, Math.PI * 2);
+  ctx.arc(0, 0, radius - 12, 0, Math.PI * 2);
   ctx.lineWidth = visual.innerRingWidth || 3;
   if (Array.isArray(visual.dashPattern) && visual.dashPattern.length > 0) {
     ctx.setLineDash(visual.dashPattern);
@@ -287,30 +285,37 @@ function drawBrushStreakStamp(ctx, text, centerX, centerY, maxWidth, visual) {
   ctx.setLineDash([]);
   ctx.restore();
 
-  const fontSize = visual.fontSize || (visual.tier === 'legend' ? 44 : 40);
-  ctx.font = `900 ${fontSize}px "Noto Serif JP", "Dela Gothic One", serif`;
+  const innerTextMaxW = Math.min(maxWidth, (radius - 18) * 1.85);
+  let fontSize = visual.fontSize || 34;
+
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  // 濃い赤の影でくっきり浮かせる
+  while (fontSize > 20) {
+    ctx.font = `900 ${fontSize}px "M PLUS Rounded 1c", "Noto Sans JP", sans-serif`;
+    if (ctx.measureText(text).width <= innerTextMaxW) break;
+    fontSize -= 1;
+  }
+
+  ctx.font = `900 ${fontSize}px "M PLUS Rounded 1c", "Noto Sans JP", sans-serif`;
+
   ctx.save();
   ctx.shadowColor = `rgba(153, 27, 27, ${visual.shadowAlpha ?? 0.45})`;
   ctx.shadowBlur = 0;
-  ctx.shadowOffsetX = 2.5;
-  ctx.shadowOffsetY = 3.5;
-  ctx.lineWidth = 9;
+  ctx.shadowOffsetX = 2;
+  ctx.shadowOffsetY = 3;
+  ctx.lineWidth = 8;
   ctx.strokeStyle = '#ffffff';
-  ctx.strokeText(text, 0, 0, maxWidth);
+  ctx.strokeText(text, 0, 0, innerTextMaxW);
   ctx.restore();
 
-  // 段階変化する赤グラデーション
   const brushGrad = ctx.createLinearGradient(0, -fontSize * 0.6, 0, fontSize * 0.6);
   brushGrad.addColorStop(0, visual.topColor);
   brushGrad.addColorStop(0.55, visual.midColor);
   brushGrad.addColorStop(1, visual.botColor);
 
   ctx.fillStyle = brushGrad;
-  ctx.fillText(text, 0, 0, maxWidth);
+  ctx.fillText(text, 0, 0, innerTextMaxW);
 
   ctx.restore();
 }
@@ -487,10 +492,15 @@ function resolveItemAsset(resultData) {
 }
 
 function cleanPoemText(text) {
-  return String(text || '')
-    .replace(/[（(][^）)]*[）)]\s*$/, '')
-    .replace(/^[（(]|[）)]$/g, '')
-    .trim();
+  let out = String(text || '').trim();
+  out = out.replace(/[（(][^）)]*[）)]\s*$/, '').trim();
+  while (
+    (out.startsWith('「') && out.endsWith('」')) ||
+    (out.startsWith('『') && out.endsWith('』'))
+  ) {
+    out = out.slice(1, -1).trim();
+  }
+  return out;
 }
 
 function buildTopRankSummary(finishOrder) {
@@ -587,7 +597,7 @@ export async function generateOmikujiImageBlob(
 
   ctx.textAlign = 'center';
   ctx.fillStyle = '#fef08a';
-  ctx.font = '900 25px "M PLUS Rounded 1c", "M PLUS 2", sans-serif';
+  ctx.font = '900 26px "M PLUS Rounded 1c", "M PLUS 2", sans-serif';
   ctx.fillText('★ 謹賀新年・新春おみくじ大レース ★', width / 2, 124);
 
   ctx.save();
@@ -621,14 +631,14 @@ export async function generateOmikujiImageBlob(
 
   // メイン結果エリア
   const mainY = 308;
-  const mainH = 276;
+  const mainH = 284;
   drawPopBox(ctx, 96, mainY, width - 192, mainH, 24, COLORS.popCard, COLORS.ink, 4, 5.5);
 
-  const thumbGrad = ctx.createLinearGradient(120, mainY + 22, 336, mainY + mainH - 22);
+  const thumbGrad = ctx.createLinearGradient(120, mainY + 24, 336, mainY + mainH - 24);
   thumbGrad.addColorStop(0, '#fef08a');
   thumbGrad.addColorStop(0.55, '#bae6fd');
   thumbGrad.addColorStop(1, '#fbcfe8');
-  drawPopBox(ctx, 120, mainY + 22, 216, mainH - 44, 20, thumbGrad, COLORS.ink, 3.5, 4);
+  drawPopBox(ctx, 120, mainY + 24, 216, mainH - 48, 20, thumbGrad, COLORS.ink, 3.5, 4);
 
   const imageSpriteSrc = spriteSrc || resultData.spriteSrc || '';
   const elementAsset = getAssetUrl(resolveElementAsset(resultData));
@@ -643,12 +653,12 @@ export async function generateOmikujiImageBlob(
   if (charImg) {
     const pad = 14;
     const boxW = 216 - pad * 2;
-    const boxH = (mainH - 44) - pad * 2;
+    const boxH = (mainH - 48) - pad * 2;
     const ratio = Math.min(boxW / charImg.width, boxH / charImg.height);
     const dw = charImg.width * ratio;
     const dh = charImg.height * ratio;
     const dx = 120 + (216 - dw) / 2;
-    const dy = mainY + 22 + (mainH - 44 - dh) / 2;
+    const dy = mainY + 24 + (mainH - 48 - dh) / 2;
 
     ctx.save();
     if (resultData.flipX) {
@@ -670,16 +680,30 @@ export async function generateOmikujiImageBlob(
   const cardRight = width - 122;
   const textMaxW = cardRight - textX;
 
+  const hasStamp = Boolean(streakVisual.stampText);
+  const stampDiameter = 216;
+  const stampGap = hasStamp ? 18 : 0;
+  const contentRight = hasStamp ? cardRight - stampDiameter - stampGap : cardRight;
+  const contentMaxW = contentRight - textX;
+
   ctx.textAlign = 'left';
   ctx.fillStyle = COLORS.muted;
-  drawFittedText(ctx, resultData.triggerText || '', textX, mainY + 54, textMaxW, 28, 20, '900', 'left');
+  drawFittedText(
+    ctx,
+    resultData.triggerText || '',
+    textX,
+    mainY + 50,
+    contentMaxW,
+    25,
+    18,
+    '900',
+    'left'
+  );
 
   const fortuneTitle = String(fortune.title || '吉');
-  const stampAreaW = streakVisual.stampText ? 228 : 0;
-  const titleMaxW = Math.max(250, textMaxW - stampAreaW - 16);
 
   ctx.save();
-  ctx.font = '900 84px "M PLUS Rounded 1c", "M PLUS 2", sans-serif';
+  ctx.font = '900 80px "M PLUS Rounded 1c", "M PLUS 2", sans-serif';
   ctx.textAlign = 'left';
   ctx.shadowColor = 'rgba(44, 24, 16, 0.34)';
   ctx.shadowBlur = 0;
@@ -687,38 +711,38 @@ export async function generateOmikujiImageBlob(
   ctx.shadowOffsetY = 4;
   ctx.lineWidth = 11;
   ctx.strokeStyle = '#ffffff';
-  ctx.strokeText(fortuneTitle, textX, mainY + 138, titleMaxW);
+  ctx.strokeText(fortuneTitle, textX, mainY + 136, contentMaxW);
 
   ctx.shadowOffsetX = 0;
   ctx.shadowOffsetY = 0;
   ctx.lineWidth = 4;
   ctx.strokeStyle = COLORS.ink;
-  ctx.strokeText(fortuneTitle, textX, mainY + 138, titleMaxW);
+  ctx.strokeText(fortuneTitle, textX, mainY + 136, contentMaxW);
 
-  ctx.fillStyle = getFortuneGradient(ctx, fortuneTitle, textX, mainY + 138, 96);
-  ctx.fillText(fortuneTitle, textX, mainY + 138, titleMaxW);
+  ctx.fillStyle = getFortuneGradient(ctx, fortuneTitle, textX, mainY + 136, 92);
+  ctx.fillText(fortuneTitle, textX, mainY + 136, contentMaxW);
   ctx.restore();
 
-  if (streakVisual.stampText) {
+  if (hasStamp) {
     drawBrushStreakStamp(
       ctx,
       streakVisual.stampText,
-      cardRight - stampAreaW * 0.5,
-      mainY + 138,
-      stampAreaW - 18,
+      cardRight - stampDiameter * 0.5,
+      mainY + mainH * 0.5,
+      stampDiameter - 12,
       streakVisual
     );
   }
 
-  const skillY = mainY + 226;
-  drawRoundRect(ctx, textX, skillY - 27, textMaxW, 54, 24);
+  const skillY = mainY + 234;
+  drawRoundRect(ctx, textX, skillY - 26, contentMaxW, 52, 24);
   ctx.fillStyle = '#fff7ed';
   ctx.fill();
   ctx.strokeStyle = COLORS.ink;
   ctx.lineWidth = 3;
   ctx.stroke();
 
-  const elemIconSize = 32;
+  const elemIconSize = 30;
   if (elementImg) {
     ctx.drawImage(elementImg, textX + 14, skillY - elemIconSize / 2, elemIconSize, elemIconSize);
   } else {
@@ -730,11 +754,11 @@ export async function generateOmikujiImageBlob(
 
   ctx.fillStyle = COLORS.ink;
   const skillLabel = `${resultData.element || ''}属性 / ${resultData.skill || ''}`;
-  drawFittedText(ctx, skillLabel, textX + 56, skillY, textMaxW - 70, 24, 18, '900', 'left');
+  drawFittedText(ctx, skillLabel, textX + 54, skillY, contentMaxW - 68, 23, 17, '900', 'left');
 
   // ポエム
   const poemBoxX = 96;
-  const poemBoxY = 608;
+  const poemBoxY = 614;
   const poemBoxW = width - 192;
   const poemBoxH = 140;
 
@@ -753,7 +777,7 @@ export async function generateOmikujiImageBlob(
   );
 
   ctx.fillStyle = '#3b0764';
-  ctx.font = '900 30px "M PLUS Rounded 1c", "M PLUS 2", sans-serif';
+  ctx.font = '900 29px "M PLUS Rounded 1c", "M PLUS 2", sans-serif';
   const poemLines = wrapTextLines(ctx, poemBody, poemBoxW - 76).slice(0, 2);
 
   if (poemLines.length === 1) {
@@ -773,19 +797,19 @@ export async function generateOmikujiImageBlob(
   ];
 
   const sectionX = 96;
-  const sectionY = 772;
+  const sectionY = 776;
   const sectionW = width - 192;
-  const rowHeight = 80;
-  const rowGap = 12;
-  const sectionHeaderH = 52;
-  const sectionH = sectionHeaderH + items.length * rowHeight + (items.length - 1) * rowGap + 24;
+  const rowHeight = 78;
+  const rowGap = 11;
+  const sectionHeaderH = 50;
+  const sectionH = sectionHeaderH + items.length * rowHeight + (items.length - 1) * rowGap + 22;
 
   drawPopBox(ctx, sectionX, sectionY, sectionW, sectionH, 24, '#fef9c3', COLORS.ink, 4, 5.5);
 
   ctx.textAlign = 'center';
   ctx.fillStyle = COLORS.ink;
   ctx.font = '900 28px "M PLUS Rounded 1c", "M PLUS 2", sans-serif';
-  ctx.fillText('今年の運勢', width / 2, sectionY + 30);
+  ctx.fillText('今年の運勢', width / 2, sectionY + 29);
 
   let yCursor = sectionY + sectionHeaderH + 4;
   const badgeW = 246;
@@ -828,8 +852,8 @@ export async function generateOmikujiImageBlob(
   });
 
   // 開運アイテム
-  const itemBoxY = sectionY + sectionH + 22;
-  const itemBoxH = 108;
+  const itemBoxY = sectionY + sectionH + 18;
+  const itemBoxH = 104;
 
   const itemGrad = ctx.createLinearGradient(96, itemBoxY, width - 96, itemBoxY + itemBoxH);
   itemGrad.addColorStop(0, '#fbcfe8');
@@ -841,10 +865,10 @@ export async function generateOmikujiImageBlob(
   ctx.fillStyle = COLORS.ink;
   ctx.font = '900 22px "M PLUS Rounded 1c", "M PLUS 2", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('✦ 開運アイテム ✦', width / 2, itemBoxY + 30);
+  ctx.fillText('✦ 開運アイテム ✦', width / 2, itemBoxY + 29);
 
   const itemName = String(fortune.itemName || '');
-  const iconSize = 40;
+  const iconSize = 38;
   const gap = 14;
 
   ctx.font = '900 32px "M PLUS Rounded 1c", "M PLUS 2", sans-serif';
@@ -853,7 +877,7 @@ export async function generateOmikujiImageBlob(
   const textW = Math.min(ctx.measureText(itemName).width, maxTextW);
   const totalW = iconSize + gap + textW;
   const startX = (width - totalW) / 2;
-  const centerY = itemBoxY + 72;
+  const centerY = itemBoxY + 70;
 
   if (itemImg) {
     ctx.drawImage(itemImg, startX, centerY - iconSize / 2, iconSize, iconSize);
@@ -867,23 +891,23 @@ export async function generateOmikujiImageBlob(
   ctx.fillStyle = COLORS.ink;
   drawFittedText(ctx, itemName, startX + iconSize + gap, centerY, maxTextW, 32, 23, '900', 'left');
 
-  // フッター
-  const footerY = height - 96;
+  // フッター（破線枠の内側中央に配置）
+  const footerY = height - 104;
   const rankSummary = buildTopRankSummary(finishOrder);
 
   if (rankSummary) {
     ctx.save();
-    ctx.font = '900 22px "M PLUS Rounded 1c", sans-serif';
+    ctx.font = '900 21px "M PLUS Rounded 1c", sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = COLORS.muted;
-    drawFittedText(ctx, rankSummary, 96, footerY, 640, 22, 17, '900', 'left');
+    drawFittedText(ctx, rankSummary, 96, footerY, 610, 21, 16, '900', 'left');
     ctx.restore();
   }
 
   if (creditText) {
     ctx.save();
-    ctx.font = '900 22px "M PLUS Rounded 1c", sans-serif';
+    ctx.font = '900 21px "M PLUS Rounded 1c", sans-serif';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = COLORS.muted;
