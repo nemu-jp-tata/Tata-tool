@@ -1,4 +1,3 @@
-
 import { getEmojiImgHtml } from './ui-helpers.js';
 
 export function createCutinController(state, dom, sound) {
