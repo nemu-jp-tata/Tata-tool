@@ -2,15 +2,61 @@
 
 export const FIXED_RACER_COUNT = 6;
 
+const DEFAULT_CONDITION_MODS = Object.freeze({
+  speedFactor: 1.0,
+  boostBonus: 0,
+  hazardResist: 0
+});
+
 export const FAKE_CONDITION_POOL = [
-  { badge: '🔥 絶好調', badgeClass: 'bg-rose-500 text-white', motto: '「お餅3個食べたから今日は誰にも負けない！」' },
-  { badge: '⚡ バチバチ', badgeClass: 'bg-amber-400 text-[#2c1810]', motto: '「初日の出パワー全開！スタートダッシュはお任せ！」' },
-  { badge: '✨ ノリノリ', badgeClass: 'bg-emerald-400 text-[#2c1810]', motto: '「お年玉ゲットしてT4覚醒する気マンマン！」' },
-  { badge: '😎 余裕しゃくしゃく', badgeClass: 'bg-sky-400 text-[#2c1810]', motto: '「ゴール前の開運神社まで鼻歌まじりで走るよ〜」' },
-  { badge: '🍡 お餅モード', badgeClass: 'bg-pink-300 text-[#2c1810]', motto: '「ちょっと食べすぎたけど、転がれば速いはず！」' },
-  { badge: '💤 初夢の余韻', badgeClass: 'bg-purple-300 text-[#2c1810]', motto: '「ふぁ〜…夢の中で1位だったから多分いける…」' },
-  { badge: '🎍 神がかり', badgeClass: 'bg-yellow-300 text-[#2c1810]', motto: '「今朝のおみくじでラッキーカラーが自分だった！」' },
-  { badge: '💪 気合十分', badgeClass: 'bg-orange-400 text-[#2c1810]', motto: '「ゾンビラッシュより気合入れて突っ走るぞ！」' }
+  {
+    badge: '🔥 絶好調',
+    badgeClass: 'bg-rose-500 text-white',
+    motto: '「お餅3個食べたから今日は誰にも負けない！」',
+    mods: { speedFactor: 1.04, boostBonus: 0.08, hazardResist: 0.15 }
+  },
+  {
+    badge: '⚡ バチバチ',
+    badgeClass: 'bg-amber-400 text-[#2c1810]',
+    motto: '「初日の出パワー全開！スタートダッシュはお任せ！」',
+    mods: { speedFactor: 1.03, boostBonus: 0.06, hazardResist: 0.05 }
+  },
+  {
+    badge: '✨ ノリノリ',
+    badgeClass: 'bg-emerald-400 text-[#2c1810]',
+    motto: '「お年玉ゲットしてT4覚醒する気マンマン！」',
+    mods: { speedFactor: 1.02, boostBonus: 0.05, hazardResist: 0.08 }
+  },
+  {
+    badge: '😎 余裕しゃくしゃく',
+    badgeClass: 'bg-sky-400 text-[#2c1810]',
+    motto: '「ゴール前の開運神社まで鼻歌まじりで走るよ〜」',
+    mods: { speedFactor: 1.01, boostBonus: 0.02, hazardResist: 0.12 }
+  },
+  {
+    badge: '🍡 お餅モード',
+    badgeClass: 'bg-pink-300 text-[#2c1810]',
+    motto: '「ちょっと食べすぎたけど、転がれば速いはず！」',
+    mods: { speedFactor: 0.98, boostBonus: 0.02, hazardResist: 0.18 }
+  },
+  {
+    badge: '💤 初夢の余韻',
+    badgeClass: 'bg-purple-300 text-[#2c1810]',
+    motto: '「ふぁ〜…夢の中で1位だったから多分いける…」',
+    mods: { speedFactor: 0.97, boostBonus: -0.04, hazardResist: -0.05 }
+  },
+  {
+    badge: '🎍 神がかり',
+    badgeClass: 'bg-yellow-300 text-[#2c1810]',
+    motto: '「今朝のおみくじでラッキーカラーが自分だった！」',
+    mods: { speedFactor: 1.04, boostBonus: 0.09, hazardResist: 0.12 }
+  },
+  {
+    badge: '💪 気合十分',
+    badgeClass: 'bg-orange-400 text-[#2c1810]',
+    motto: '「ゾンビラッシュより気合入れて突っ走るぞ！」',
+    mods: { speedFactor: 1.02, boostBonus: 0.04, hazardResist: 0.10 }
+  }
 ];
 
 export const ADMIN_TATA_CONFIG = [
@@ -438,7 +484,20 @@ export const ADMIN_TATA_CONFIG = [
 
 export function pickFakeCondition() {
   if (!Array.isArray(FAKE_CONDITION_POOL) || FAKE_CONDITION_POOL.length === 0) {
-    return { badge: '✨ 通常', badgeClass: 'bg-amber-200 text-[#2c1810]', motto: '「今日も元気に走ろう！」' };
+    return {
+      badge: '✨ 通常',
+      badgeClass: 'bg-amber-200 text-[#2c1810]',
+      motto: '「今日も元気に走ろう！」',
+      mods: { ...DEFAULT_CONDITION_MODS }
+    };
   }
-  return FAKE_CONDITION_POOL[Math.floor(Math.random() * FAKE_CONDITION_POOL.length)];
+
+  const picked = FAKE_CONDITION_POOL[Math.floor(Math.random() * FAKE_CONDITION_POOL.length)];
+  return {
+    ...picked,
+    mods: {
+      ...DEFAULT_CONDITION_MODS,
+      ...(picked.mods || {})
+    }
+  };
 }
