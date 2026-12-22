@@ -5,6 +5,85 @@ import { renderEmojiInto, showToast } from './ui-helpers.js';
 
 const STREAK_STORAGE_KEY = 'monsaba_omikuji_streak_v1';
 
+const STREAK_CARD_DECO_CLASSES = [
+  'ring-4',
+  'ring-amber-300',
+  'ring-orange-400',
+  'ring-rose-400',
+  'shadow-[0_0_28px_rgba(251,191,36,0.75)]',
+  'shadow-[0_0_20px_rgba(251,146,60,0.55)]',
+  'shadow-[0_0_14px_rgba(52,211,153,0.45)]'
+];
+
+const STREAK_BANNER_CLASSES = [
+  'bg-amber-200',
+  'bg-emerald-200',
+  'bg-gradient-to-r',
+  'from-amber-300',
+  'via-orange-300',
+  'to-rose-300',
+  'from-yellow-200',
+  'via-amber-300',
+  'to-rose-400',
+  'text-[#2c1810]'
+];
+
+function resolveStreakTier(current) {
+  const count = Math.max(0, Math.floor(Number(current) || 0));
+
+  if (count >= 5) {
+    return {
+      key: 'legend',
+      title: '伝説の開運神',
+      badgeText: `👑 ${count}連勝・伝説の開運神`,
+      bannerClass:
+        'bg-gradient-to-r from-yellow-200 via-amber-300 to-rose-400 text-[#2c1810]',
+      cardDecoClasses: [
+        'ring-4',
+        'ring-rose-400',
+        'shadow-[0_0_28px_rgba(251,191,36,0.75)]'
+      ]
+    };
+  }
+
+  if (count >= 3) {
+    return {
+      key: 'master',
+      title: '破竹の開運マスター',
+      badgeText: `🔥 ${count}連勝・破竹の開運マスター`,
+      bannerClass:
+        'bg-gradient-to-r from-amber-300 via-orange-300 to-rose-300 text-[#2c1810]',
+      cardDecoClasses: [
+        'ring-4',
+        'ring-orange-400',
+        'shadow-[0_0_20px_rgba(251,146,60,0.55)]'
+      ]
+    };
+  }
+
+  if (count >= 1) {
+    return {
+      key: 'starter',
+      title: '幸先の良いスタート',
+      badgeText: `✨ ${count}連勝・幸先の良いスタート`,
+      bannerClass: 'bg-emerald-200 text-[#2c1810]',
+      cardDecoClasses: [
+        'ring-4',
+        'ring-amber-300',
+        'shadow-[0_0_14px_rgba(52,211,153,0.45)]'
+      ]
+    };
+  }
+
+  return {
+    key: 'reset',
+    title: '仕切り直しの参拝',
+    badgeText: '🎍 連勝リセット・仕切り直しの参拝',
+    bannerClass: 'bg-amber-200 text-[#2c1810]',
+    cardDecoClasses: []
+  };
+}
+
 function loadStoredStreak() {
   try {
     const raw = window.localStorage?.getItem(STREAK_STORAGE_KEY);
@@ -118,19 +197,42 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     return lastStreakOutcome;
   }
 
+  function applyStreakCardDecoration(tier) {
+    const cardWrap = document.querySelector('#omikujiModal .omikuji-card-wrap');
+    if (!cardWrap) return;
+
+    cardWrap.classList.remove(...STREAK_CARD_DECO_CLASSES);
+    cardWrap.dataset.streakTier = tier.key;
+
+    if (tier.cardDecoClasses.length > 0) {
+      cardWrap.classList.add(...tier.cardDecoClasses);
+    }
+  }
+
   function syncModalStreakBanner() {
+    const { current, best } = state.streak;
+    const tier = resolveStreakTier(current);
+
+    applyStreakCardDecoration(tier);
+
+    const titleBadge = document.getElementById('modalStreakTitleBadge');
+    if (titleBadge) {
+      titleBadge.textContent = tier.badgeText;
+    }
+
     const banner = document.getElementById('modalStreakBanner');
     if (!banner) return;
 
-    const { current, best } = state.streak;
-    const newBestTag = lastStreakOutcome.isNewBest ? ' ★自己ベスト更新！' : '';
-    const statusText = lastStreakOutcome.won
-      ? `🔥 ${current}連勝中！（最高 ${best}連勝${newBestTag}）`
-      : current > 0
-        ? `🔥 ${current}連勝中！（最高 ${best}連勝）`
-        : `連勝リセット（最高 ${best}連勝）`;
+    banner.classList.remove(...STREAK_BANNER_CLASSES);
+    banner.classList.add(...tier.bannerClass.split(' '));
 
-    banner.textContent = statusText;
+    const newBestTag = lastStreakOutcome.isNewBest ? ' ★自己ベスト更新！' : '';
+    const mainLine =
+      current > 0
+        ? `${tier.badgeText}（最高 ${best}連勝${newBestTag}）`
+        : `${tier.badgeText}（最高 ${best}連勝）`;
+
+    banner.textContent = mainLine;
   }
 
   function buildResultData() {
@@ -265,22 +367,23 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     const data = state.lastResultData;
     if (!data) return;
 
+    const tier = resolveStreakTier(state.streak.current);
     const streakPart =
       state.streak.current > 0
-        ? `🔥 ${state.streak.current}連勝中（最高${state.streak.best}連勝）\n`
-        : `最高${state.streak.best}連勝\n`;
+        ? `${tier.badgeText}（最高${state.streak.best}連勝）`
+        : `${tier.badgeText}（最高${state.streak.best}連勝）`;
 
     const text = [
       '🎍 モンスターサバイバル 新年タタおみくじ大レース 🎍',
       data.triggerReason,
       `運勢：${data.title}（${data.rarity}）`,
-      streakPart.trim(),
+      streakPart,
       `ラッキー：${data.luckySkill} / ${data.luckyItem}`
     ].join('\n');
 
     try {
       await navigator.clipboard.writeText(text);
-      showToast('おみくじ結果と連勝記録をコピーしました！');
+      showToast('おみくじ結果と連勝称号をコピーしました！');
     } catch {
       showToast('コピーに失敗しました。手動で選択してください。');
     }
@@ -291,6 +394,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     shareCurrentResult,
     getStreakState,
     resetStreak,
-    recordStreakFromResult
+    recordStreakFromResult,
+    resolveStreakTier
   };
 }
