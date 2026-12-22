@@ -1,4 +1,3 @@
-
 // sound-engine.js
 export class SoundEngine {
   constructor() {
@@ -41,7 +40,7 @@ export class SoundEngine {
   }
 
   createSoundNode(type, frequency, startTime, volume, duration, rampType = 'exponential', endFrequency = null) {
-    if (!this.ctx || !this.enabled) return;
+    if (!this.ctx || !this.enabled) return null;
 
     let osc;
     let gain;
@@ -50,19 +49,25 @@ export class SoundEngine {
       osc = this.ctx.createOscillator();
       gain = this.ctx.createGain();
 
+      const safeDuration = Math.max(0.01, Number(duration) || 0.01);
+      const safeStart = Math.max(0, Number(startTime) || 0);
+      const safeVolume = Math.max(0.002, Number(volume) || 0.002);
+      const safeFreq = Math.max(20, Number(frequency) || 440);
+
       osc.type = type;
-      osc.frequency.setValueAtTime(frequency, startTime);
+      osc.frequency.setValueAtTime(safeFreq, safeStart);
 
       if (endFrequency !== null) {
+        const safeEndFreq = Math.max(20, Number(endFrequency) || safeFreq);
         if (rampType === 'linear') {
-          osc.frequency.linearRampToValueAtTime(endFrequency, startTime + duration);
+          osc.frequency.linearRampToValueAtTime(safeEndFreq, safeStart + safeDuration);
         } else {
-          osc.frequency.exponentialRampToValueAtTime(endFrequency, startTime + duration);
+          osc.frequency.exponentialRampToValueAtTime(safeEndFreq, safeStart + safeDuration);
         }
       }
 
-      gain.gain.setValueAtTime(volume, startTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, startTime + duration);
+      gain.gain.setValueAtTime(safeVolume, safeStart);
+      gain.gain.exponentialRampToValueAtTime(0.001, safeStart + safeDuration);
 
       osc.connect(gain);
       gain.connect(this.ctx.destination);
@@ -76,8 +81,8 @@ export class SoundEngine {
         }
       };
 
-      osc.start(startTime);
-      osc.stop(startTime + duration);
+      osc.start(safeStart);
+      osc.stop(safeStart + safeDuration);
 
       return { osc, gain };
     } catch (error) {
@@ -180,12 +185,14 @@ export class SoundEngine {
       const baseTime = ctx.currentTime;
 
       notes.forEach((freq, idx) => {
+        const offset = times[idx] ?? idx * 0.12;
+        const dur = durs[idx] ?? 0.15;
         this.createSoundNode(
           'triangle',
           freq,
-          baseTime + times[idx],
+          baseTime + offset,
           0.22,
-          durs[idx]
+          dur
         );
       });
     } catch (error) {
