@@ -727,3 +727,11 @@ img { max-width: 100%; }
     transition-duration: .01ms !important;
   }
 }
+/* モーダル表示状態の保険 */
+#omikujiModal.hidden {
+  display: none !important;
+}
+
+#omikujiModal:not(.hidden) {
+  display: flex !important;
+}
