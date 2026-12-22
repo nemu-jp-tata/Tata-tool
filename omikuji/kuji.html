@@ -564,8 +564,10 @@
     });
 
     document.getElementById('btnRandomizeFortunes').addEventListener('click', () => {
+      // 推しタタ固定中でも運勢シャッフル時は固定調子を解除して再抽選する
+      STATE.oshiChallengeCondition = null;
       roster.initRacers(engine.resetRacePositions);
-      showToast('対戦相手・調子・運勢をシャッフルしました！');
+      showToast('対戦相手・推しタタの調子・運勢をシャッフルしました！');
     });
 
     document.getElementById('btnSoundToggle').addEventListener('click', () => {
