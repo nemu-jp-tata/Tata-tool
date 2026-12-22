@@ -92,6 +92,63 @@ export function createRacerRoster(state, dom, renderer) {
   }
 
   // --------------------------------------------------
+  // 調子に応じた裏ステータス補正（微差）
+  // --------------------------------------------------
+
+  function resolveConditionModifiers(badgeText = '') {
+    const label = String(badgeText || '');
+
+    if (
+      label.includes('絶好調') ||
+      label.includes('神') ||
+      label.includes('MAX') ||
+      label.includes('覚醒')
+    ) {
+      return {
+        key: 'peak',
+        speedFactor: 1.04,
+        boostBonus: 0.08,
+        hazardResist: 0.15
+      };
+    }
+
+    if (
+      label.includes('好調') ||
+      label.includes('ノリノリ') ||
+      label.includes('UP') ||
+      label.includes('快調')
+    ) {
+      return {
+        key: 'good',
+        speedFactor: 1.02,
+        boostBonus: 0.04,
+        hazardResist: 0.08
+      };
+    }
+
+    if (
+      label.includes('不調') ||
+      label.includes('眠') ||
+      label.includes('重') ||
+      label.includes('スランプ')
+    ) {
+      return {
+        key: 'slump',
+        speedFactor: 0.97,
+        boostBonus: -0.04,
+        hazardResist: -0.08
+      };
+    }
+
+    return {
+      key: 'normal',
+      speedFactor: 1.0,
+      boostBonus: 0,
+      hazardResist: 0
+    };
+  }
+
+  // --------------------------------------------------
   // キャラクター選出
   // --------------------------------------------------
 
@@ -953,6 +1010,10 @@ export function createRacerRoster(state, dom, renderer) {
         FORTUNE_VARIATIONS[3];
 
       const fakeCondition = pickFakeCondition();
+      const conditionMods = resolveConditionModifiers(
+        fakeCondition.badge
+      );
+      const rawBaseSpeed = 76 + Math.random() * 10;
 
       const racerObj = {
         ...cfg,
@@ -969,11 +1030,12 @@ export function createRacerRoster(state, dom, renderer) {
         fakeConditionBadge: fakeCondition.badge,
         fakeConditionClass: fakeCondition.badgeClass,
         fakeMotto: fakeCondition.motto,
+        conditionMods,
 
         x: 10,
         lane: idx,
         speed: 0,
-        baseSpeed: 76 + Math.random() * 10,
+        baseSpeed: rawBaseSpeed * conditionMods.speedFactor,
 
         stateEffect: null,
         effectTimer: 0,
