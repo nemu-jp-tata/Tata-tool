@@ -7,8 +7,8 @@ import {
   pickFakeCondition
 } from './racers-data.js';
 import { TRACK_OBSTACLE_ITEMS } from './track-data.js';
+import { showToast } from './ui-helpers.js';
 
-// 配列をシャッフルする（元の配列を書き換える）
 export function shuffleArray(arr) {
   if (!Array.isArray(arr)) return arr;
 
@@ -230,7 +230,7 @@ export function createRacerRoster(state, dom, renderer) {
 
       const namePlate = document.createElement('div');
       namePlate.className =
-        'max-w-[116px] overflow-hidden text-[9px] sm:text-[11px] font-extrabold px-1.5 sm:px-2 py-0.5 rounded-full border border-[#2c1810] shadow-sm whitespace-nowrap mt-0.5 z-20 inline-flex items-center justify-center gap-0.5';
+        'max-w-[146px] overflow-hidden text-[9px] sm:text-[11px] font-extrabold px-1.5 sm:px-2 py-0.5 rounded-full border border-[#2c1810] shadow-sm whitespace-nowrap mt-0.5 z-20 inline-flex items-center justify-center gap-0.5';
       namePlate.textContent = r.name || '';
 
       wrapper.appendChild(topBadge);
@@ -247,6 +247,8 @@ export function createRacerRoster(state, dom, renderer) {
         name: null,
         isOshi: null,
         showName: null,
+        condText: null,
+        status: null,
         badgeKey: null,
         imageClassKey: null
       };
@@ -256,8 +258,10 @@ export function createRacerRoster(state, dom, renderer) {
   function updateNamePlate(r) {
     if (!r.nameEl) return;
 
-    const showName = state.status === 'IDLE';
+    const status = String(state.status || 'IDLE');
+    const showName = status === 'IDLE' || status === 'COUNTDOWN' || status === 'READY';
     const isOshi = r.id === state.selectedOshiId;
+    const condText = r.fakeConditionBadge || '';
     const cache = r._displayCache;
 
     if (cache.showName !== showName) {
@@ -266,7 +270,14 @@ export function createRacerRoster(state, dom, renderer) {
     }
     if (!showName) return;
 
-    if (cache.name === r.name && cache.isOshi === isOshi) return;
+    if (
+      cache.name === r.name &&
+      cache.isOshi === isOshi &&
+      cache.condText === condText &&
+      cache.status === status
+    ) {
+      return;
+    }
 
     r.nameEl.replaceChildren();
     if (isOshi) {
@@ -275,11 +286,23 @@ export function createRacerRoster(state, dom, renderer) {
       );
     }
     r.nameEl.appendChild(createSpan(r.name || '', 'truncate min-w-0'));
+
+    if (condText) {
+      r.nameEl.appendChild(
+        createSpan(
+          condText,
+          'ml-0.5 px-1 py-[1px] rounded-full text-[8px] sm:text-[9px] font-black border border-[#2c1810]/70 bg-white/95 text-[#2c1810] shrink-0'
+        )
+      );
+    }
+
     r.nameEl.style.backgroundColor = isOshi ? '#facc15' : '#ffffff';
     r.nameEl.style.color = '#2c1810';
 
     cache.name = r.name;
     cache.isOshi = isOshi;
+    cache.condText = condText;
+    cache.status = status;
   }
 
   function updateRacerBadge(r) {
@@ -432,6 +455,17 @@ export function createRacerRoster(state, dom, renderer) {
   function selectOshi(racerId) {
     if (!racerId || state.selectedOshiId === racerId) return;
 
+    const hadStreak = (state.streak?.current || 0) > 0;
+    if (hadStreak) {
+      state.streak.current = 0;
+      state.oshiChallengeCondition = null;
+      if (state.lastResultData) {
+        state.lastResultData.won = false;
+        state.lastResultData.streak = 0;
+      }
+      dom.onStreakReset?.();
+    }
+
     state.selectedOshiId = racerId;
     state.oshiChallengeCondition = null;
     state.forceRerollOshiCondition = false;
@@ -440,6 +474,7 @@ export function createRacerRoster(state, dom, renderer) {
     state.racers.forEach(r => {
       if (r._displayCache) {
         r._displayCache.isOshi = null;
+        r._displayCache.condText = null;
       }
       updateNamePlate(r);
     });
@@ -447,6 +482,10 @@ export function createRacerRoster(state, dom, renderer) {
     renderRacerCards();
     updateMinimap();
     syncRacerDomPositions();
+
+    if (hadStreak) {
+      showToast('連勝中に推しを変更したため、連勝がリセットされました');
+    }
   }
 
   function renderRacerCards() {
@@ -690,6 +729,8 @@ export function createRacerRoster(state, dom, renderer) {
           name: null,
           isOshi: null,
           showName: null,
+          condText: null,
+          status: null,
           badgeKey: null,
           imageClassKey: null
         }
