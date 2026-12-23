@@ -269,8 +269,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
 
   function syncModalStreakBanner() {
     const { current, best } = state.streak;
-    const displayCount = Math.max(current, best);
-    const tier = resolveStreakTier(displayCount);
+    const tier = resolveStreakTier(current);
 
     applyStreakCardDecoration(tier);
 
@@ -304,12 +303,12 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     if (wonFlag) {
       guideText =
         '次のレースも1位で連勝継続！ボタンからそのまま次のレースへ進めます。';
-    } else if (displayCount > 0) {
+    } else if (best > 0) {
       guideText = `今回の連勝は途切れましたが、達成記録（最高 ${best}連勝）を刻みました！次から推しタタの調子も再抽選されます。`;
     }
 
     const summaryLine =
-      displayCount > 0
+      current > 0
         ? `${tier.badgeText}（最高 ${best}連勝${newBestTag}）`
         : `${tier.badgeText}（最高 ${best}連勝）`;
 
@@ -474,7 +473,8 @@ export function createOmikujiModal(state, sound, hooks = {}) {
   }
 
   function buildImagePayload(data, target) {
-    const displayStreak = Math.max(state.streak.current, state.streak.best);
+    const currentStreak = Math.max(0, Math.floor(Number(data?.streak ?? state.streak.current) || 0));
+    const bestStreak = Math.max(currentStreak, Math.floor(Number(data?.bestStreak ?? state.streak.best) || 0));
     return {
       racerName: target?.name || 'タタ',
       spriteSrc: target?.spriteSrc || '',
@@ -485,8 +485,8 @@ export function createOmikujiModal(state, sound, hooks = {}) {
       elementIcon: target?.elementIcon || '🌿',
       elementAsset: target?.elementAsset || 'emoji_grass.webp',
       skill: target?.skill || '',
-      streak: displayStreak,
-      bestStreak: state.streak.best,
+      streak: currentStreak,
+      bestStreak,
       fortune: {
         rarity: data.rarity,
         title: data.title,
