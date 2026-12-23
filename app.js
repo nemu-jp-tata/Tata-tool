@@ -26,6 +26,13 @@ const MAX_LEVEL = 8;
 const FREE_SLOT_SPECIES = '__FREE_SLOT__';
 const LANE_PADDING = 4;
 
+// 参考スクショ一時保管
+const MAX_TEMP_SHOTS = 8;
+const REF_SHOT_DB_NAME = 'tataBoardRefShotsDB';
+const REF_SHOT_DB_VERSION = 1;
+const REF_SHOT_STORE_NAME = 'shots';
+const REF_ZOOM_LEVELS = [1, 1.75, 2.5, 3.25];
+
 // ----------------------------------------
 // ユーティリティ
 // ----------------------------------------
@@ -48,8 +55,9 @@ function getDragThreshold(pointerType) {
   return pointerType === 'touch' ? 6 : 4;
 }
 
-function getDragOffsetY(pointerType) {
-  return pointerType === 'touch' ? -44 : 0;
+function getDragOffsetY() {
+  // 指のすぐ近くで追従・ドロップ（少し上にずらしたい場合は -16 などに変更）
+  return 0;
 }
 
 function isScrollLaneVisible() {
@@ -88,7 +96,8 @@ function updateBodyScrollLock() {
     pickerOverlay?.classList.contains('open') ||
     cellEditPopover?.classList.contains('open') ||
     helpOverlay?.classList.contains('open') ||
-    drawerOverlay?.classList.contains('open');
+    drawerOverlay?.classList.contains('open') ||
+    refShotViewer?.classList.contains('open');
   document.body.classList.toggle('modal-open', Boolean(hasOpenModal));
 }
 
@@ -425,6 +434,7 @@ const dojoStageBtn = document.getElementById('dojoStageBtn');
 const selectedNameEl = document.getElementById('selectedName');
 const boardNotice = document.getElementById('boardNotice');
 const boardFrame = document.getElementById('boardFrame');
+const monsterFrame = document.getElementById('monsterFrame');
 const monsterGrid = document.getElementById('monsterGrid');
 const scrollLane = document.getElementById('scrollLane');
 const scrollLaneThumb = document.getElementById('scrollLaneThumb');
@@ -436,6 +446,38 @@ const cellTierBlock = document.getElementById('cellTierBlock');
 const cellTierTabs = document.getElementById('cellTierTabs');
 const cellLevelBlock = document.getElementById('cellLevelBlock');
 const cellLevelGrid = document.getElementById('cellLevelGrid');
+
+// 参考スクショ一時保管UI要素
+const tabTataBtn = document.getElementById('tabTataBtn');
+const tabRefBtn = document.getElementById('tabRefBtn');
+const refShotCountBadge = document.getElementById('refShotCountBadge');
+const refShotPanel = document.getElementById('refShotPanel');
+const refShotInput = document.getElementById('refShotInput');
+const refShotCountText = document.getElementById('refShotCountText');
+const refShotAddBtn = document.getElementById('refShotAddBtn');
+const refShotClearAllBtn = document.getElementById('refShotClearAllBtn');
+const refShotEmpty = document.getElementById('refShotEmpty');
+const refShotEmptyAddBtn = document.getElementById('refShotEmptyAddBtn');
+const refShotMain = document.getElementById('refShotMain');
+const refShotPreviewImg = document.getElementById('refShotPreviewImg');
+const refShotPrevBtn = document.getElementById('refShotPrevBtn');
+const refShotNextBtn = document.getElementById('refShotNextBtn');
+const refShotIndexBadge = document.getElementById('refShotIndexBadge');
+const refShotExpandBtn = document.getElementById('refShotExpandBtn');
+const refShotThumbs = document.getElementById('refShotThumbs');
+
+// 参考スクショ全画面ビューア要素
+const refShotViewer = document.getElementById('refShotViewer');
+const refShotViewerTitle = document.getElementById('refShotViewerTitle');
+const refShotViewerCloseBtn = document.getElementById('refShotViewerCloseBtn');
+const refShotZoomOutBtn = document.getElementById('refShotZoomOutBtn');
+const refShotZoomResetBtn = document.getElementById('refShotZoomResetBtn');
+const refShotZoomInBtn = document.getElementById('refShotZoomInBtn');
+const refShotViewerBody = document.getElementById('refShotViewerBody');
+const refShotViewerImg = document.getElementById('refShotViewerImg');
+const refShotViewerPrevBtn = document.getElementById('refShotViewerPrevBtn');
+const refShotViewerDeleteBtn = document.getElementById('refShotViewerDeleteBtn');
+const refShotViewerNextBtn = document.getElementById('refShotViewerNextBtn');
 
 // ========================================
 // 選択中表示＆パレットのハイライト軽量更新
@@ -578,6 +620,682 @@ if (scrollLane && monsterGrid && scrollLaneThumb) {
 
   scrollLane.addEventListener('pointerup', endLaneDrag);
   scrollLane.addEventListener('pointercancel', endLaneDrag);
+}
+
+// ========================================
+// 参考スクショ一時保管（タブ切替・IndexedDB保存・全画面拡大）
+// ========================================
+let refShotDbPromise = null;
+let tempRefShots = [];
+let activeRefShotIndex = 0;
+let refZoomIndex = 0;
+let clearAllArmed = false;
+let clearAllArmedTimer = null;
+
+function switchPaletteTab(tab) {
+  const isRef = tab === 'ref';
+  monsterFrame?.classList.toggle('mode-ref', isRef);
+
+  tabTataBtn?.classList.toggle('active', !isRef);
+  tabTataBtn?.setAttribute('aria-selected', String(!isRef));
+  tabRefBtn?.classList.toggle('active', isRef);
+  tabRefBtn?.setAttribute('aria-selected', String(isRef));
+
+  if (refShotPanel) {
+    refShotPanel.hidden = !isRef;
+  }
+
+  if (!isRef) {
+    resetClearAllConfirm();
+    requestAnimationFrame(updateScrollLaneThumb);
+  }
+}
+
+function resetClearAllConfirm() {
+  clearAllArmed = false;
+  if (clearAllArmedTimer) {
+    clearTimeout(clearAllArmedTimer);
+    clearAllArmedTimer = null;
+  }
+  if (refShotClearAllBtn) {
+    refShotClearAllBtn.textContent = '全削除';
+    refShotClearAllBtn.classList.remove('is-armed');
+  }
+}
+
+function openRefShotDB() {
+  if (!('indexedDB' in window)) {
+    return Promise.resolve(null);
+  }
+  if (refShotDbPromise) {
+    return refShotDbPromise;
+  }
+  refShotDbPromise = new Promise((resolve) => {
+    try {
+      const request = indexedDB.open(REF_SHOT_DB_NAME, REF_SHOT_DB_VERSION);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(REF_SHOT_STORE_NAME)) {
+          db.createObjectStore(REF_SHOT_STORE_NAME, { keyPath: 'id' });
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => resolve(null);
+      request.onblocked = () => resolve(null);
+    } catch (err) {
+      resolve(null);
+    }
+  });
+  return refShotDbPromise;
+}
+
+async function dbGetAllRefShots() {
+  const db = await openRefShotDB();
+  if (!db) {
+    return [];
+  }
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(REF_SHOT_STORE_NAME, 'readonly');
+      const store = tx.objectStore(REF_SHOT_STORE_NAME);
+      const req = store.getAll();
+      req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+      req.onerror = () => resolve([]);
+    } catch (err) {
+      resolve([]);
+    }
+  });
+}
+
+async function dbPutRefShot(record) {
+  const db = await openRefShotDB();
+  if (!db) {
+    return false;
+  }
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(REF_SHOT_STORE_NAME, 'readwrite');
+      tx.objectStore(REF_SHOT_STORE_NAME).put(record);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch (err) {
+      resolve(false);
+    }
+  });
+}
+
+async function dbDeleteRefShot(id) {
+  const db = await openRefShotDB();
+  if (!db) {
+    return false;
+  }
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(REF_SHOT_STORE_NAME, 'readwrite');
+      tx.objectStore(REF_SHOT_STORE_NAME).delete(id);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch (err) {
+      resolve(false);
+    }
+  });
+}
+
+async function dbClearRefShots() {
+  const db = await openRefShotDB();
+  if (!db) {
+    return false;
+  }
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(REF_SHOT_STORE_NAME, 'readwrite');
+      tx.objectStore(REF_SHOT_STORE_NAME).clear();
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch (err) {
+      resolve(false);
+    }
+  });
+}
+
+function revokeShotUrl(shot) {
+  if (shot?.url) {
+    try {
+      URL.revokeObjectURL(shot.url);
+    } catch (err) {}
+  }
+}
+
+function isImageFile(file) {
+  if (!file) {
+    return false;
+  }
+  if (file.type && file.type.startsWith('image/')) {
+    return true;
+  }
+  return /\.(png|jpe?g|webp|gif|bmp|heic|heif|avif)$/i.test(file.name || '');
+}
+
+function applyRefZoom() {
+  const zoom = REF_ZOOM_LEVELS[refZoomIndex] || 1;
+  const isZoomed = zoom > 1;
+
+  refShotViewerBody?.classList.toggle('is-zoomed', isZoomed);
+  if (refShotViewerImg) {
+    refShotViewerImg.style.width = isZoomed ? `${Math.round(zoom * 100)}%` : '';
+  }
+  if (refShotZoomResetBtn) {
+    refShotZoomResetBtn.textContent = isZoomed ? `${Math.round(zoom * 100)}%` : 'フィット';
+  }
+  if (refShotZoomOutBtn) {
+    refShotZoomOutBtn.disabled = refZoomIndex <= 0;
+  }
+  if (refShotZoomInBtn) {
+    refShotZoomInBtn.disabled = refZoomIndex >= REF_ZOOM_LEVELS.length - 1;
+  }
+  if (!isZoomed && refShotViewerBody) {
+    refShotViewerBody.scrollTop = 0;
+    refShotViewerBody.scrollLeft = 0;
+  }
+}
+
+function syncRefShotViewer() {
+  if (!refShotViewer?.classList.contains('open')) {
+    return;
+  }
+  const count = tempRefShots.length;
+  if (count === 0) {
+    closeRefShotViewer();
+    return;
+  }
+  const shot = tempRefShots[activeRefShotIndex];
+  if (refShotViewerTitle) {
+    refShotViewerTitle.textContent = `参考スクショ（${activeRefShotIndex + 1} / ${count}）`;
+  }
+  if (refShotViewerImg && shot) {
+    refShotViewerImg.src = shot.url;
+  }
+  const disableNav = count <= 1;
+  if (refShotViewerPrevBtn) {
+    refShotViewerPrevBtn.disabled = disableNav;
+  }
+  if (refShotViewerNextBtn) {
+    refShotViewerNextBtn.disabled = disableNav;
+  }
+}
+
+function openRefShotViewer() {
+  if (!refShotViewer || tempRefShots.length === 0) {
+    return;
+  }
+  refZoomIndex = 0;
+  refShotViewer.classList.add('open');
+  refShotViewer.setAttribute('aria-hidden', 'false');
+  applyRefZoom();
+  syncRefShotViewer();
+  updateBodyScrollLock();
+}
+
+function closeRefShotViewer() {
+  if (!refShotViewer) {
+    return;
+  }
+  refShotViewer.classList.remove('open');
+  refShotViewer.setAttribute('aria-hidden', 'true');
+  refZoomIndex = 0;
+  applyRefZoom();
+  updateBodyScrollLock();
+}
+
+function renderRefShots() {
+  const count = tempRefShots.length;
+
+  if (count === 0) {
+    activeRefShotIndex = 0;
+  } else {
+    activeRefShotIndex = Math.max(0, Math.min(count - 1, activeRefShotIndex));
+  }
+
+  if (refShotCountBadge) {
+    refShotCountBadge.textContent = String(count);
+    refShotCountBadge.classList.toggle('has-items', count > 0);
+  }
+  if (refShotCountText) {
+    refShotCountText.textContent = `保管中: ${count} / ${MAX_TEMP_SHOTS}枚`;
+  }
+  if (refShotAddBtn) {
+    refShotAddBtn.disabled = count >= MAX_TEMP_SHOTS;
+  }
+  if (refShotClearAllBtn) {
+    refShotClearAllBtn.disabled = count === 0;
+  }
+
+  const hasItems = count > 0;
+  if (refShotEmpty) {
+    refShotEmpty.hidden = hasItems;
+  }
+  if (refShotMain) {
+    refShotMain.hidden = !hasItems;
+  }
+
+  if (!hasItems) {
+    if (refShotThumbs) {
+      refShotThumbs.innerHTML = '';
+    }
+    if (refShotPreviewImg) {
+      refShotPreviewImg.removeAttribute('src');
+    }
+    resetClearAllConfirm();
+    syncRefShotViewer();
+    return;
+  }
+
+  const currentShot = tempRefShots[activeRefShotIndex];
+  if (refShotPreviewImg && currentShot) {
+    refShotPreviewImg.src = currentShot.url;
+  }
+  if (refShotIndexBadge) {
+    refShotIndexBadge.textContent = `${activeRefShotIndex + 1} / ${count}`;
+  }
+  if (refShotPrevBtn) {
+    refShotPrevBtn.hidden = count <= 1;
+  }
+  if (refShotNextBtn) {
+    refShotNextBtn.hidden = count <= 1;
+  }
+
+  if (refShotThumbs) {
+    refShotThumbs.innerHTML = '';
+    tempRefShots.forEach((shot, index) => {
+      const thumbBtn = document.createElement('button');
+      thumbBtn.type = 'button';
+      thumbBtn.className = `ref-shot-thumb ${index === activeRefShotIndex ? 'active' : ''}`;
+      thumbBtn.setAttribute('aria-label', `${index + 1}枚目の参考スクショを表示`);
+
+      const img = document.createElement('img');
+      img.src = shot.url;
+      img.alt = `参考スクショ ${index + 1}`;
+      img.draggable = false;
+
+      const numBadge = document.createElement('span');
+      numBadge.className = 'ref-thumb-num';
+      numBadge.textContent = String(index + 1);
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'ref-thumb-delete';
+      delBtn.setAttribute('aria-label', `${index + 1}枚目を削除`);
+      delBtn.textContent = '×';
+      delBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        removeRefShotById(shot.id);
+      });
+
+      thumbBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        activeRefShotIndex = index;
+        renderRefShots();
+      });
+
+      thumbBtn.appendChild(img);
+      thumbBtn.appendChild(numBadge);
+      thumbBtn.appendChild(delBtn);
+      refShotThumbs.appendChild(thumbBtn);
+    });
+  }
+
+  syncRefShotViewer();
+}
+
+function stepRefShot(delta) {
+  const count = tempRefShots.length;
+  if (count <= 1) {
+    return;
+  }
+  activeRefShotIndex = (activeRefShotIndex + delta + count) % count;
+  refZoomIndex = 0;
+  applyRefZoom();
+  renderRefShots();
+}
+
+async function addRefShotFiles(fileList) {
+  resetClearAllConfirm();
+  const files = Array.from(fileList || []);
+  const imageFiles = files.filter(isImageFile);
+
+  if (imageFiles.length === 0) {
+    if (files.length > 0) {
+      showToast('画像ファイルを選択してください', 'warn');
+    }
+    return;
+  }
+
+  const remaining = MAX_TEMP_SHOTS - tempRefShots.length;
+  if (remaining <= 0) {
+    showToast(`参考スクショは最大${MAX_TEMP_SHOTS}枚まで保管できます`, 'warn');
+    return;
+  }
+
+  const targets = imageFiles.slice(0, remaining);
+  const firstAddedIndex = tempRefShots.length;
+  let addedCount = 0;
+  let savedAllToDb = true;
+
+  for (let i = 0; i < targets.length; i++) {
+    const file = targets[i];
+    let blob = file;
+    try {
+      if (typeof file.arrayBuffer === 'function') {
+        const buf = await file.arrayBuffer();
+        blob = new Blob([buf], { type: file.type || 'image/png' });
+      }
+    } catch (err) {
+      blob = file;
+    }
+
+    const record = {
+      id: `shot_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 8)}`,
+      blob,
+      name: file.name || '',
+      createdAt: Date.now() + i
+    };
+
+    const persisted = await dbPutRefShot(record);
+    if (!persisted) {
+      savedAllToDb = false;
+    }
+
+    tempRefShots.push({
+      ...record,
+      url: URL.createObjectURL(blob)
+    });
+    addedCount++;
+  }
+
+  if (addedCount > 0) {
+    activeRefShotIndex = firstAddedIndex;
+    renderRefShots();
+    if (imageFiles.length > remaining) {
+      showToast(`最大${MAX_TEMP_SHOTS}枚までのため、先頭${addedCount}枚を追加しました`, 'warn');
+    } else if (!savedAllToDb) {
+      showToast(`${addedCount}枚追加しました（このページ表示中のみ保持）`);
+    } else {
+      showToast(`参考スクショを${addedCount}枚追加しました`);
+    }
+  }
+}
+
+async function removeRefShotById(id) {
+  resetClearAllConfirm();
+  const idx = tempRefShots.findIndex(s => s.id === id);
+  if (idx === -1) {
+    return;
+  }
+  const [removed] = tempRefShots.splice(idx, 1);
+  revokeShotUrl(removed);
+  await dbDeleteRefShot(id);
+
+  if (tempRefShots.length === 0) {
+    activeRefShotIndex = 0;
+  } else if (activeRefShotIndex >= tempRefShots.length) {
+    activeRefShotIndex = tempRefShots.length - 1;
+  }
+
+  renderRefShots();
+  showToast('参考スクショを削除しました');
+}
+
+async function clearAllRefShots() {
+  if (tempRefShots.length === 0) {
+    return;
+  }
+  tempRefShots.forEach(revokeShotUrl);
+  tempRefShots = [];
+  activeRefShotIndex = 0;
+  resetClearAllConfirm();
+  await dbClearRefShots();
+  renderRefShots();
+  showToast('参考スクショをすべて削除しました');
+}
+
+function triggerRefShotFilePicker() {
+  resetClearAllConfirm();
+  if (tempRefShots.length >= MAX_TEMP_SHOTS) {
+    showToast(`参考スクショは最大${MAX_TEMP_SHOTS}枚まで保管できます`, 'warn');
+    return;
+  }
+  refShotInput?.click();
+}
+
+function initRefShots() {
+  tabTataBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    switchPaletteTab('tata');
+  });
+
+  tabRefBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    switchPaletteTab('ref');
+  });
+
+  refShotAddBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    triggerRefShotFilePicker();
+  });
+
+  refShotEmptyAddBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    triggerRefShotFilePicker();
+  });
+
+  refShotInput?.addEventListener('change', async (e) => {
+    const files = e.target.files;
+    if (files && files.length > 0) {
+      await addRefShotFiles(files);
+    }
+    if (refShotInput) {
+      refShotInput.value = '';
+    }
+  });
+
+  refShotClearAllBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (tempRefShots.length === 0) {
+      return;
+    }
+    if (!clearAllArmed) {
+      clearAllArmed = true;
+      refShotClearAllBtn.textContent = 'もう一度で削除';
+      refShotClearAllBtn.classList.add('is-armed');
+      if (clearAllArmedTimer) {
+        clearTimeout(clearAllArmedTimer);
+      }
+      clearAllArmedTimer = setTimeout(resetClearAllConfirm, 3000);
+      return;
+    }
+    clearAllRefShots();
+  });
+
+  refShotPrevBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    stepRefShot(-1);
+  });
+
+  refShotNextBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    stepRefShot(1);
+  });
+
+  refShotPreviewImg?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openRefShotViewer();
+  });
+
+  refShotExpandBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openRefShotViewer();
+  });
+
+  // 全画面ビューア操作
+  refShotViewerCloseBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeRefShotViewer();
+  });
+
+  refShotZoomOutBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (refZoomIndex > 0) {
+      refZoomIndex--;
+      applyRefZoom();
+    }
+  });
+
+  refShotZoomResetBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    refZoomIndex = 0;
+    applyRefZoom();
+  });
+
+  refShotZoomInBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (refZoomIndex < REF_ZOOM_LEVELS.length - 1) {
+      refZoomIndex++;
+      applyRefZoom();
+    }
+  });
+
+  refShotViewerPrevBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    stepRefShot(-1);
+  });
+
+  refShotViewerNextBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    stepRefShot(1);
+  });
+
+  refShotViewerDeleteBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const shot = tempRefShots[activeRefShotIndex];
+    if (shot) {
+      removeRefShotById(shot.id);
+    }
+  });
+
+  let lastViewerImgTapAt = 0;
+  refShotViewerImg?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const now = Date.now();
+    if (now - lastViewerImgTapAt < 300) {
+      refZoomIndex = refZoomIndex === 0 ? 1 : 0;
+      applyRefZoom();
+      lastViewerImgTapAt = 0;
+    } else {
+      lastViewerImgTapAt = now;
+    }
+  });
+
+  refShotViewerBody?.addEventListener('click', (e) => {
+    if (e.target === refShotViewerBody) {
+      closeRefShotViewer();
+    }
+  });
+
+  refShotViewer?.addEventListener('click', (e) => {
+    if (e.target === refShotViewer) {
+      closeRefShotViewer();
+    }
+  });
+
+  // PC向け：ドロップ追加
+  refShotPanel?.addEventListener('dragover', (e) => {
+    if (e.dataTransfer?.types && Array.from(e.dataTransfer.types).includes('Files')) {
+      e.preventDefault();
+      refShotPanel.classList.add('is-drag-over');
+    }
+  });
+
+  refShotPanel?.addEventListener('dragleave', (e) => {
+    if (!refShotPanel.contains(e.relatedTarget)) {
+      refShotPanel.classList.remove('is-drag-over');
+    }
+  });
+
+  refShotPanel?.addEventListener('drop', (e) => {
+    refShotPanel.classList.remove('is-drag-over');
+    if (e.dataTransfer?.files && e.dataTransfer.files.length > 0) {
+      e.preventDefault();
+      addRefShotFiles(e.dataTransfer.files);
+    }
+  });
+
+  // PC向け：Ctrl+V で画像貼り付け
+  document.addEventListener('paste', (e) => {
+    const activeEl = document.activeElement;
+    if (
+      activeEl &&
+      (activeEl.tagName === 'INPUT' ||
+        activeEl.tagName === 'TEXTAREA' ||
+        activeEl.isContentEditable)
+    ) {
+      return;
+    }
+    const items = e.clipboardData?.items;
+    if (!items) {
+      return;
+    }
+    const imageFiles = [];
+    for (const item of items) {
+      if (item.kind === 'file' && item.type.startsWith('image/')) {
+        const file = item.getAsFile();
+        if (file) {
+          imageFiles.push(file);
+        }
+      }
+    }
+    if (imageFiles.length > 0) {
+      e.preventDefault();
+      switchPaletteTab('ref');
+      addRefShotFiles(imageFiles);
+    }
+  });
+
+  window.addEventListener('beforeunload', () => {
+    tempRefShots.forEach(revokeShotUrl);
+  });
+
+  renderRefShots();
+
+  dbGetAllRefShots().then(records => {
+    const validRecords = records
+      .filter(r => r && r.id && r.blob)
+      .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+      .slice(0, MAX_TEMP_SHOTS);
+
+    if (validRecords.length === 0) {
+      return;
+    }
+
+    const existingIds = new Set(tempRefShots.map(s => s.id));
+    validRecords.forEach(record => {
+      if (existingIds.has(record.id)) {
+        return;
+      }
+      tempRefShots.push({
+        id: record.id,
+        blob: record.blob,
+        name: record.name || '',
+        createdAt: record.createdAt || 0,
+        url: URL.createObjectURL(record.blob)
+      });
+    });
+
+    tempRefShots.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+    if (tempRefShots.length > MAX_TEMP_SHOTS) {
+      tempRefShots.splice(MAX_TEMP_SHOTS).forEach(revokeShotUrl);
+    }
+    renderRefShots();
+  });
 }
 
 // ========================================
@@ -1784,7 +2502,9 @@ document.getElementById('appContainer')?.addEventListener('click', (e) => {
     !e.target.closest('.tier-bulk-btn') &&
     !e.target.closest('.scroll-lane') &&
     !e.target.closest('.trash-zone') &&
-    !e.target.closest('.player-btn')
+    !e.target.closest('.player-btn') &&
+    !e.target.closest('.panel-tab-bar') &&
+    !e.target.closest('.ref-shot-panel')
   ) {
     if (currentSelected) {
       currentSelected = null;
@@ -2072,7 +2792,9 @@ helpOverlay?.addEventListener('click', (e) => {
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    if (pickerOverlay?.classList.contains('open')) {
+    if (refShotViewer?.classList.contains('open')) {
+      closeRefShotViewer();
+    } else if (pickerOverlay?.classList.contains('open')) {
       closePickerModal();
     } else if (cellEditPopover?.classList.contains('open')) {
       closeCellEditModal();
@@ -2090,3 +2812,4 @@ document.addEventListener('keydown', (e) => {
 // ========================================
 buildBoard(currentGridType);
 renderMonsters();
+initRefShots();
