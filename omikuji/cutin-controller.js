@@ -1,3 +1,4 @@
+// cutin-controller.js
 import { getEmojiImgHtml } from './ui-helpers.js';
 
 export function createCutinController(state, dom, sound) {
@@ -125,7 +126,6 @@ export function createCutinController(state, dom, sound) {
       );
     }
 
-    // アニメーションを確実に再実行する
     void overlayText.offsetWidth;
 
     overlayText.classList.add('mid-cutin-in');
@@ -204,12 +204,10 @@ export function createCutinController(state, dom, sound) {
     let timerId = null;
 
     timerId = setTimeout(() => {
-      // 実行済みタイマーを管理配列から取り除く
       state.countdownTimers = state.countdownTimers.filter(
         id => id !== timerId
       );
 
-      // カウントダウン中に状態が変更されていたら開始しない
       if (state.status !== 'COUNTDOWN') {
         return;
       }
@@ -224,7 +222,7 @@ export function createCutinController(state, dom, sound) {
       }
 
       showBanner(
-        `${getEmojiImgHtml('emoji_taiko.webp', '🥁', 'w-7 h-7')}<span>ドン！！一斉スタート！！</span>`,
+        `${getEmojiImgHtml('emoji_taiko.webp', '🥁', 'w-12 h-12 sm:w-14 sm:h-14')}<span>ドン！！一斉スタート！！</span>`,
         'default',
         700
       );
