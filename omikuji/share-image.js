@@ -126,12 +126,13 @@ function resolveStreakVisual(streakCount) {
 }
 
 function extractStreakInfo(resultData) {
-  const rawStreak =
-    typeof resultData?.streak === 'object'
+  const rawEvaluated =
+    resultData?.evaluatedStreak ??
+    (typeof resultData?.streak === 'object'
       ? resultData.streak?.current
-      : (resultData?.streak ?? resultData?.streakCurrent ?? 0);
+      : (resultData?.streak ?? resultData?.streakCurrent ?? 0));
 
-  const current = Math.max(0, Math.floor(Number(rawStreak) || 0));
+  const current = Math.max(0, Math.floor(Number(rawEvaluated) || 0));
 
   const rawBest =
     typeof resultData?.streak === 'object'
