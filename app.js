@@ -410,7 +410,9 @@ let currentGridType = localStorage.getItem('monsterBoard_gridType') || '5';
 let currentPlayer = '1P';
 let draggingItem = null;
 let editingCell = null;
+let editingCellIndex = -1;
 let suppressNextClickUntil = 0;
+let suppressModalBackdropCloseUntil = 0;
 
 const dragGhost = document.getElementById('dragGhost');
 const mainGrid = document.getElementById('mainGrid');
@@ -430,12 +432,10 @@ const scrollLaneThumb = document.getElementById('scrollLaneThumb');
 // 設置済みタタ編集用小型モーダル要素
 const cellEditPopover = document.getElementById('cellEditPopover');
 const cellEditName = document.getElementById('cellEditName');
-const cellEditClose = document.getElementById('cellEditClose');
 const cellTierBlock = document.getElementById('cellTierBlock');
 const cellTierTabs = document.getElementById('cellTierTabs');
 const cellLevelBlock = document.getElementById('cellLevelBlock');
 const cellLevelGrid = document.getElementById('cellLevelGrid');
-const cellRemoveBtn = document.getElementById('cellRemoveBtn');
 
 // ========================================
 // 選択中表示＆パレットのハイライト軽量更新
@@ -472,7 +472,7 @@ function updateMonsterSelectionUI() {
 
 // ========================================
 // スマホ右側スクロールバー制御
-// （通常のスクロールバーと同じ操作方向：下へ動かす＝下へ進む）
+// （スマホの通常スクロールと同じ使用感：下に動かすと一覧は上へ、上に動かすと一覧は下へ）
 // ========================================
 monsterGrid?.addEventListener('touchmove', (e) => {
   if (isScrollLaneVisible() && e.cancelable) {
@@ -491,7 +491,7 @@ function updateScrollLaneThumb() {
 
   if (maxScroll <= 0 || trackHeight <= 0) {
     scrollLane.classList.add('is-disabled');
-    scrollLaneThumb.style.height = `${Math.max(36, trackHeight)}px`;
+    scrollLaneThumb.style.height = `${trackHeight}px`;
     scrollLaneThumb.style.transform = 'translate3d(-50%, 0, 0)';
     return;
   }
@@ -516,23 +516,8 @@ window.addEventListener('orientationchange', () => {
 
 if (scrollLane && monsterGrid && scrollLaneThumb) {
   let activeLanePointerId = null;
-  let laneGrabOffset = 0;
-
-  function applyLaneScrollFromClientY(clientY) {
-    const maxScroll = Math.max(0, monsterGrid.scrollHeight - monsterGrid.clientHeight);
-    if (maxScroll <= 0) {
-      return;
-    }
-    const rect = scrollLane.getBoundingClientRect();
-    const trackHeight = Math.max(1, rect.height - LANE_PADDING * 2);
-    const thumbHeight = scrollLaneThumb.offsetHeight || 36;
-    const travel = Math.max(1, trackHeight - thumbHeight);
-    const thumbTop = clientY - rect.top - LANE_PADDING - laneGrabOffset;
-    const clampedTop = Math.max(0, Math.min(travel, thumbTop));
-
-    monsterGrid.scrollTop = (clampedTop / travel) * maxScroll;
-    updateScrollLaneThumb();
-  }
+  let laneStartY = 0;
+  let laneStartScrollTop = 0;
 
   scrollLane.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
@@ -542,20 +527,14 @@ if (scrollLane && monsterGrid && scrollLaneThumb) {
     if (e.button !== 0 && e.pointerType === 'mouse') {
       return;
     }
-
-    activeLanePointerId = e.pointerId;
-    const thumbRect = scrollLaneThumb.getBoundingClientRect();
-    const hitThumb =
-      e.clientY >= thumbRect.top &&
-      e.clientY <= thumbRect.bottom;
-
-    if (hitThumb) {
-      laneGrabOffset = e.clientY - thumbRect.top;
-    } else {
-      laneGrabOffset = (scrollLaneThumb.offsetHeight || 36) / 2;
-      applyLaneScrollFromClientY(e.clientY);
+    const maxScroll = Math.max(0, monsterGrid.scrollHeight - monsterGrid.clientHeight);
+    if (maxScroll <= 0) {
+      return;
     }
 
+    activeLanePointerId = e.pointerId;
+    laneStartY = e.clientY;
+    laneStartScrollTop = monsterGrid.scrollTop;
     scrollLane.classList.add('active');
     try {
       scrollLane.setPointerCapture(e.pointerId);
@@ -569,7 +548,21 @@ if (scrollLane && monsterGrid && scrollLaneThumb) {
     if (e.cancelable) {
       e.preventDefault();
     }
-    applyLaneScrollFromClientY(e.clientY);
+    const maxScroll = Math.max(0, monsterGrid.scrollHeight - monsterGrid.clientHeight);
+    if (maxScroll <= 0) {
+      return;
+    }
+    const rect = scrollLane.getBoundingClientRect();
+    const trackHeight = Math.max(1, rect.height - LANE_PADDING * 2);
+    const thumbHeight = scrollLaneThumb.offsetHeight || 36;
+    const travel = Math.max(1, trackHeight - thumbHeight);
+    // スマホの通常スクロールと同じ使用感：指を下に動かすと一覧は上へ、上に動かすと下へ
+    const dy = e.clientY - laneStartY;
+    monsterGrid.scrollTop = Math.min(
+      maxScroll,
+      Math.max(0, laneStartScrollTop - (dy / travel) * maxScroll)
+    );
+    updateScrollLaneThumb();
   });
 
   function endLaneDrag(e) {
@@ -597,7 +590,32 @@ function closeCellEditModal() {
   cellEditPopover.classList.remove('open');
   cellEditPopover.setAttribute('aria-hidden', 'true');
   editingCell = null;
+  editingCellIndex = -1;
   updateBodyScrollLock();
+}
+
+function removeEditingCell() {
+  let targetCell = editingCell;
+  if (
+    (!targetCell || !mainGrid?.contains(targetCell)) &&
+    editingCellIndex >= 0 &&
+    mainGrid
+  ) {
+    targetCell = mainGrid.children[editingCellIndex] || null;
+  }
+
+  if (!targetCell) {
+    showToast('削除対象のマスが見つかりません', 'warn');
+    closeCellEditModal();
+    return;
+  }
+
+  targetCell.innerHTML = '';
+  targetCell.className = 'cell';
+  delete targetCell.dataset.level;
+  saveBoardState();
+  closeCellEditModal();
+  showToast('このマスから外しました');
 }
 
 function openCellEditModal(cell) {
@@ -611,6 +629,8 @@ function openCellEditModal(cell) {
   const currentLevel = Number(cell.dataset.level || 0);
 
   editingCell = cell;
+  editingCellIndex = mainGrid ? Array.from(mainGrid.children).indexOf(cell) : -1;
+  suppressModalBackdropCloseUntil = Date.now() + 200;
 
   if (species === FREE_SLOT_SPECIES) {
     if (cellEditName) {
@@ -730,25 +750,27 @@ function renderCellLevelButtons(cell, activeLevel) {
   cellLevelGrid.appendChild(clearLvBtn);
 }
 
-cellRemoveBtn?.addEventListener('click', (e) => {
-  e.stopPropagation();
-  if (!editingCell) {
+// イベント委譲で削除・閉じる・背景タップを確実に処理
+cellEditPopover?.addEventListener('click', (e) => {
+  const removeBtn = e.target.closest('#cellRemoveBtn, .cell-remove-btn');
+  if (removeBtn) {
+    e.stopPropagation();
+    e.preventDefault();
+    removeEditingCell();
     return;
   }
-  editingCell.innerHTML = '';
-  editingCell.className = 'cell';
-  delete editingCell.dataset.level;
-  saveBoardState();
-  closeCellEditModal();
-});
 
-cellEditClose?.addEventListener('click', (e) => {
-  e.stopPropagation();
-  closeCellEditModal();
-});
+  const closeBtn = e.target.closest('#cellEditClose, .cell-edit-close');
+  if (closeBtn) {
+    e.stopPropagation();
+    closeCellEditModal();
+    return;
+  }
 
-cellEditPopover?.addEventListener('click', (e) => {
   if (e.target === cellEditPopover) {
+    if (Date.now() < suppressModalBackdropCloseUntil) {
+      return;
+    }
     closeCellEditModal();
   }
 });
@@ -1134,10 +1156,14 @@ function saveBoardState() {
     });
   });
 
-  localStorage.setItem('monsterBoard_gridType', currentGridType);
-  localStorage.setItem(getStageCellsKey(currentGridType), JSON.stringify(cellsData));
-  localStorage.setItem('monsterBoard_chips', JSON.stringify(selectedChipsMap));
-  localStorage.setItem('monsterBoard_protocol', JSON.stringify(selectedProtocolMap));
+  try {
+    localStorage.setItem('monsterBoard_gridType', currentGridType);
+    localStorage.setItem(getStageCellsKey(currentGridType), JSON.stringify(cellsData));
+    localStorage.setItem('monsterBoard_chips', JSON.stringify(selectedChipsMap));
+    localStorage.setItem('monsterBoard_protocol', JSON.stringify(selectedProtocolMap));
+  } catch (err) {
+    console.error('保存エラー:', err);
+  }
 }
 
 function normalizeChipsMap(raw) {
@@ -1165,7 +1191,9 @@ function loadBoardState() {
     const legacyGrid = localStorage.getItem('monsterBoard_gridType');
     if (legacyCells && (!legacyGrid || legacyGrid === currentGridType)) {
       rawCells = legacyCells;
-      localStorage.setItem(stageKey, legacyCells);
+      try {
+        localStorage.setItem(stageKey, legacyCells);
+      } catch (err) {}
     }
   }
 
@@ -1780,11 +1808,15 @@ document.getElementById('clearBtn')?.addEventListener('click', (e) => {
     delete cell.dataset.level;
   });
 
-  localStorage.removeItem(getStageCellsKey(currentGridType));
+  try {
+    localStorage.removeItem(getStageCellsKey(currentGridType));
+    if (currentGridType === '6') {
+      localStorage.removeItem('monsterBoard_chips');
+      localStorage.removeItem('monsterBoard_protocol');
+    }
+  } catch (err) {}
 
   if (currentGridType === '6') {
-    localStorage.removeItem('monsterBoard_chips');
-    localStorage.removeItem('monsterBoard_protocol');
     selectedChipsMap = { '1P': [null, null, null], '2P': [null, null, null] };
     selectedProtocolMap = { '1P': null, '2P': null };
     applyChipsToSlots();
@@ -1952,7 +1984,9 @@ function applyAppTheme(theme) {
   themeLightBtn?.classList.toggle('active', isLight);
   themeDarkBtn?.setAttribute('aria-pressed', String(!isLight));
   themeLightBtn?.setAttribute('aria-pressed', String(isLight));
-  localStorage.setItem('monsterBoard_theme', isLight ? 'light' : 'dark');
+  try {
+    localStorage.setItem('monsterBoard_theme', isLight ? 'light' : 'dark');
+  } catch (err) {}
 }
 
 themeDarkBtn?.addEventListener('click', () => applyAppTheme('dark'));
@@ -1980,7 +2014,9 @@ drawerMenu?.addEventListener('click', (e) => {
 
 function switchStage(targetGrid) {
   currentSelected = null;
-  localStorage.setItem('monsterBoard_gridType', targetGrid);
+  try {
+    localStorage.setItem('monsterBoard_gridType', targetGrid);
+  } catch (err) {}
   buildBoard(targetGrid);
   renderMonsters();
   drawerOverlay?.classList.remove('open');
@@ -1990,12 +2026,6 @@ function switchStage(targetGrid) {
 normalStageBtn?.addEventListener('click', () => switchStage('5'));
 zombieStageBtn?.addEventListener('click', () => switchStage('6'));
 dojoStageBtn?.addEventListener('click', () => switchStage('3x4'));
-
-// ========================================
-// 初期化
-// ========================================
-buildBoard(currentGridType);
-renderMonsters();
 
 // ========================================
 // 操作説明ウィンドウ
@@ -2054,3 +2084,9 @@ document.addEventListener('keydown', (e) => {
     }
   }
 });
+
+// ========================================
+// 初期化
+// ========================================
+buildBoard(currentGridType);
+renderMonsters();
