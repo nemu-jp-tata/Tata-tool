@@ -99,42 +99,57 @@ img { max-width: 100%; }
   position: sticky;
   top: 0;
   z-index: 30;
-  padding: 13px 18px !important;
+  padding: 14px 18px !important;
   color: #fffaf2;
-  background: var(--red-deep) !important;
-  background-image: linear-gradient(
-    110deg,
-    #592832 0%,
-    #8c3442 58%,
-    #6b2e38 100%
-  ) !important;
+  background-color: #6b1d2f !important;
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(254, 240, 138, 0.28) 0%, rgba(251, 146, 60, 0.12) 38%, transparent 72%),
+    radial-gradient(rgba(254, 240, 138, 0.22) 1.5px, transparent 1.5px),
+    radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.04) 0px,
+      rgba(255, 255, 255, 0.04) 10px,
+      transparent 10px,
+      transparent 22px
+    ),
+    linear-gradient(110deg, #591c2a 0%, #9f2d3e 52%, #7a2635 100%) !important;
+  background-size:
+    100% 100%,
+    36px 36px,
+    24px 24px,
+    100% 100%,
+    100% 100% !important;
+  background-position:
+    0 0,
+    0 0,
+    12px 12px,
+    0 0,
+    0 0 !important;
   border: 0 !important;
-  border-bottom: 2px solid rgba(250,204,21,.35) !important;
-  box-shadow: 0 5px 22px rgba(54, 29, 34, .2) !important;
+  border-bottom: 3px solid #facc15 !important;
+  box-shadow: 0 5px 22px rgba(44, 24, 16, .28) !important;
 }
 
 .site-header > div:first-child { opacity: .28; }
 
 .site-header .max-w-6xl { max-width: 1160px; }
 
-.site-header .w-16,
-.site-header .w-20,
-.site-header .sm\:w-22,
-.site-header .sm\:w-24 {
-  width: 84px !important;
-  height: 84px !important;
-  padding: 6px !important;
-  border: 1.5px solid rgba(254,240,138,.45) !important;
-  border-radius: 19px !important;
-  background: rgba(255,255,255,.16) !important;
-  box-shadow: 0 3px 0 rgba(44,24,16,.28) !important;
-}
-
-.site-header h1 {
-  color: #fffaf2 !important;
-  font-size: clamp(1.1rem, 2.4vw, 1.8rem) !important;
-  line-height: 1.32 !important;
-  letter-spacing: -.045em !important;
+.site-header h1,
+.site-header .hero-title-logo {
+  font-family: 'Dela Gothic One', 'M PLUS Rounded 1c', sans-serif !important;
+  font-weight: 400 !important;
+  color: #fffbeb !important;
+  font-size: clamp(1.38rem, 5.6vw, 2.35rem) !important;
+  line-height: 1.22 !important;
+  letter-spacing: 0.02em !important;
+  text-shadow:
+    -2px -2px 0 #2c1810,
+     2px -2px 0 #2c1810,
+    -2px  2px 0 #2c1810,
+     2px  2px 0 #2c1810,
+     0px  3px 0 #2c1810,
+     0px  5px 10px rgba(44, 24, 16, 0.45) !important;
 }
 
 .site-header .tracking-wide {
@@ -634,40 +649,21 @@ img { max-width: 100%; }
     gap: 8px !important;
   }
 
-  .site-header .w-16,
-  .site-header .w-20,
-  .site-header .sm\:w-22,
-  .site-header .sm\:w-24 {
-    width: 60px !important;
-    height: 60px !important;
-    border-radius: 15px !important;
-  }
-
-  .site-header .flex.items-center.gap-3,
-  .site-header .flex.items-center.gap-3\.5 {
-    gap: 10px !important;
-  }
-
-  .site-header h1 {
-    font-size: clamp(1rem, 4.5vw, 1.35rem) !important;
+  .site-header h1,
+  .site-header .hero-title-logo {
+    font-size: clamp(1.32rem, 5.8vw, 1.85rem) !important;
   }
 
   .site-header .inline-flex.items-center.justify-center.gap-1\.5,
   .site-header .inline-flex.items-center.justify-center.gap-2\.5 {
-    font-size: 10px !important;
-    padding: 3px 9px !important;
-  }
-
-  .site-header .flex.items-center.justify-end.gap-2,
-  .site-header .flex.items-center.gap-2.self-end {
-    align-self: stretch !important;
-    justify-content: flex-end;
+    font-size: 11px !important;
+    padding: 3px 10px !important;
   }
 
   .site-header button {
     min-height: 38px;
-    padding: 7px 10px !important;
-    font-size: 11px !important;
+    padding: 7px 12px !important;
+    font-size: 12px !important;
   }
 
   .site-main {
@@ -757,24 +753,12 @@ img { max-width: 100%; }
 }
 
 @media (max-width: 390px) {
-  .site-header .w-16,
-  .site-header .w-20,
-  .site-header .sm\:w-22,
-  .site-header .sm\:w-24 {
-    width: 52px !important;
-    height: 52px !important;
-  }
-
-  .site-header h1 { font-size: .98rem !important; }
-
-  .site-header .flex.items-center.justify-end.gap-2,
-  .site-header .flex.items-center.gap-2.self-end {
-    gap: 6px !important;
-  }
+  .site-header h1,
+  .site-header .hero-title-logo { font-size: 1.22rem !important; }
 
   .site-header button {
-    padding: 6px 8px !important;
-    font-size: 10px !important;
+    padding: 6px 10px !important;
+    font-size: 11px !important;
   }
 
   #raceViewport { height: 270px !important; }
