@@ -1,10 +1,11 @@
 // ========================================
 // タタ配置ツール app.js
 // ========================================
+
 // ----------------------------------------
 // チップ・プロトコル保持状態
-// チップ：1P 3枠 / 2P 3枠（各要素はチップオブジェクトまたは null）
-// プロトコル：1P 1枠 / 2P 1枠（各要素はプロトコルオブジェクトまたは null）
+// チップ：1P 3枠 / 2P 3枠
+// プロトコル：1P 1枠 / 2P 1枠
 // ----------------------------------------
 let selectedChipsMap = {
   '1P': [null, null, null],
@@ -16,17 +17,17 @@ let selectedProtocolMap = {
   '2P': null
 };
 
-// 現在モーダルで編集中のスロット情報
 let activePickerTarget = null;
 
 // ----------------------------------------
-// 進化段階（T1〜T4）＆ レベル定数
+// 定数
 // ----------------------------------------
 const MAX_LEVEL = 8;
 const FREE_SLOT_SPECIES = '__FREE_SLOT__';
+const LANE_PADDING = 4;
 
 // ----------------------------------------
-// 画像パスヘルパー
+// ユーティリティ
 // ----------------------------------------
 function getTataImageUrl(name, ext = 'webp') {
   const folder = /^p_/i.test(name)
@@ -39,8 +40,60 @@ function getTypeImageUrl(typeName) {
   return `./images/types/${typeName}.webp`;
 }
 
+function getStageCellsKey(gridType) {
+  return `monsterBoard_cells_${gridType}`;
+}
+
+function getDragThreshold(pointerType) {
+  return pointerType === 'touch' ? 6 : 4;
+}
+
+function getDragOffsetY(pointerType) {
+  return pointerType === 'touch' ? -44 : 0;
+}
+
+function isScrollLaneVisible() {
+  if (!scrollLane) {
+    return false;
+  }
+  return window.getComputedStyle(scrollLane).display !== 'none';
+}
+
+// トースト通知（alert代替）
+const toastMessageEl = document.getElementById('toastMessage');
+let toastTimer = null;
+
+function showToast(message, type = 'info') {
+  if (!toastMessageEl) {
+    return;
+  }
+  toastMessageEl.textContent = message;
+  toastMessageEl.className = `toast-message show ${type === 'warn' ? 'warn' : ''}`;
+  if (type === 'warn' && navigator.vibrate) {
+    try {
+      navigator.vibrate(25);
+    } catch (err) {}
+  }
+  if (toastTimer) {
+    clearTimeout(toastTimer);
+  }
+  toastTimer = setTimeout(() => {
+    toastMessageEl.classList.remove('show');
+  }, 2200);
+}
+
+// モーダル・ドロワー表示中の背景スクロール固定
+function updateBodyScrollLock() {
+  const hasOpenModal =
+    pickerOverlay?.classList.contains('open') ||
+    cellEditPopover?.classList.contains('open') ||
+    helpOverlay?.classList.contains('open') ||
+    drawerOverlay?.classList.contains('open');
+  document.body.classList.toggle('modal-open', Boolean(hasOpenModal));
+}
+
 // ========================================
-// ロードアウトバー（〇□□□ 隙間 〇□□□）とゴミ箱の表示・非表示
+// ロードアウトバーとゴミ箱の表示・非表示
 // ========================================
 function updateChipsetAreaVisibility(isZombieStage) {
   const loadoutBar = document.getElementById('loadoutBar');
@@ -49,11 +102,9 @@ function updateChipsetAreaVisibility(isZombieStage) {
   if (loadoutBar) {
     loadoutBar.style.display = isZombieStage ? 'flex' : 'none';
   }
-
   if (stageTrashBar) {
     stageTrashBar.style.display = isZombieStage ? 'none' : 'flex';
   }
-
   if (!isZombieStage) {
     closePickerModal();
   }
@@ -152,6 +203,7 @@ function openPickerModal(target) {
 
   pickerOverlay.classList.add('open');
   pickerOverlay.setAttribute('aria-hidden', 'false');
+  updateBodyScrollLock();
 }
 
 function closePickerModal() {
@@ -161,6 +213,7 @@ function closePickerModal() {
   pickerOverlay.classList.remove('open');
   pickerOverlay.setAttribute('aria-hidden', 'true');
   activePickerTarget = null;
+  updateBodyScrollLock();
 }
 
 function renderChipPickerOptions(target) {
@@ -193,14 +246,14 @@ function renderChipPickerOptions(target) {
         decoding="async"
         style="max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; pointer-events: none; display: block; margin: auto;"
         onerror="this.outerHTML='<div class=\\'no-image-badge\\'>🌸 no image 🌸</div>';">
-      ${isUsedInOtherSlot ? `<span class="picker-dup-badge">使用中</span>` : ''}
+      ${isUsedInOtherSlot ? '<span class="picker-dup-badge">使用中</span>' : ''}
     `;
 
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
 
       if (isUsedInOtherSlot) {
-        alert(`[${target.player}] 「${chip.name}」は既に別の枠に設定されています。同じチップは複数枠に入れられません。`);
+        showToast(`[${target.player}] 「${chip.name}」は既に別の枠に設定済みです`, 'warn');
         return;
       }
 
@@ -304,11 +357,7 @@ document.querySelectorAll('.chipset-slot').forEach(slot => {
     const player = slot.dataset.player;
     const slotIndex = Number(slot.dataset.slotIndex);
     if (player && !Number.isNaN(slotIndex)) {
-      openPickerModal({
-        kind: 'chip',
-        player,
-        slotIndex
-      });
+      openPickerModal({ kind: 'chip', player, slotIndex });
     }
   });
 });
@@ -318,11 +367,7 @@ document.querySelectorAll('.protocol-slot').forEach(slot => {
     e.stopPropagation();
     const player = slot.dataset.player;
     if (player) {
-      openPickerModal({
-        kind: 'protocol',
-        player,
-        slotIndex: 0
-      });
+      openPickerModal({ kind: 'protocol', player, slotIndex: 0 });
     }
   });
 });
@@ -334,7 +379,7 @@ const allMonsters = rawMonstersData.map(m => ({
   name: m.name,
   species: m.species,
   attr: m.type,
-  tier: "T" + m.T,
+  tier: 'T' + m.T,
   tierNum: m.T,
   type: m.role
 }));
@@ -345,7 +390,6 @@ allMonsters.forEach(m => {
   if (!speciesTiersMap[m.species]) {
     speciesTiersMap[m.species] = [];
   }
-
   if (!speciesTiersMap[m.species].includes(m.tierNum)) {
     speciesTiersMap[m.species].push(m.tierNum);
   }
@@ -358,14 +402,15 @@ Object.keys(speciesTiersMap).forEach(species => {
 const speciesList = Array.from(new Set(allMonsters.map(m => m.species)));
 
 // ========================================
-// 現在の状態
+// 現在の状態・DOM要素
 // ========================================
 let currentSelected = null;
 let currentBulkTier = 1;
 let currentGridType = localStorage.getItem('monsterBoard_gridType') || '5';
-let currentPlayer = "1P";
+let currentPlayer = '1P';
 let draggingItem = null;
 let editingCell = null;
+let suppressNextClickUntil = 0;
 
 const dragGhost = document.getElementById('dragGhost');
 const mainGrid = document.getElementById('mainGrid');
@@ -390,13 +435,47 @@ const cellTierBlock = document.getElementById('cellTierBlock');
 const cellTierTabs = document.getElementById('cellTierTabs');
 const cellLevelBlock = document.getElementById('cellLevelBlock');
 const cellLevelGrid = document.getElementById('cellLevelGrid');
+const cellRemoveBtn = document.getElementById('cellRemoveBtn');
 
 // ========================================
-// スマホ右側スクロール専用エリア制御
-// （専用エリア以外での直接タッチスクロールを無効化）
+// 選択中表示＆パレットのハイライト軽量更新
+// ========================================
+function updateSelectedLabel() {
+  if (!selectedNameEl) {
+    return;
+  }
+  if (!currentSelected) {
+    selectedNameEl.textContent = 'なし';
+    return;
+  }
+  selectedNameEl.textContent =
+    currentSelected.species === FREE_SLOT_SPECIES
+      ? '自由枠'
+      : `${currentSelected.name} (T${currentSelected.tierNum})`;
+}
+
+function updateMonsterSelectionUI() {
+  updateSelectedLabel();
+  if (!monsterGrid) {
+    return;
+  }
+  monsterGrid.querySelectorAll('.monster-item').forEach(el => {
+    const sp = el.dataset.species || '';
+    const tier = el.dataset.tier || '';
+    const isMatch =
+      currentSelected &&
+      currentSelected.species === sp &&
+      (sp === FREE_SLOT_SPECIES || String(currentSelected.tierNum) === tier);
+    el.classList.toggle('active', Boolean(isMatch));
+  });
+}
+
+// ========================================
+// スマホ右側スクロールバー制御
+// （通常のスクロールバーと同じ操作方向：下へ動かす＝下へ進む）
 // ========================================
 monsterGrid?.addEventListener('touchmove', (e) => {
-  if (window.innerWidth <= 600 && e.cancelable) {
+  if (isScrollLaneVisible() && e.cancelable) {
     e.preventDefault();
   }
 }, { passive: false });
@@ -405,34 +484,78 @@ function updateScrollLaneThumb() {
   if (!monsterGrid || !scrollLane || !scrollLaneThumb) {
     return;
   }
-  const maxScroll = monsterGrid.scrollHeight - monsterGrid.clientHeight;
-  const laneInnerHeight = scrollLane.clientHeight - 22;
-  const thumbHeight = scrollLaneThumb.offsetHeight || 36;
-  const travel = Math.max(0, laneInnerHeight - thumbHeight);
+  const trackHeight = Math.max(0, scrollLane.clientHeight - LANE_PADDING * 2);
+  const clientH = monsterGrid.clientHeight;
+  const scrollH = monsterGrid.scrollHeight;
+  const maxScroll = Math.max(0, scrollH - clientH);
 
-  if (maxScroll <= 0 || travel <= 0) {
-    scrollLaneThumb.style.transform = 'translate3d(0, 0, 0)';
+  if (maxScroll <= 0 || trackHeight <= 0) {
+    scrollLane.classList.add('is-disabled');
+    scrollLaneThumb.style.height = `${Math.max(36, trackHeight)}px`;
+    scrollLaneThumb.style.transform = 'translate3d(-50%, 0, 0)';
     return;
   }
-  const ratio = monsterGrid.scrollTop / maxScroll;
-  scrollLaneThumb.style.transform = `translate3d(0, ${Math.round(ratio * travel)}px, 0)`;
+
+  scrollLane.classList.remove('is-disabled');
+  const thumbHeight = Math.max(
+    36,
+    Math.min(trackHeight, Math.round(trackHeight * (clientH / scrollH)))
+  );
+  const travel = Math.max(0, trackHeight - thumbHeight);
+  const ratio = Math.max(0, Math.min(1, monsterGrid.scrollTop / maxScroll));
+
+  scrollLaneThumb.style.height = `${thumbHeight}px`;
+  scrollLaneThumb.style.transform = `translate3d(-50%, ${Math.round(ratio * travel)}px, 0)`;
 }
 
 monsterGrid?.addEventListener('scroll', updateScrollLaneThumb, { passive: true });
+window.addEventListener('resize', updateScrollLaneThumb);
+window.addEventListener('orientationchange', () => {
+  setTimeout(updateScrollLaneThumb, 120);
+});
 
-if (scrollLane && monsterGrid) {
-  let isLaneDragging = false;
-  let laneStartY = 0;
-  let laneStartScrollTop = 0;
+if (scrollLane && monsterGrid && scrollLaneThumb) {
+  let activeLanePointerId = null;
+  let laneGrabOffset = 0;
+
+  function applyLaneScrollFromClientY(clientY) {
+    const maxScroll = Math.max(0, monsterGrid.scrollHeight - monsterGrid.clientHeight);
+    if (maxScroll <= 0) {
+      return;
+    }
+    const rect = scrollLane.getBoundingClientRect();
+    const trackHeight = Math.max(1, rect.height - LANE_PADDING * 2);
+    const thumbHeight = scrollLaneThumb.offsetHeight || 36;
+    const travel = Math.max(1, trackHeight - thumbHeight);
+    const thumbTop = clientY - rect.top - LANE_PADDING - laneGrabOffset;
+    const clampedTop = Math.max(0, Math.min(travel, thumbTop));
+
+    monsterGrid.scrollTop = (clampedTop / travel) * maxScroll;
+    updateScrollLaneThumb();
+  }
 
   scrollLane.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
+    if (activeLanePointerId !== null) {
+      return;
+    }
     if (e.button !== 0 && e.pointerType === 'mouse') {
       return;
     }
-    isLaneDragging = true;
-    laneStartY = e.clientY;
-    laneStartScrollTop = monsterGrid.scrollTop;
+
+    activeLanePointerId = e.pointerId;
+    const thumbRect = scrollLaneThumb.getBoundingClientRect();
+    const hitThumb =
+      e.clientY >= thumbRect.top &&
+      e.clientY <= thumbRect.bottom;
+
+    if (hitThumb) {
+      laneGrabOffset = e.clientY - thumbRect.top;
+    } else {
+      laneGrabOffset = (scrollLaneThumb.offsetHeight || 36) / 2;
+      applyLaneScrollFromClientY(e.clientY);
+    }
+
     scrollLane.classList.add('active');
     try {
       scrollLane.setPointerCapture(e.pointerId);
@@ -440,33 +563,20 @@ if (scrollLane && monsterGrid) {
   });
 
   scrollLane.addEventListener('pointermove', (e) => {
-    if (!isLaneDragging) {
+    if (activeLanePointerId !== e.pointerId) {
       return;
     }
     if (e.cancelable) {
       e.preventDefault();
     }
-    const maxScroll = Math.max(0, monsterGrid.scrollHeight - monsterGrid.clientHeight);
-    if (maxScroll <= 0) {
-      return;
-    }
-    const rect = scrollLane.getBoundingClientRect();
-    const thumbHeight = scrollLaneThumb?.offsetHeight || 36;
-    const travel = Math.max(1, rect.height - 22 - thumbHeight);
-    // スマホの通常スクロールと同じ使用感：指を下に動かすと一覧は上へ、上に動かすと下へ
-    const dy = e.clientY - laneStartY;
-    monsterGrid.scrollTop = Math.min(
-      maxScroll,
-      Math.max(0, laneStartScrollTop - (dy / travel) * maxScroll)
-    );
-    updateScrollLaneThumb();
+    applyLaneScrollFromClientY(e.clientY);
   });
 
   function endLaneDrag(e) {
-    if (!isLaneDragging) {
+    if (activeLanePointerId !== e.pointerId) {
       return;
     }
-    isLaneDragging = false;
+    activeLanePointerId = null;
     scrollLane.classList.remove('active');
     try {
       scrollLane.releasePointerCapture(e.pointerId);
@@ -487,6 +597,7 @@ function closeCellEditModal() {
   cellEditPopover.classList.remove('open');
   cellEditPopover.setAttribute('aria-hidden', 'true');
   editingCell = null;
+  updateBodyScrollLock();
 }
 
 function openCellEditModal(cell) {
@@ -513,7 +624,9 @@ function openCellEditModal(cell) {
       m => m.species === species && m.tierNum === currentTierNum
     );
     if (cellEditName) {
-      cellEditName.textContent = monsterObj ? `${monsterObj.name} (T${currentTierNum})` : `${species} (T${currentTierNum})`;
+      cellEditName.textContent = monsterObj
+        ? `${monsterObj.name} (T${currentTierNum})`
+        : `${species} (T${currentTierNum})`;
     }
     if (cellTierBlock) {
       cellTierBlock.style.display = 'block';
@@ -532,6 +645,7 @@ function openCellEditModal(cell) {
 
   cellEditPopover.classList.add('open');
   cellEditPopover.setAttribute('aria-hidden', 'false');
+  updateBodyScrollLock();
 }
 
 function renderCellTierTabs(cell, species, activeTierNum) {
@@ -564,10 +678,10 @@ function renderCellTierTabs(cell, species, activeTierNum) {
         src: getTataImageUrl(targetMonster.name, 'webp'),
         species: targetMonster.species,
         tier: targetMonster.tierNum,
-        player: player,
+        player,
         type: targetMonster.type,
-        level: level,
-        className: cell.className
+        level,
+        className: getCleanCellClassName(cell)
       });
 
       saveBoardState();
@@ -616,6 +730,18 @@ function renderCellLevelButtons(cell, activeLevel) {
   cellLevelGrid.appendChild(clearLvBtn);
 }
 
+cellRemoveBtn?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (!editingCell) {
+    return;
+  }
+  editingCell.innerHTML = '';
+  editingCell.className = 'cell';
+  delete editingCell.dataset.level;
+  saveBoardState();
+  closeCellEditModal();
+});
+
 cellEditClose?.addEventListener('click', (e) => {
   e.stopPropagation();
   closeCellEditModal();
@@ -634,41 +760,37 @@ document.querySelectorAll('.tier-bulk-btn').forEach(btn => {
   btn.addEventListener('click', (e) => {
     e.stopPropagation();
     const tierVal = Number(btn.dataset.tier);
-    if (!Number.isNaN(tierVal)) {
-      currentBulkTier = tierVal;
-      document.querySelectorAll('.tier-bulk-btn').forEach(b => {
-        b.classList.toggle('active', b === btn);
-      });
-      if (currentSelected && currentSelected.species !== FREE_SLOT_SPECIES) {
-        const matched = allMonsters.find(
-          m => m.species === currentSelected.species && m.tierNum === currentBulkTier
-        );
-        if (matched) {
-          currentSelected = {
+    if (Number.isNaN(tierVal)) {
+      return;
+    }
+
+    currentBulkTier = tierVal;
+    document.querySelectorAll('.tier-bulk-btn').forEach(b => {
+      b.classList.toggle('active', b === btn);
+    });
+
+    if (currentSelected && currentSelected.species !== FREE_SLOT_SPECIES) {
+      const matched = allMonsters.find(
+        m => m.species === currentSelected.species && m.tierNum === currentBulkTier
+      );
+      currentSelected = matched
+        ? {
             species: matched.species,
             tierNum: matched.tierNum,
             name: matched.name,
             imgUrl: getTataImageUrl(matched.name, 'webp'),
             type: matched.type
-          };
-          if (selectedNameEl) {
-            selectedNameEl.textContent = `${currentSelected.name} (T${currentSelected.tierNum})`;
           }
-        } else {
-          currentSelected = null;
-          if (selectedNameEl) {
-            selectedNameEl.textContent = 'なし';
-          }
-        }
-      }
-      renderMonsters();
+        : null;
     }
+
+    updateSelectedLabel();
+    renderMonsters();
   });
 });
 
 // ========================================
-// ガオデン裏技
-// 画面のどこでも1.5秒以内に7回タップ
+// ガオデン裏技（1.5秒以内に7回タップ）
 // ========================================
 const GAODEN_TAP_MAX = 7;
 const GAODEN_TAP_WINDOW = 1500;
@@ -682,15 +804,11 @@ let gaodenTapTimer = null;
 
 document.addEventListener('click', () => {
   const now = Date.now();
-
   if (gaodenTrickActivated) {
     return;
   }
 
-  if (
-    gaodenLastTapTime === 0 ||
-    now - gaodenLastTapTime > GAODEN_TAP_WINDOW
-  ) {
+  if (gaodenLastTapTime === 0 || now - gaodenLastTapTime > GAODEN_TAP_WINDOW) {
     gaodenRapidTapCount = 1;
   } else {
     gaodenRapidTapCount++;
@@ -709,33 +827,21 @@ document.addEventListener('click', () => {
 
   if (gaodenRapidTapCount >= GAODEN_TAP_MAX) {
     gaodenTrickActivated = true;
-
     gaodenRapidTapCount = 0;
     gaodenLastTapTime = 0;
-
     if (gaodenTapTimer) {
       clearTimeout(gaodenTapTimer);
       gaodenTapTimer = null;
     }
 
     let changed = false;
-
     document.querySelectorAll('#mainGrid .cell').forEach(cell => {
       const monsterEl = cell.querySelector('.placed-monster-image');
-
-      if (!monsterEl) {
+      if (!monsterEl || monsterEl.dataset.species !== GAODEN_SPECIES) {
         return;
       }
-
-      if (monsterEl.dataset.species !== GAODEN_SPECIES) {
-        return;
-      }
-
-      monsterEl.dataset.originalSrc =
-        monsterEl.dataset.src || monsterEl.src;
-
+      monsterEl.dataset.originalSrc = monsterEl.dataset.src || monsterEl.src;
       monsterEl.src = GAODEN_ACCESSORY_SRC;
-
       changed = true;
     });
 
@@ -746,7 +852,7 @@ document.addEventListener('click', () => {
 }, true);
 
 // ========================================
-// ドラッグ処理用変数＆ゴミ箱判定
+// ドラッグ処理＆ゴースト＆ゴミ箱判定
 // ========================================
 let dragRafId = null;
 let dragPendingX = 0;
@@ -754,6 +860,38 @@ let dragPendingY = 0;
 let dragUpdatePending = false;
 let currentHoveredCell = null;
 let currentHoveredTrash = null;
+
+function showDragGhost(isFree, imgUrl) {
+  if (!dragGhost) {
+    return;
+  }
+  if (isFree) {
+    dragGhost.classList.add('ghost-free-slot');
+    dragGhost.style.backgroundImage = 'none';
+    dragGhost.textContent = '自由枠';
+    dragGhost.style.display = 'flex';
+  } else {
+    dragGhost.classList.remove('ghost-free-slot');
+    dragGhost.textContent = '';
+    dragGhost.style.backgroundImage = `url(${imgUrl})`;
+    dragGhost.style.display = 'block';
+  }
+}
+
+function hideDragGhost() {
+  if (!dragGhost) {
+    return;
+  }
+  dragGhost.style.display = 'none';
+  dragGhost.classList.remove('ghost-free-slot');
+  dragGhost.textContent = '';
+}
+
+function getCleanCellClassName(cell) {
+  return Array.from(cell.classList)
+    .filter(cls => cls !== 'drag-over' && cls !== 'is-dragging-source')
+    .join(' ');
+}
 
 function getActiveTrashZones() {
   return Array.from(document.querySelectorAll('.trash-zone')).filter(el => {
@@ -770,10 +908,15 @@ function getTrashZoneAtPoint(x, y) {
       return zone;
     }
   }
-  const zones = getActiveTrashZones();
-  for (const zone of zones) {
+  const margin = 8;
+  for (const zone of getActiveTrashZones()) {
     const rect = zone.getBoundingClientRect();
-    if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+    if (
+      x >= rect.left - margin &&
+      x <= rect.right + margin &&
+      y >= rect.top - margin &&
+      y <= rect.bottom + margin
+    ) {
       return zone;
     }
   }
@@ -787,7 +930,6 @@ function scheduleDragUpdate(x, y) {
   if (dragUpdatePending) {
     return;
   }
-
   dragUpdatePending = true;
 
   dragRafId = requestAnimationFrame(() => {
@@ -798,10 +940,8 @@ function scheduleDragUpdate(x, y) {
     const currentY = dragPendingY;
 
     if (dragGhost) {
-      dragGhost.style.transform =
-        `translate3d(${currentX - 25}px, ${currentY - 25}px, 0)`;
+      dragGhost.style.transform = `translate3d(${currentX - 27}px, ${currentY - 27}px, 0)`;
     }
-
     updateHoverHighlight(currentX, currentY);
   });
 }
@@ -811,20 +951,18 @@ function cancelDragUpdate() {
     cancelAnimationFrame(dragRafId);
     dragRafId = null;
   }
-
   dragUpdatePending = false;
 }
 
 function updateHoverHighlight(x, y) {
-  const dropTarget = document.elementFromPoint(x, y);
+  const safeY = Math.max(0, y);
+  const dropTarget = document.elementFromPoint(x, safeY);
   const targetCell = dropTarget ? dropTarget.closest('.cell, .board-slot') : null;
-  const targetTrash = getTrashZoneAtPoint(x, y);
+  const targetTrash = getTrashZoneAtPoint(x, safeY);
 
   if (targetCell && mainGrid.contains(targetCell)) {
     if (currentHoveredCell !== targetCell) {
-      if (currentHoveredCell) {
-        currentHoveredCell.classList.remove('drag-over');
-      }
+      currentHoveredCell?.classList.remove('drag-over');
       targetCell.classList.add('drag-over');
       currentHoveredCell = targetCell;
     }
@@ -835,9 +973,7 @@ function updateHoverHighlight(x, y) {
 
   if (targetTrash) {
     if (currentHoveredTrash !== targetTrash) {
-      if (currentHoveredTrash) {
-        currentHoveredTrash.classList.remove('drag-over');
-      }
+      currentHoveredTrash?.classList.remove('drag-over');
       targetTrash.classList.add('drag-over');
       currentHoveredTrash = targetTrash;
     }
@@ -848,14 +984,10 @@ function updateHoverHighlight(x, y) {
 }
 
 function clearHoverHighlight() {
-  if (currentHoveredCell) {
-    currentHoveredCell.classList.remove('drag-over');
-    currentHoveredCell = null;
-  }
-  if (currentHoveredTrash) {
-    currentHoveredTrash.classList.remove('drag-over');
-    currentHoveredTrash = null;
-  }
+  currentHoveredCell?.classList.remove('drag-over');
+  currentHoveredCell = null;
+  currentHoveredTrash?.classList.remove('drag-over');
+  currentHoveredTrash = null;
   cancelDragUpdate();
 }
 
@@ -870,21 +1002,77 @@ function getMonsterType(data) {
   if (data.type) {
     return data.type;
   }
-
-  const found = allMonsters.find(m =>
-    m.species === data.species &&
-    Number(m.tierNum) === Number(data.tier)
+  const found = allMonsters.find(
+    m => m.species === data.species && Number(m.tierNum) === Number(data.tier)
   );
-
   if (found) {
     return found.type;
   }
-
-  const speciesBase = allMonsters.find(
-    m => m.species === data.species
-  );
-
+  const speciesBase = allMonsters.find(m => m.species === data.species);
   return speciesBase ? speciesBase.type : '';
+}
+
+function checkPlacementLimit(player, targetCell, targetSpecies) {
+  const existing = getCellMonsterElement(targetCell);
+  const isReplacingSelf =
+    existing &&
+    existing.dataset &&
+    existing.dataset.species === targetSpecies &&
+    (currentGridType !== '6' || existing.dataset.player === player);
+
+  if (isReplacingSelf) {
+    return true;
+  }
+
+  let totalCount = 0;
+  let p1Count = 0;
+  let p2Count = 0;
+
+  document.querySelectorAll('#mainGrid .cell').forEach(c => {
+    const im = getCellMonsterElement(c);
+    if (im) {
+      totalCount++;
+      if (im.dataset?.player === '1P') p1Count++;
+      if (im.dataset?.player === '2P') p2Count++;
+    }
+  });
+
+  if (currentGridType === '3x4' && totalCount >= 12) {
+    showToast('道場では最大12体までしか配置できません', 'warn');
+    return false;
+  }
+  if (currentGridType === '6') {
+    if (player === '1P' && p1Count >= 15) {
+      showToast('1Pは最大15体までしか配置できません', 'warn');
+      return false;
+    }
+    if (player === '2P' && p2Count >= 15) {
+      showToast('2Pは最大15体までしか配置できません', 'warn');
+      return false;
+    }
+  }
+  return true;
+}
+
+function hasDuplicateSpecies(targetSpecies, player, ignoreCells = []) {
+  if (targetSpecies === FREE_SLOT_SPECIES) {
+    return false;
+  }
+  const cells = document.querySelectorAll('#mainGrid .cell');
+  for (const c of cells) {
+    if (ignoreCells.includes(c)) {
+      continue;
+    }
+    const im = getCellMonsterElement(c);
+    if (im && im.dataset?.species === targetSpecies) {
+      if (currentGridType !== '6' || im.dataset.player === player) {
+        const playerText = currentGridType === '6' ? `[${player}] ` : '';
+        showToast(`${playerText}同じ種族のタタは既に配置されています`, 'warn');
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 // ========================================
@@ -892,77 +1080,66 @@ function getMonsterType(data) {
 // ========================================
 function setCellLevel(cell, level) {
   const oldLevel = cell.querySelector('.placed-level');
-
   if (oldLevel) {
     oldLevel.remove();
   }
 
   level = Number(level) || 0;
-
   if (level <= 0) {
     delete cell.dataset.level;
     return;
   }
-
   if (level > MAX_LEVEL) {
     level = MAX_LEVEL;
   }
 
   cell.dataset.level = String(level);
-
   const levelBadge = document.createElement('div');
-
   levelBadge.className = 'placed-level';
   levelBadge.textContent = `Lv.${level}`;
-
   cell.appendChild(levelBadge);
 }
 
 // ========================================
-// 盤面状態保存
+// 盤面状態保存・読み込み（ステージ別保持）
 // ========================================
 function saveBoardState() {
   const cellsData = [];
 
   document.querySelectorAll('#mainGrid .cell').forEach((cell, index) => {
     const monsterEl = getCellMonsterElement(cell);
-
-    if (monsterEl) {
-      const species = monsterEl.dataset ? monsterEl.dataset.species : '';
-      const tier = monsterEl.dataset ? monsterEl.dataset.tier : '';
-      const player = monsterEl.dataset ? monsterEl.dataset.player : '';
-      const type = species === FREE_SLOT_SPECIES ? '' : getMonsterType({ species, tier });
-
-      cellsData.push({
-        index: index,
-        isFreeSlot: species === FREE_SLOT_SPECIES,
-        src:
-          monsterEl.dataset && monsterEl.dataset.originalSrc
-            ? monsterEl.dataset.originalSrc
-            : (
-                monsterEl.dataset && monsterEl.dataset.src
-                  ? monsterEl.dataset.src
-                  : (monsterEl.src || '')
-              ),
-        species: species,
-        tier: tier,
-        player: player,
-        type: type,
-        level: cell.dataset.level || null,
-        className: cell.className
-      });
+    if (!monsterEl) {
+      return;
     }
+
+    const species = monsterEl.dataset ? monsterEl.dataset.species : '';
+    const tier = monsterEl.dataset ? monsterEl.dataset.tier : '';
+    const player = monsterEl.dataset ? monsterEl.dataset.player : '';
+    const type = species === FREE_SLOT_SPECIES ? '' : getMonsterType({ species, tier });
+
+    cellsData.push({
+      index,
+      isFreeSlot: species === FREE_SLOT_SPECIES,
+      src:
+        monsterEl.dataset?.originalSrc ||
+        monsterEl.dataset?.src ||
+        monsterEl.src ||
+        '',
+      species,
+      tier,
+      player,
+      type,
+      level: cell.dataset.level || null,
+      className: getCleanCellClassName(cell)
+    });
   });
 
   localStorage.setItem('monsterBoard_gridType', currentGridType);
-  localStorage.setItem('monsterBoard_cells', JSON.stringify(cellsData));
+  localStorage.setItem(getStageCellsKey(currentGridType), JSON.stringify(cellsData));
   localStorage.setItem('monsterBoard_chips', JSON.stringify(selectedChipsMap));
   localStorage.setItem('monsterBoard_protocol', JSON.stringify(selectedProtocolMap));
 }
 
-// ========================================
-// 保存状態読み込み
-// ========================================
 function normalizeChipsMap(raw) {
   const defaultMap = {
     '1P': [null, null, null],
@@ -973,73 +1150,64 @@ function normalizeChipsMap(raw) {
   }
   ['1P', '2P'].forEach(p => {
     const arr = Array.isArray(raw[p]) ? raw[p] : [];
-    defaultMap[p] = [
-      arr[0] || null,
-      arr[1] || null,
-      arr[2] || null
-    ];
+    defaultMap[p] = [arr[0] || null, arr[1] || null, arr[2] || null];
   });
   return defaultMap;
 }
 
 function loadBoardState() {
-  const savedCells = JSON.parse(
-    localStorage.getItem('monsterBoard_cells') || '[]'
-  );
+  const stageKey = getStageCellsKey(currentGridType);
+  let rawCells = localStorage.getItem(stageKey);
 
+  // 旧保存形式からの初回引き継ぎ
+  if (rawCells === null) {
+    const legacyCells = localStorage.getItem('monsterBoard_cells');
+    const legacyGrid = localStorage.getItem('monsterBoard_gridType');
+    if (legacyCells && (!legacyGrid || legacyGrid === currentGridType)) {
+      rawCells = legacyCells;
+      localStorage.setItem(stageKey, legacyCells);
+    }
+  }
+
+  const savedCells = JSON.parse(rawCells || '[]');
   savedCells.forEach(data => {
     const cell = mainGrid.children[data.index];
-
     if (cell) {
       fillCellWithMonster(cell, data);
-
       if (data.level) {
         setCellLevel(cell, data.level);
       }
     }
   });
 
-  const savedChips = JSON.parse(
-    localStorage.getItem('monsterBoard_chips') || 'null'
-  );
-
+  const savedChips = JSON.parse(localStorage.getItem('monsterBoard_chips') || 'null');
   selectedChipsMap = normalizeChipsMap(savedChips);
   applyChipsToSlots();
 
-  const savedProtocol = JSON.parse(
-    localStorage.getItem('monsterBoard_protocol') || 'null'
-  );
-
-  if (savedProtocol && typeof savedProtocol === 'object') {
-    selectedProtocolMap = {
-      '1P': savedProtocol['1P'] || null,
-      '2P': savedProtocol['2P'] || null
-    };
-  } else {
-    selectedProtocolMap = {
-      '1P': null,
-      '2P': null
-    };
-  }
+  const savedProtocol = JSON.parse(localStorage.getItem('monsterBoard_protocol') || 'null');
+  selectedProtocolMap =
+    savedProtocol && typeof savedProtocol === 'object'
+      ? {
+          '1P': savedProtocol['1P'] || null,
+          '2P': savedProtocol['2P'] || null
+        }
+      : { '1P': null, '2P': null };
 
   applyProtocolToSlot();
 }
 
 // ========================================
-// キャラクター（または自由枠）をセルへ配置
+// セルへ配置＆盤面ドラッグ（元要素保持・pointercancel対応）
 // ========================================
 function fillCellWithMonster(cell, data) {
   const isFree = data.isFreeSlot || data.species === FREE_SLOT_SPECIES;
   const type = isFree ? '' : getMonsterType(data);
+  const previousLevel = data.level || cell.dataset.level || null;
 
-  const previousLevel =
-    data.level ||
-    cell.dataset.level ||
-    null;
-
-  cell.className = data.className || 'cell';
+  cell.className = (data.className || 'cell')
+    .replace(/\b(drag-over|is-dragging-source)\b/g, '')
+    .trim();
   cell.classList.add('has-monster');
-
   delete cell.dataset.level;
 
   if (isFree) {
@@ -1075,91 +1243,91 @@ function fillCellWithMonster(cell, data) {
   }
 
   const targetEl = getCellMonsterElement(cell);
-
   if (!targetEl) {
     return;
   }
 
   targetEl.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
-
+    if (draggingItem) {
+      return;
+    }
     if (e.button !== 0 && e.pointerType === 'mouse') {
       return;
     }
 
     const pointerId = e.pointerId;
+    const pointerType = e.pointerType;
     const startX = e.clientX;
     const startY = e.clientY;
-
+    const threshold = getDragThreshold(pointerType);
+    const offsetY = getDragOffsetY(pointerType);
     let isDragging = false;
 
     const cells = Array.from(mainGrid.children);
     const sourceIndex = cells.indexOf(cell);
-
-    const species = targetEl.dataset ? targetEl.dataset.species : data.species;
-    const tier = targetEl.dataset ? targetEl.dataset.tier : data.tier;
-    const player = targetEl.dataset ? targetEl.dataset.player : data.player;
-    const monsterType = targetEl.dataset && targetEl.dataset.type ? targetEl.dataset.type : type;
+    const species = targetEl.dataset?.species || data.species;
+    const tier = targetEl.dataset?.tier || data.tier;
+    const player = targetEl.dataset?.player || data.player;
+    const monsterType = targetEl.dataset?.type || type;
     const cellLevel = cell.dataset.level || null;
+    const originalSrc = targetEl.dataset?.originalSrc || data.src;
 
     function onMove(moveEvent) {
+      if (moveEvent.pointerId !== pointerId) {
+        return;
+      }
+
       const dx = moveEvent.clientX - startX;
       const dy = moveEvent.clientY - startY;
 
-      if (!isDragging) {
-        if (dy < -4 || Math.hypot(dx, dy) > 4) {
-          isDragging = true;
-          closeCellEditModal();
+      if (!isDragging && Math.hypot(dx, dy) >= threshold) {
+        isDragging = true;
+        closeCellEditModal();
 
-          try {
-            targetEl.setPointerCapture(pointerId);
-          } catch (err) {}
-
-          draggingItem = {
-            type: 'board',
-            isFreeSlot: species === FREE_SLOT_SPECIES,
-            src: data.src,
-            species: species,
-            tier: tier,
-            player: player,
-            monsterType: monsterType,
-            level: cellLevel,
-            sourceIndex: sourceIndex,
-            sourceClassName: cell.className
-          };
-
-          if (dragGhost) {
-            if (species === FREE_SLOT_SPECIES) {
-              dragGhost.style.backgroundImage = 'none';
-            } else {
-              dragGhost.style.backgroundImage = `url(${data.src})`;
-            }
-            dragGhost.style.display = 'block';
-            dragGhost.style.left = '0px';
-            dragGhost.style.top = '0px';
-          }
-
-          scheduleDragUpdate(moveEvent.clientX, moveEvent.clientY);
-
-          cell.innerHTML = '';
-          cell.className = 'cell';
-          delete cell.dataset.level;
+        if (currentSelected) {
+          currentSelected = null;
+          updateMonsterSelectionUI();
         }
+
+        try {
+          targetEl.setPointerCapture(pointerId);
+        } catch (err) {}
+
+        draggingItem = {
+          type: 'board',
+          isFreeSlot: species === FREE_SLOT_SPECIES,
+          src: originalSrc,
+          species,
+          tier,
+          player,
+          monsterType,
+          level: cellLevel,
+          sourceIndex,
+          sourceClassName: getCleanCellClassName(cell)
+        };
+
+        cell.classList.add('is-dragging-source');
+        showDragGhost(draggingItem.isFreeSlot, originalSrc);
+        scheduleDragUpdate(moveEvent.clientX, moveEvent.clientY + offsetY);
       }
 
       if (isDragging) {
         if (moveEvent.cancelable) {
           moveEvent.preventDefault();
         }
-        scheduleDragUpdate(moveEvent.clientX, moveEvent.clientY);
+        scheduleDragUpdate(moveEvent.clientX, moveEvent.clientY + offsetY);
       }
     }
 
     function onUp(upEvent) {
+      if (upEvent.pointerId !== pointerId) {
+        return;
+      }
+
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
-
       cancelDragUpdate();
 
       try {
@@ -1169,91 +1337,80 @@ function fillCellWithMonster(cell, data) {
       clearHoverHighlight();
 
       if (!isDragging) {
-        openCellEditModal(cell);
+        if (upEvent.type !== 'pointercancel') {
+          openCellEditModal(cell);
+        }
         return;
       }
 
-      if (dragGhost) {
-        dragGhost.style.display = 'none';
+      hideDragGhost();
+      suppressNextClickUntil = Date.now() + 140;
+
+      // 中断時は絶対に削除・移動せず元へ戻す
+      if (upEvent.type === 'pointercancel') {
+        cell.classList.remove('is-dragging-source');
+        draggingItem = null;
+        return;
       }
 
-      const dropTarget = document.elementFromPoint(upEvent.clientX, upEvent.clientY);
-      const targetCell = dropTarget ? dropTarget.closest('.cell, .board-slot') : null;
-      const hitTrash = getTrashZoneAtPoint(upEvent.clientX, upEvent.clientY);
+      const dropX = upEvent.clientX;
+      const dropY = Math.max(0, upEvent.clientY + offsetY);
+      const hitTrash = getTrashZoneAtPoint(dropX, dropY);
 
       if (hitTrash) {
+        cell.innerHTML = '';
+        cell.className = 'cell';
+        delete cell.dataset.level;
         draggingItem = null;
         saveBoardState();
         return;
       }
 
-      if (!targetCell || !mainGrid.contains(targetCell)) {
-        revertToSourceCell();
+      const dropTarget = document.elementFromPoint(dropX, dropY);
+      const targetCell = dropTarget ? dropTarget.closest('.cell, .board-slot') : null;
+
+      if (!targetCell || !mainGrid.contains(targetCell) || targetCell === cell) {
+        cell.classList.remove('is-dragging-source');
+        draggingItem = null;
         return;
       }
 
-      const targetIndex = cells.indexOf(targetCell);
       const existingMonster = getCellMonsterElement(targetCell);
-
       let targetCellData = null;
 
       if (existingMonster) {
-        const exSpecies = existingMonster.dataset ? existingMonster.dataset.species : '';
-        const exTier = existingMonster.dataset ? existingMonster.dataset.tier : '';
-        const exPlayer = existingMonster.dataset ? existingMonster.dataset.player : '';
+        const exSpecies = existingMonster.dataset?.species || '';
+        const exTier = existingMonster.dataset?.tier || '';
+        const exPlayer = existingMonster.dataset?.player || '';
         targetCellData = {
           isFreeSlot: exSpecies === FREE_SLOT_SPECIES,
           src:
-            existingMonster.dataset && existingMonster.dataset.src
-              ? existingMonster.dataset.src
-              : existingMonster.src,
+            existingMonster.dataset?.originalSrc ||
+            existingMonster.dataset?.src ||
+            existingMonster.src ||
+            '',
           species: exSpecies,
           tier: exTier,
           player: exPlayer,
           type:
             exSpecies === FREE_SLOT_SPECIES
               ? ''
-              : (existingMonster.dataset && existingMonster.dataset.type
-                  ? existingMonster.dataset.type
-                  : getMonsterType({ species: exSpecies, tier: exTier })),
+              : (existingMonster.dataset?.type || getMonsterType({ species: exSpecies, tier: exTier })),
           level: targetCell.dataset.level || null,
-          className: targetCell.className
+          className: getCleanCellClassName(targetCell)
         };
       }
 
-      const targetSpecies = draggingItem.species;
-
-      if (targetSpecies !== FREE_SLOT_SPECIES) {
-        let isSpeciesOnBoard = false;
-
-        cells.forEach((c, idx) => {
-          if (idx === targetIndex || idx === sourceIndex) {
-            return;
-          }
-          const im = getCellMonsterElement(c);
-          if (im && im.dataset && im.dataset.species === targetSpecies) {
-            if (
-              currentGridType === '5' ||
-              currentGridType === '3x4' ||
-              im.dataset.player === draggingItem.player
-            ) {
-              isSpeciesOnBoard = true;
-            }
-          }
-        });
-
-        if (isSpeciesOnBoard) {
-          const playerText = currentGridType === '6' ? `[${draggingItem.player}]` : '';
-          alert(`${playerText} 同じ種族のタタは既に盤面に配置されています。`);
-          revertToSourceCell();
-          return;
-        }
+      if (hasDuplicateSpecies(draggingItem.species, draggingItem.player, [cell, targetCell])) {
+        cell.classList.remove('is-dragging-source');
+        draggingItem = null;
+        return;
       }
 
-      targetCell.className = 'cell';
-      if (currentGridType === '6') {
-        targetCell.classList.add(draggingItem.player === '1P' ? 'p1-cell' : 'p2-cell');
-      }
+      const newTargetClass =
+        currentGridType === '6'
+          ? `cell ${draggingItem.player === '1P' ? 'p1-cell' : 'p2-cell'}`
+          : 'cell';
 
       fillCellWithMonster(targetCell, {
         isFreeSlot: draggingItem.isFreeSlot,
@@ -1263,50 +1420,25 @@ function fillCellWithMonster(cell, data) {
         player: draggingItem.player,
         type: draggingItem.monsterType,
         level: draggingItem.level,
-        className: targetCell.className
+        className: newTargetClass
       });
 
-      const sourceCell = cells[sourceIndex];
-      if (targetCellData && sourceCell) {
-        fillCellWithMonster(sourceCell, targetCellData);
+      if (targetCellData) {
+        fillCellWithMonster(cell, targetCellData);
+      } else {
+        cell.innerHTML = '';
+        cell.className = 'cell';
+        delete cell.dataset.level;
       }
 
       draggingItem = null;
       saveBoardState();
     }
 
-    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointermove', onMove, { passive: false });
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onUp);
   });
-}
-
-// ========================================
-// ドラッグしたキャラを元へ戻す
-// ========================================
-function revertToSourceCell() {
-  if (!draggingItem || draggingItem.type !== 'board') {
-    return;
-  }
-
-  const cells = Array.from(mainGrid.children);
-  const sourceCell = cells[draggingItem.sourceIndex];
-
-  if (sourceCell) {
-    fillCellWithMonster(sourceCell, {
-      isFreeSlot: draggingItem.isFreeSlot,
-      src: draggingItem.src,
-      species: draggingItem.species,
-      tier: draggingItem.tier,
-      player: draggingItem.player,
-      type: draggingItem.monsterType,
-      level: draggingItem.level,
-      className: draggingItem.sourceClassName
-    });
-  }
-
-  draggingItem = null;
-  saveBoardState();
 }
 
 // ========================================
@@ -1352,12 +1484,8 @@ function buildBoard(gridType) {
   mainGrid.innerHTML = '';
 
   let totalCells = 25;
-  if (gridType === '6') {
-    totalCells = 36;
-  }
-  if (gridType === '3x4') {
-    totalCells = 12;
-  }
+  if (gridType === '6') totalCells = 36;
+  if (gridType === '3x4') totalCells = 12;
 
   for (let i = 0; i < totalCells; i++) {
     const cell = document.createElement('div');
@@ -1365,275 +1493,215 @@ function buildBoard(gridType) {
 
     cell.addEventListener('click', (e) => {
       e.stopPropagation();
-
-      if (!currentSelected) {
+      if (Date.now() < suppressNextClickUntil || !currentSelected) {
         return;
       }
 
       const targetSpecies = currentSelected.species;
       const targetTier = currentSelected.tierNum;
       const isFree = targetSpecies === FREE_SLOT_SPECIES;
+      const player = gridType === '6' ? currentPlayer : '1P';
 
-      let totalCount = 0;
-      let p1Count = 0;
-      let p2Count = 0;
-
-      document.querySelectorAll('#mainGrid .cell').forEach(c => {
-        const im = getCellMonsterElement(c);
-        if (im) {
-          totalCount++;
-          if (im.dataset && im.dataset.player === '1P') {
-            p1Count++;
-          }
-          if (im.dataset && im.dataset.player === '2P') {
-            p2Count++;
-          }
-        }
-      });
-
-      const existingImg = getCellMonsterElement(cell);
-      const isReplacingSelf =
-        existingImg &&
-        existingImg.dataset &&
-        existingImg.dataset.species === targetSpecies &&
-        (gridType !== '6' || existingImg.dataset.player === currentPlayer);
-
-      if (!isReplacingSelf) {
-        if (gridType === '3x4' && totalCount >= 12) {
-          alert('道場では最大12体までしか配置できません。');
-          return;
-        }
-        if (gridType === '6') {
-          if (currentPlayer === '1P' && p1Count >= 15) {
-            alert('1Pは最大15体までしか配置できません。');
-            return;
-          }
-          if (currentPlayer === '2P' && p2Count >= 15) {
-            alert('2Pは最大15体までしか配置できません。');
-            return;
-          }
-        }
+      if (!checkPlacementLimit(player, cell, targetSpecies)) {
+        return;
       }
-
-      if (!isFree) {
-        let isSpeciesOnBoard = false;
-
-        document.querySelectorAll('#mainGrid .cell').forEach(c => {
-          const im = getCellMonsterElement(c);
-          if (im && im.dataset && im.dataset.species === targetSpecies) {
-            if (gridType !== '6' || im.dataset.player === currentPlayer) {
-              if (c !== cell) {
-                isSpeciesOnBoard = true;
-              }
-            }
-          }
-        });
-
-        if (isSpeciesOnBoard) {
-          const playerText = gridType === '6' ? `[${currentPlayer}]` : '';
-          alert(`${playerText} 同じ種族のタタは既に盤面に配置されています。`);
-          return;
-        }
+      if (!isFree && hasDuplicateSpecies(targetSpecies, player, [cell])) {
+        return;
       }
 
       const newCellClassName =
-        'cell ' + (gridType === '6' ? (currentPlayer === '1P' ? 'p1-cell' : 'p2-cell') : '');
+        gridType === '6'
+          ? `cell ${currentPlayer === '1P' ? 'p1-cell' : 'p2-cell'}`
+          : 'cell';
 
       fillCellWithMonster(cell, {
         isFreeSlot: isFree,
         src: currentSelected.imgUrl,
         species: targetSpecies,
         tier: targetTier,
-        player: gridType === '6' ? currentPlayer : '1P',
+        player,
         type: isFree ? '' : (currentSelected.type || getMonsterType({ species: targetSpecies, tier: targetTier })),
-        className: newCellClassName.trim()
+        className: newCellClassName
       });
 
       currentSelected = null;
-      if (selectedNameEl) {
-        selectedNameEl.textContent = 'なし';
-      }
-
+      updateMonsterSelectionUI();
       saveBoardState();
-      renderMonsters();
     });
 
     mainGrid.appendChild(cell);
   }
 
   loadBoardState();
+  requestAnimationFrame(updateScrollLaneThumb);
 }
 
 // ========================================
-// モンスター一覧（一括T対応＋自由枠追加・該当Tなしは非表示）
+// タタ選択一覧（パレットからの即ドラッグ対応）
 // ========================================
-function renderMonsters() {
-  monsterGrid.innerHTML = '';
+function attachPalettePointerHandlers(itemEl, paletteItemData) {
+  const isFree = paletteItemData.species === FREE_SLOT_SPECIES;
 
-  // 先頭に「自由枠」アイテムを追加
-  const freeItem = document.createElement('div');
-  freeItem.className = 'monster-item free-slot-item';
-  freeItem.style.touchAction = 'none';
-  if (currentSelected && currentSelected.species === FREE_SLOT_SPECIES) {
-    freeItem.classList.add('active');
-  }
-  freeItem.innerHTML = `
-    <div class="free-slot-icon">＋</div>
-    <div class="monster-name">自由枠</div>
-  `;
-
-  freeItem.addEventListener('pointerdown', (e) => {
+  itemEl.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
+    if (draggingItem) {
+      return;
+    }
     if (e.button !== 0 && e.pointerType === 'mouse') {
       return;
     }
 
     const pointerId = e.pointerId;
+    const pointerType = e.pointerType;
     const startX = e.clientX;
     const startY = e.clientY;
+    const threshold = getDragThreshold(pointerType);
+    const offsetY = getDragOffsetY(pointerType);
     let isDragging = false;
 
     function onMove(moveEvent) {
+      if (moveEvent.pointerId !== pointerId) {
+        return;
+      }
+
       const dx = moveEvent.clientX - startX;
       const dy = moveEvent.clientY - startY;
-      if (!isDragging && Math.hypot(dx, dy) > 4) {
+
+      if (!isDragging && Math.hypot(dx, dy) >= threshold) {
         isDragging = true;
+
+        // ドラッグ開始時は選択状態を解除し、終了後の誤配置を防ぐ
+        if (currentSelected) {
+          currentSelected = null;
+          updateMonsterSelectionUI();
+        }
+
         try {
-          freeItem.setPointerCapture(pointerId);
+          itemEl.setPointerCapture(pointerId);
         } catch (err) {}
 
         draggingItem = {
           type: 'palette',
-          isFreeSlot: true,
-          src: '',
-          species: FREE_SLOT_SPECIES,
-          tier: '',
+          isFreeSlot: isFree,
+          src: paletteItemData.imgUrl,
+          species: paletteItemData.species,
+          tier: paletteItemData.tierNum,
           player: currentGridType === '6' ? currentPlayer : '1P',
-          monsterType: ''
+          monsterType: paletteItemData.type
         };
 
-        if (dragGhost) {
-          dragGhost.style.backgroundImage = 'none';
-          dragGhost.style.display = 'block';
-          dragGhost.style.left = '0px';
-          dragGhost.style.top = '0px';
-        }
-        scheduleDragUpdate(moveEvent.clientX, moveEvent.clientY);
+        showDragGhost(isFree, paletteItemData.imgUrl);
+        scheduleDragUpdate(moveEvent.clientX, moveEvent.clientY + offsetY);
       }
 
       if (isDragging) {
         if (moveEvent.cancelable) {
           moveEvent.preventDefault();
         }
-        scheduleDragUpdate(moveEvent.clientX, moveEvent.clientY);
+        scheduleDragUpdate(moveEvent.clientX, moveEvent.clientY + offsetY);
       }
     }
 
     function onUp(upEvent) {
+      if (upEvent.pointerId !== pointerId) {
+        return;
+      }
+
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
       cancelDragUpdate();
+
       try {
-        freeItem.releasePointerCapture(pointerId);
+        itemEl.releasePointerCapture(pointerId);
       } catch (err) {}
+
       clearHoverHighlight();
 
       if (!isDragging) {
-        if (currentSelected && currentSelected.species === FREE_SLOT_SPECIES) {
-          currentSelected = null;
-          if (selectedNameEl) {
-            selectedNameEl.textContent = 'なし';
-          }
-        } else {
-          currentSelected = {
-            species: FREE_SLOT_SPECIES,
-            tierNum: '',
-            name: '自由枠',
-            imgUrl: '',
-            type: ''
-          };
-          if (selectedNameEl) {
-            selectedNameEl.textContent = '自由枠';
-          }
+        if (upEvent.type !== 'pointercancel') {
+          const isSame =
+            currentSelected &&
+            currentSelected.species === paletteItemData.species &&
+            (isFree || currentSelected.tierNum === paletteItemData.tierNum);
+          currentSelected = isSame ? null : paletteItemData;
+          updateMonsterSelectionUI();
         }
-        renderMonsters();
         return;
       }
 
-      if (dragGhost) {
-        dragGhost.style.display = 'none';
+      hideDragGhost();
+      suppressNextClickUntil = Date.now() + 140;
+
+      if (upEvent.type === 'pointercancel') {
+        draggingItem = null;
+        return;
       }
 
-      const dropTarget = document.elementFromPoint(upEvent.clientX, upEvent.clientY);
+      const dropX = upEvent.clientX;
+      const dropY = Math.max(0, upEvent.clientY + offsetY);
+      const dropTarget = document.elementFromPoint(dropX, dropY);
       const targetCell = dropTarget ? dropTarget.closest('.cell, .board-slot') : null;
-      const cells = Array.from(mainGrid.children);
 
       if (targetCell && mainGrid.contains(targetCell)) {
-        const existingMonster = getCellMonsterElement(targetCell);
-        const isReplacingSelf = existingMonster && existingMonster.dataset?.species === FREE_SLOT_SPECIES;
+        if (
+          checkPlacementLimit(draggingItem.player, targetCell, draggingItem.species) &&
+          !hasDuplicateSpecies(draggingItem.species, draggingItem.player, [targetCell])
+        ) {
+          const newCellClassName =
+            currentGridType === '6'
+              ? `cell ${draggingItem.player === '1P' ? 'p1-cell' : 'p2-cell'}`
+              : 'cell';
 
-        if (!isReplacingSelf) {
-          let totalCount = 0;
-          let p1Count = 0;
-          let p2Count = 0;
-          cells.forEach(c => {
-            const im = getCellMonsterElement(c);
-            if (im) {
-              totalCount++;
-              if (im.dataset?.player === '1P') p1Count++;
-              if (im.dataset?.player === '2P') p2Count++;
-            }
+          fillCellWithMonster(targetCell, {
+            isFreeSlot: isFree,
+            src: draggingItem.src,
+            species: draggingItem.species,
+            tier: draggingItem.tier,
+            player: draggingItem.player,
+            type: draggingItem.monsterType,
+            className: newCellClassName
           });
 
-          if (currentGridType === '3x4' && totalCount >= 12) {
-            alert('道場では最大12体までしか配置できません。');
-            draggingItem = null;
-            return;
-          }
-          if (currentGridType === '6') {
-            if (draggingItem.player === '1P' && p1Count >= 15) {
-              alert('1Pは最大15体までしか配置できません。');
-              draggingItem = null;
-              return;
-            }
-            if (draggingItem.player === '2P' && p2Count >= 15) {
-              alert('2Pは最大15体までしか配置できません。');
-              draggingItem = null;
-              return;
-            }
-          }
+          saveBoardState();
         }
-
-        targetCell.className = 'cell';
-        if (currentGridType === '6') {
-          targetCell.classList.add(draggingItem.player === '1P' ? 'p1-cell' : 'p2-cell');
-        }
-
-        fillCellWithMonster(targetCell, {
-          isFreeSlot: true,
-          src: '',
-          species: FREE_SLOT_SPECIES,
-          tier: '',
-          player: draggingItem.player,
-          type: '',
-          className: targetCell.className
-        });
-
-        saveBoardState();
       }
 
       draggingItem = null;
     }
 
-    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointermove', onMove, { passive: false });
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onUp);
   });
+}
 
+function renderMonsters() {
+  if (!monsterGrid) {
+    return;
+  }
+  monsterGrid.innerHTML = '';
+
+  // 先頭に「自由枠」アイテムを追加
+  const freeItem = document.createElement('div');
+  freeItem.className = 'monster-item free-slot-item';
+  freeItem.dataset.species = FREE_SLOT_SPECIES;
+  freeItem.dataset.tier = '';
+  freeItem.innerHTML = `
+    <div class="free-slot-icon">＋</div>
+    <div class="monster-name">自由枠</div>
+  `;
+
+  attachPalettePointerHandlers(freeItem, {
+    species: FREE_SLOT_SPECIES,
+    tierNum: '',
+    name: '自由枠',
+    imgUrl: '',
+    type: ''
+  });
   monsterGrid.appendChild(freeItem);
 
-  // currentBulkTier に該当する種族のみ表示（該当Tがなければ非表示）
+  // currentBulkTier に該当する種族のみ表示
   speciesList.forEach(species => {
     const monsterObj = allMonsters.find(
       m => m.species === species && m.tierNum === currentBulkTier
@@ -1651,407 +1719,208 @@ function renderMonsters() {
     const item = document.createElement('div');
     item.className = 'monster-item';
     item.dataset.attr = monsterObj.attr;
-    item.style.touchAction = 'none';
-
-    if (
-      currentSelected &&
-      currentSelected.species === species &&
-      currentSelected.tierNum === currentBulkTier
-    ) {
-      item.classList.add('active');
-    }
+    item.dataset.species = monsterObj.species;
+    item.dataset.tier = String(monsterObj.tierNum);
 
     item.innerHTML = `
-      <img class="monster-type-icon" src="${typeImgUrl}" alt="${monsterObj.type}" onerror="this.style.display='none'" draggable="false">
-      <img class="monster-thumb" src="${imgUrl}" alt="${name}" draggable="false" onerror="if(!this.dataset.retry){this.dataset.retry=1;this.src='${pngFallbackUrl}';}else if(this.dataset.retry=='1'){this.dataset.retry=2;this.src='${jpgFallbackUrl}';}else{this.outerHTML='<div class=\\'no-image-badge\\'>🌸 no image 🌸</div>';}">
+      <img class="monster-type-icon" src="${typeImgUrl}" alt="${monsterObj.type}" loading="lazy" decoding="async" onerror="this.style.display='none'" draggable="false">
+      <img class="monster-thumb" src="${imgUrl}" alt="${name}" loading="lazy" decoding="async" draggable="false" onerror="if(!this.dataset.retry){this.dataset.retry=1;this.src='${pngFallbackUrl}';}else if(this.dataset.retry=='1'){this.dataset.retry=2;this.src='${jpgFallbackUrl}';}else{this.outerHTML='<div class=\\'no-image-badge\\'>🌸 no image 🌸</div>';}">
       <div class="monster-name">${name}</div>
     `;
 
-    item.addEventListener('pointerdown', (e) => {
-      e.stopPropagation();
-
-      if (e.button !== 0 && e.pointerType === 'mouse') {
-        return;
-      }
-
-      const pointerId = e.pointerId;
-      const startX = e.clientX;
-      const startY = e.clientY;
-      let isDragging = false;
-
-      const paletteItemData = {
-        species: monsterObj.species,
-        tierNum: monsterObj.tierNum,
-        name: monsterObj.name,
-        imgUrl: imgUrl,
-        type: monsterObj.type
-      };
-
-      function onMove(moveEvent) {
-        const dx = moveEvent.clientX - startX;
-        const dy = moveEvent.clientY - startY;
-
-        if (!isDragging && Math.hypot(dx, dy) > 4) {
-          isDragging = true;
-
-          try {
-            item.setPointerCapture(pointerId);
-          } catch (err) {}
-
-          draggingItem = {
-            type: 'palette',
-            isFreeSlot: false,
-            src: paletteItemData.imgUrl,
-            species: paletteItemData.species,
-            tier: paletteItemData.tierNum,
-            player: currentGridType === '6' ? currentPlayer : '1P',
-            monsterType: paletteItemData.type
-          };
-
-          if (dragGhost) {
-            dragGhost.style.backgroundImage = `url(${paletteItemData.imgUrl})`;
-            dragGhost.style.display = 'block';
-            dragGhost.style.left = '0px';
-            dragGhost.style.top = '0px';
-          }
-
-          scheduleDragUpdate(moveEvent.clientX, moveEvent.clientY);
-        }
-
-        if (isDragging) {
-          if (moveEvent.cancelable) {
-            moveEvent.preventDefault();
-          }
-          scheduleDragUpdate(moveEvent.clientX, moveEvent.clientY);
-        }
-      }
-
-      function onUp(upEvent) {
-        window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
-        window.removeEventListener('pointercancel', onUp);
-        cancelDragUpdate();
-
-        try {
-          item.releasePointerCapture(pointerId);
-        } catch (err) {}
-
-        clearHoverHighlight();
-
-        if (!isDragging) {
-          if (
-            currentSelected &&
-            currentSelected.species === species &&
-            currentSelected.tierNum === currentBulkTier
-          ) {
-            currentSelected = null;
-          } else {
-            currentSelected = paletteItemData;
-          }
-
-          renderMonsters();
-
-          if (selectedNameEl) {
-            selectedNameEl.textContent = currentSelected
-              ? `${currentSelected.name} (T${currentSelected.tierNum})`
-              : 'なし';
-          }
-          return;
-        }
-
-        if (dragGhost) {
-          dragGhost.style.display = 'none';
-        }
-
-        const dropTarget = document.elementFromPoint(upEvent.clientX, upEvent.clientY);
-        const targetCell = dropTarget ? dropTarget.closest('.cell, .board-slot') : null;
-        const cells = Array.from(mainGrid.children);
-
-        if (targetCell && mainGrid.contains(targetCell)) {
-          const targetIndex = cells.indexOf(targetCell);
-          const existingMonster = getCellMonsterElement(targetCell);
-          const targetSpecies = draggingItem.species;
-
-          let totalCount = 0;
-          let p1Count = 0;
-          let p2Count = 0;
-
-          cells.forEach(c => {
-            const im = getCellMonsterElement(c);
-            if (im) {
-              totalCount++;
-              if (im.dataset?.player === '1P') p1Count++;
-              if (im.dataset?.player === '2P') p2Count++;
-            }
-          });
-
-          const isReplacingSelf =
-            existingMonster &&
-            existingMonster.dataset &&
-            existingMonster.dataset.species === targetSpecies &&
-            (currentGridType !== '6' || existingMonster.dataset.player === draggingItem.player);
-
-          if (!isReplacingSelf) {
-            if (currentGridType === '3x4' && totalCount >= 12) {
-              alert('道場では最大12体までしか配置できません。');
-              draggingItem = null;
-              return;
-            }
-            if (currentGridType === '6') {
-              if (draggingItem.player === '1P' && p1Count >= 15) {
-                alert('1Pは最大15体までしか配置できません。');
-                draggingItem = null;
-                return;
-              }
-              if (draggingItem.player === '2P' && p2Count >= 15) {
-                alert('2Pは最大15体までしか配置できません。');
-                draggingItem = null;
-                return;
-              }
-            }
-          }
-
-          let isSpeciesOnBoard = false;
-
-          cells.forEach((c, idx) => {
-            if (idx === targetIndex) {
-              return;
-            }
-            const im = getCellMonsterElement(c);
-            if (im && im.dataset && im.dataset.species === targetSpecies) {
-              if (currentGridType !== '6' || im.dataset.player === draggingItem.player) {
-                isSpeciesOnBoard = true;
-              }
-            }
-          });
-
-          if (isSpeciesOnBoard) {
-            const playerText = currentGridType === '6' ? `[${draggingItem.player}]` : '';
-            alert(`${playerText} 同じ種族のタタは既に盤面に配置されています。`);
-            draggingItem = null;
-            return;
-          }
-
-          targetCell.className = 'cell';
-          if (currentGridType === '6') {
-            targetCell.classList.add(draggingItem.player === '1P' ? 'p1-cell' : 'p2-cell');
-          }
-
-          fillCellWithMonster(targetCell, {
-            isFreeSlot: false,
-            src: draggingItem.src,
-            species: draggingItem.species,
-            tier: draggingItem.tier,
-            player: draggingItem.player,
-            type: draggingItem.monsterType,
-            className: targetCell.className
-          });
-
-          saveBoardState();
-        }
-
-        draggingItem = null;
-      }
-
-      window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
-      window.addEventListener('pointercancel', onUp);
+    attachPalettePointerHandlers(item, {
+      species: monsterObj.species,
+      tierNum: monsterObj.tierNum,
+      name: monsterObj.name,
+      imgUrl,
+      type: monsterObj.type
     });
 
     monsterGrid.appendChild(item);
   });
 
-  updateScrollLaneThumb();
+  updateMonsterSelectionUI();
+  requestAnimationFrame(updateScrollLaneThumb);
 }
 
 // ========================================
-// アプリ全体クリック
+// アプリ全体クリック（選択解除）
 // ========================================
-document
-  .getElementById('appContainer')
-  ?.addEventListener('click', (e) => {
-    if (
-      !e.target.closest('.cell, .board-slot') &&
-      !e.target.closest('.monster-item') &&
-      !e.target.closest('.tier-bulk-btn')
-    ) {
-      if (currentSelected) {
-        currentSelected = null;
-        if (selectedNameEl) {
-          selectedNameEl.textContent = 'なし';
-        }
-        renderMonsters();
-      }
+document.getElementById('appContainer')?.addEventListener('click', (e) => {
+  if (Date.now() < suppressNextClickUntil) {
+    return;
+  }
+  if (
+    !e.target.closest('.cell, .board-slot') &&
+    !e.target.closest('.monster-item') &&
+    !e.target.closest('.tier-bulk-btn') &&
+    !e.target.closest('.scroll-lane') &&
+    !e.target.closest('.trash-zone') &&
+    !e.target.closest('.player-btn')
+  ) {
+    if (currentSelected) {
+      currentSelected = null;
+      updateMonsterSelectionUI();
     }
+  }
+});
+
+// ========================================
+// 盤面クリア（現在表示中のステージのみ）
+// ========================================
+document.getElementById('clearBtn')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+
+  currentSelected = null;
+  closeCellEditModal();
+
+  document.querySelectorAll('#mainGrid .cell').forEach(cell => {
+    cell.innerHTML = '';
+    cell.className = 'cell';
+    delete cell.dataset.level;
   });
 
-// ========================================
-// 盤面クリア
-// ========================================
-document
-  .getElementById('clearBtn')
-  ?.addEventListener('click', (e) => {
-    e.stopPropagation();
+  localStorage.removeItem(getStageCellsKey(currentGridType));
 
-    currentSelected = null;
-    closeCellEditModal();
-
-    if (selectedNameEl) {
-      selectedNameEl.textContent = 'なし';
-    }
-
-    document.querySelectorAll('.cell').forEach(cell => {
-      cell.innerHTML = '';
-      cell.className = 'cell';
-      delete cell.dataset.level;
-    });
-
-    localStorage.removeItem('monsterBoard_cells');
+  if (currentGridType === '6') {
     localStorage.removeItem('monsterBoard_chips');
     localStorage.removeItem('monsterBoard_protocol');
-
-    selectedChipsMap = {
-      '1P': [null, null, null],
-      '2P': [null, null, null]
-    };
-
-    selectedProtocolMap = {
-      '1P': null,
-      '2P': null
-    };
-
+    selectedChipsMap = { '1P': [null, null, null], '2P': [null, null, null] };
+    selectedProtocolMap = { '1P': null, '2P': null };
     applyChipsToSlots();
     applyProtocolToSlot();
-    renderMonsters();
-  });
+  }
+
+  updateMonsterSelectionUI();
+  showToast('盤面をクリアしました');
+});
 
 // ========================================
-// 画像保存（タイトル）
+// 画像保存
 // ========================================
-document
-  .getElementById('saveBtn')
-  ?.addEventListener('click', async (e) => {
-    e.preventDefault();
+document.getElementById('saveBtn')?.addEventListener('click', async (e) => {
+  e.preventDefault();
 
-    const boardFrame = document.getElementById('boardFrame');
-    const appTitleInput = document.getElementById('appTitleInput');
-    const playerSwitchContainer = document.getElementById('playerSwitchContainer');
+  const saveBtn = e.currentTarget;
+  const appTitleInput = document.getElementById('appTitleInput');
 
-    if (!boardFrame) {
-      alert('盤面が見つかりません。');
+  if (!boardFrame) {
+    showToast('盤面が見つかりません', 'warn');
+    return;
+  }
+
+  if (currentGridType === '5') {
+    const normalStageCount = Array.from(
+      document.querySelectorAll('#mainGrid .cell')
+    ).filter(cell => getCellMonsterElement(cell)).length;
+
+    if (normalStageCount > 15) {
+      showToast(
+        `ノーマルは最大15体までです（現在${normalStageCount}体）`,
+        'warn'
+      );
       return;
     }
+  }
 
-    if (currentGridType === '5') {
-      const normalStageCount =
-        Array.from(document.querySelectorAll('#mainGrid .cell'))
-          .filter(cell => getCellMonsterElement(cell)).length;
+  const titleText = appTitleInput?.value?.trim() || 'タタ配置ツール';
+  const isLightTheme = document.body.classList.contains('theme-light');
+  const captureBackground = isLightTheme ? '#f1f5f9' : '#181a29';
+  const captureText = isLightTheme ? '#26364b' : '#f8fafc';
+  const isCompactDevice =
+    window.innerWidth <= 600 || window.matchMedia('(pointer: coarse)').matches;
 
-      if (normalStageCount > 15) {
-        alert(
-          `ノーマルステージは最大15体までです。\n現在 ${normalStageCount}体配置されています。\n${normalStageCount - 15}体減らしてから画像化してください。`
-        );
-        return;
-      }
-    }
+  saveBtn.disabled = true;
+  const originalLabel = saveBtn.textContent;
+  saveBtn.textContent = '保存中...';
 
-    const titleText = appTitleInput?.value?.trim() || 'タタ配置ツール';
-    const isLightTheme = document.body.classList.contains('theme-light');
-    const captureBackground = isLightTheme ? '#f1f5f9' : '#181a29';
-    const captureText = isLightTheme ? '#26364b' : '#f8fafc';
+  if (playerSwitchContainer) {
+    playerSwitchContainer.style.visibility = 'hidden';
+  }
 
-    if (playerSwitchContainer) {
-      playerSwitchContainer.style.visibility = 'hidden';
-    }
+  const captureContainer = document.createElement('div');
+  captureContainer.style.position = 'absolute';
+  captureContainer.style.left = '-99999px';
+  captureContainer.style.top = '0';
+  captureContainer.style.width = `${boardFrame.offsetWidth}px`;
+  captureContainer.style.backgroundColor = captureBackground;
+  captureContainer.style.zIndex = '-1';
+  captureContainer.style.boxSizing = 'border-box';
 
-    const captureContainer = document.createElement('div');
-    captureContainer.style.position = 'absolute';
-    captureContainer.style.left = '-99999px';
-    captureContainer.style.top = '0';
-    captureContainer.style.width = `${boardFrame.offsetWidth}px`;
-    captureContainer.style.backgroundColor = captureBackground;
-    captureContainer.style.zIndex = '-1';
-    captureContainer.style.boxSizing = 'border-box';
+  const captureTitle = document.createElement('div');
+  captureTitle.textContent = titleText;
+  captureTitle.style.width = '100%';
+  captureTitle.style.backgroundColor = captureBackground;
+  captureTitle.style.color = captureText;
+  captureTitle.style.fontSize = '18px';
+  captureTitle.style.fontWeight = 'bold';
+  captureTitle.style.lineHeight = '1.4';
+  captureTitle.style.padding = '8px 12px';
+  captureTitle.style.textAlign = 'center';
+  captureTitle.style.boxSizing = 'border-box';
+  captureTitle.style.borderRadius = '8px 8px 0 0';
+  captureTitle.style.overflow = 'hidden';
+  captureTitle.style.wordBreak = 'break-word';
 
-    const captureTitle = document.createElement('div');
-    captureTitle.textContent = titleText;
-    captureTitle.style.width = '100%';
-    captureTitle.style.backgroundColor = captureBackground;
-    captureTitle.style.color = captureText;
-    captureTitle.style.fontSize = '18px';
-    captureTitle.style.fontWeight = 'bold';
-    captureTitle.style.lineHeight = '1.4';
-    captureTitle.style.padding = '8px 12px';
-    captureTitle.style.textAlign = 'center';
-    captureTitle.style.boxSizing = 'border-box';
-    captureTitle.style.borderRadius = '8px 8px 0 0';
-    captureTitle.style.overflow = 'hidden';
-    captureTitle.style.wordBreak = 'break-word';
+  const boardClone = boardFrame.cloneNode(true);
+  boardClone.querySelectorAll('.cell').forEach(cell => {
+    cell.classList.remove('drag-over', 'is-dragging-source');
+    cell.style.aspectRatio = '1 / 1';
+    cell.style.display = 'flex';
+    cell.style.alignItems = 'center';
+    cell.style.justifyContent = 'center';
 
-    const boardClone = boardFrame.cloneNode(true);
-    const cells = boardClone.querySelectorAll('.cell');
-
-    cells.forEach(cell => {
-      cell.style.aspectRatio = '1 / 1';
-      cell.style.display = 'flex';
-      cell.style.alignItems = 'center';
-      cell.style.justifyContent = 'center';
-
-      const img = cell.querySelector('.placed-monster-image');
-      if (img) {
-        img.style.maxWidth = '100%';
-        img.style.maxHeight = '100%';
-        img.style.width = 'auto';
-        img.style.height = 'auto';
-        img.style.objectFit = 'contain';
-        img.style.display = 'block';
-        img.style.margin = 'auto';
-      }
-    });
-
-    captureContainer.appendChild(captureTitle);
-    captureContainer.appendChild(boardClone);
-    document.body.appendChild(captureContainer);
-
-    await new Promise(resolve =>
-      requestAnimationFrame(() => setTimeout(resolve, 50))
-    );
-
-    try {
-      const canvas = await html2canvas(captureContainer, {
-        backgroundColor: captureBackground,
-        scale: 3,
-        useCORS: true,
-        logging: false
-      });
-
-      captureContainer.remove();
-
-      if (playerSwitchContainer) {
-        playerSwitchContainer.style.visibility = '';
-      }
-
-      const imageURL = canvas.toDataURL('image/webp', 0.98);
-      const downloadLink = document.createElement('a');
-      downloadLink.href = imageURL;
-      downloadLink.download = `${titleText}-${currentGridType}.webp`;
-      document.body.appendChild(downloadLink);
-      downloadLink.click();
-      document.body.removeChild(downloadLink);
-    } catch (err) {
-      console.error('画像保存エラー:', err);
-      alert('画像の保存に失敗しました。');
-      if (playerSwitchContainer) {
-        playerSwitchContainer.style.visibility = '';
-      }
-      if (document.body.contains(captureContainer)) {
-        captureContainer.remove();
-      }
+    const img = cell.querySelector('.placed-monster-image');
+    if (img) {
+      img.style.maxWidth = '100%';
+      img.style.maxHeight = '100%';
+      img.style.width = 'auto';
+      img.style.height = 'auto';
+      img.style.objectFit = 'contain';
+      img.style.display = 'block';
+      img.style.margin = 'auto';
     }
   });
 
+  captureContainer.appendChild(captureTitle);
+  captureContainer.appendChild(boardClone);
+  document.body.appendChild(captureContainer);
+
+  await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 50)));
+
+  try {
+    const canvas = await html2canvas(captureContainer, {
+      backgroundColor: captureBackground,
+      scale: isCompactDevice ? 2 : 3,
+      useCORS: true,
+      logging: false
+    });
+
+    const imageURL = canvas.toDataURL('image/webp', 0.96);
+    const downloadLink = document.createElement('a');
+    downloadLink.href = imageURL;
+    downloadLink.download = `${titleText}-${currentGridType}.webp`;
+    document.body.appendChild(downloadLink);
+    downloadLink.click();
+    document.body.removeChild(downloadLink);
+    showToast('画像を保存しました');
+  } catch (err) {
+    console.error('画像保存エラー:', err);
+    showToast('画像の保存に失敗しました', 'warn');
+  } finally {
+    if (document.body.contains(captureContainer)) {
+      captureContainer.remove();
+    }
+    if (playerSwitchContainer) {
+      playerSwitchContainer.style.visibility = '';
+    }
+    saveBtn.disabled = false;
+    saveBtn.textContent = originalLabel;
+  }
+});
+
 // ========================================
-// 1P / 2P切り替え
+// 1P / 2P 切り替え
 // ========================================
 btn1P?.addEventListener('click', (e) => {
   e.stopPropagation();
@@ -2095,11 +1964,13 @@ applyAppTheme(savedTheme === 'light' ? 'light' : 'dark');
 menuOpenBtn?.addEventListener('click', (e) => {
   e.stopPropagation();
   drawerOverlay?.classList.add('open');
+  updateBodyScrollLock();
 });
 
 drawerOverlay?.addEventListener('click', (e) => {
   if (e.target === drawerOverlay) {
     drawerOverlay.classList.remove('open');
+    updateBodyScrollLock();
   }
 });
 
@@ -2108,26 +1979,12 @@ drawerMenu?.addEventListener('click', (e) => {
 });
 
 function switchStage(targetGrid) {
-  if (currentGridType !== targetGrid) {
-    localStorage.removeItem('monsterBoard_cells');
-    localStorage.removeItem('monsterBoard_chips');
-    localStorage.removeItem('monsterBoard_protocol');
-    selectedChipsMap = {
-      '1P': [null, null, null],
-      '2P': [null, null, null]
-    };
-    selectedProtocolMap = {
-      '1P': null,
-      '2P': null
-    };
-  }
   currentSelected = null;
-  if (selectedNameEl) {
-    selectedNameEl.textContent = 'なし';
-  }
+  localStorage.setItem('monsterBoard_gridType', targetGrid);
   buildBoard(targetGrid);
   renderMonsters();
   drawerOverlay?.classList.remove('open');
+  updateBodyScrollLock();
 }
 
 normalStageBtn?.addEventListener('click', () => switchStage('5'));
@@ -2153,6 +2010,7 @@ function openHelpWindow() {
   }
   helpOverlay.classList.add('open');
   helpOverlay.setAttribute('aria-hidden', 'false');
+  updateBodyScrollLock();
   helpCloseBtn?.focus();
 }
 
@@ -2162,6 +2020,7 @@ function closeHelpWindow() {
   }
   helpOverlay.classList.remove('open');
   helpOverlay.setAttribute('aria-hidden', 'true');
+  updateBodyScrollLock();
   helpOpenBtn?.focus();
 }
 
@@ -2189,6 +2048,9 @@ document.addEventListener('keydown', (e) => {
       closeCellEditModal();
     } else if (helpOverlay?.classList.contains('open')) {
       closeHelpWindow();
+    } else if (drawerOverlay?.classList.contains('open')) {
+      drawerOverlay.classList.remove('open');
+      updateBodyScrollLock();
     }
   }
 });
