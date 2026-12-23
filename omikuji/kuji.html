@@ -124,11 +124,6 @@
             <span id="btnStartText">新春おみくじレース開始！</span>
           </button>
 
-          <button id="btnResetRace" type="button" class="btn-monsaba bg-gradient-to-b from-amber-300 to-amber-400 text-[#2c1810] font-extrabold px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm inline-flex items-center gap-1">
-            <img src="./assets/emoji_reset.webp" alt="🔄" loading="eager" decoding="sync" class="emoji-asset-img w-4 h-4 object-contain">
-            <span>リセット</span>
-          </button>
-
           <button id="btnShowLastResult" type="button" class="hidden btn-monsaba bg-gradient-to-b from-emerald-400 to-emerald-500 text-[#2c1810] font-extrabold px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm inline-flex items-center gap-1">
             <img src="./assets/emoji_scroll.webp" alt="📜" loading="eager" decoding="sync" class="emoji-asset-img w-4 h-4 object-contain">
             <span>おみくじ結果を見る</span>
@@ -185,7 +180,7 @@
         <ol class="space-y-2.5 text-xs sm:text-sm font-bold text-[#2c1810] list-decimal list-inside">
           <li>
             <span class="text-rose-700 font-extrabold">推しタタを選ぶ：</span>
-            一覧から応援したいタタを選択します。「推し固定: ON」ならリセットやシャッフル後も推しが維持されます。
+            一覧から応援したいタタを選択します。「推し固定: ON」ならシャッフル後も推しが維持されます。
           </li>
           <li>
             <span class="text-rose-700 font-extrabold">レース開始＆おみくじ判定：</span>
@@ -569,11 +564,6 @@
     bindEvent('btnCloseHowToPlayBottom', 'click', () => setHowToPlayModalVisible(false));
 
     bindEvent('btnStartRace', 'click', engine.startRaceSequence);
-    bindEvent('btnResetRace', 'click', () => {
-      STATE.prioritizeOshiFirst = false;
-      roster.initRacers(engine.resetRacePositions);
-      showToast('対戦相手と調子を入れ替えてリセットしました！');
-    });
     bindEvent('btnResetStreak', 'click', () => {
       STATE.prioritizeOshiFirst = false;
       modal.resetStreak();
@@ -589,7 +579,7 @@
       const nextLocked = !roster.isOshiLocked();
       roster.setOshiLocked(nextLocked);
       syncLockOshiButton();
-      showToast(nextLocked ? 'リセット・シャッフル時に推しタタを固定します！' : '推しタタの固定を解除しました');
+      showToast(nextLocked ? 'シャッフル時に推しタタを固定します！' : '推しタタの固定を解除しました');
     });
 
     bindEvent('btnRandomizeFortunes', 'click', () => {
@@ -610,7 +600,17 @@
       if (isOn) sound.playBoost();
     });
 
-    bindEvent('btnCloseModal', 'click', () => setOmikujiModalVisible(false));
+    bindEvent('btnCloseModal', 'click', () => {
+      const isStreakActive = (STATE.streak?.current || 0) > 0;
+      setOmikujiModalVisible(false);
+
+      if (isStreakActive) {
+        STATE.prioritizeOshiFirst = false;
+        roster.initRacers(engine.resetRacePositions);
+        showToast('連勝を維持したままスタート地点に戻しました！');
+      }
+    });
+
     bindEvent('btnRaceAgain', 'click', () => {
       const isStreakActive = (STATE.streak?.current || 0) > 0;
       STATE.prioritizeOshiFirst = false;
