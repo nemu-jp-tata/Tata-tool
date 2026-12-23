@@ -139,9 +139,8 @@ function extractStreakInfo(resultData) {
       : (resultData?.bestStreak ?? resultData?.streakBest ?? current);
 
   const best = Math.max(current, Math.floor(Number(rawBest) || 0));
-  const displayCount = Math.max(current, best);
 
-  return { current, best, displayCount };
+  return { current, best, displayCount: current };
 }
 
 function getFortuneGradient(ctx, title, x, y, height = 84) {
