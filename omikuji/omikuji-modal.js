@@ -319,6 +319,8 @@ export function createOmikujiModal(state, sound, hooks = {}) {
 
     const titleBadge = document.getElementById('modalStreakTitleBadge');
     if (titleBadge) {
+      titleBadge.className =
+        'inline-block bg-gradient-to-b from-amber-200 to-amber-400 border-2 border-[#2c1810] shadow-[0_2px_0_#2c1810] rounded-full px-4 py-1 font-pop-title text-xs sm:text-sm text-rose-700 tracking-wider';
       titleBadge.textContent = tier.badgeText;
     }
 
@@ -335,6 +337,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
 
     banner.classList.remove(...STREAK_BANNER_CLASSES);
     banner.classList.add(...tier.bannerClass.split(' '));
+    banner.classList.add('shadow-[0_3px_0_#2c1810]');
 
     const newBestTag = lastStreakOutcome.isNewBest ? ' ★自己ベスト更新！' : '';
 
@@ -350,12 +353,13 @@ export function createOmikujiModal(state, sound, hooks = {}) {
 
     const summaryLine =
       evaluatedCount > 0
-        ? `${tier.badgeText}（最高 ${best}連勝${newBestTag}）`
-        : `${tier.badgeText}（最高 ${best}連勝）`;
+        ? `<div class="font-pop-title text-lg sm:text-2xl text-amber-300 text-stroke-dark tracking-wider drop-shadow-[0_2px_0_#2c1810] leading-tight">${tier.badgeText}</div>` +
+          `<div class="text-[11px] sm:text-xs font-extrabold text-[#2c1810] mt-0.5">（最高 ${best}連勝${newBestTag}）</div>`
+        : `<div class="font-pop-title text-sm sm:text-base text-[#2c1810] tracking-wide">${tier.badgeText}（最高 ${best}連勝）</div>`;
 
     banner.innerHTML =
-      `<div>${summaryLine}</div>` +
-      `<div class="text-[11px] font-bold mt-0.5 opacity-90">${guideText}</div>`;
+      summaryLine +
+      `<div class="text-[11px] font-bold mt-1 opacity-95">${guideText}</div>`;
   }
 
   function buildResultData() {
