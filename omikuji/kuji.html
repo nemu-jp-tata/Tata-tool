@@ -301,18 +301,18 @@
           <div id="resultRankingList" class="flex flex-wrap gap-1.5 text-xs font-extrabold"></div>
         </div>
 
-        <div class="flex flex-wrap items-center justify-center gap-2">
-          <button id="btnCopyShare" type="button" class="btn-monsaba flex-1 bg-sky-400 text-[#2c1810] font-extrabold py-2.5 px-3 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-1.5">
-            <img src="./assets/emoji_clipboard.webp" alt="📋" loading="eager" decoding="sync" class="emoji-asset-img w-4 h-4 object-contain">
-            <span>結果をコピーしてシェア</span>
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2">
+          <button id="btnCopyShare" type="button" class="btn-monsaba w-full sm:flex-1 min-w-0 bg-sky-400 text-[#2c1810] font-extrabold py-2.5 px-3 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-1.5">
+            <img src="./assets/emoji_scroll.webp" alt="📜" loading="eager" decoding="sync" class="emoji-asset-img w-4 h-4 shrink-0 object-contain">
+            <span class="leading-snug text-center">結果をコピーしてシェア</span>
           </button>
 
-          <button id="btnRaceAgain" type="button" class="btn-monsaba flex-1 bg-rose-500 text-white font-extrabold py-2.5 px-3 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-1.5">
-            <img src="./assets/emoji_reset.webp" alt="🔄" loading="eager" decoding="sync" class="emoji-asset-img w-4 h-4 object-contain">
-            <span id="btnRaceAgainText">もう一回レースする</span>
+          <button id="btnRaceAgain" type="button" class="btn-monsaba w-full sm:flex-1 min-w-0 bg-rose-500 text-white font-extrabold py-2.5 px-3 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-1.5 whitespace-nowrap">
+            <img src="./assets/emoji_reset.webp" alt="🔄" loading="eager" decoding="sync" class="emoji-asset-img w-4 h-4 shrink-0 object-contain">
+            <span id="btnRaceAgainText" class="whitespace-nowrap">もう一回レースする</span>
           </button>
 
-          <button id="btnCloseModal" type="button" class="btn-monsaba w-full sm:w-auto bg-slate-200 text-[#2c1810] font-extrabold py-2.5 px-4 rounded-2xl text-xs sm:text-sm">
+          <button id="btnCloseModal" type="button" class="btn-monsaba w-full sm:w-auto shrink-0 bg-slate-200 text-[#2c1810] font-extrabold py-2.5 px-4 rounded-2xl text-xs sm:text-sm whitespace-nowrap">
             閉じる
           </button>
         </div>
