@@ -207,6 +207,7 @@ function createPanelHTML(side){
             <button type="button" data-side="${side}" data-step="-100">-100</button>
             <button type="button" data-side="${side}" data-step="-10">-10</button>
             <button type="button" data-side="${side}" data-step="-1">-1</button>
+            <button type="button" data-side="${side}" data-set-level="500" title="ゾンビラッシュ固定レベル">Lv.500</button>
             <button type="button" data-side="${side}" data-step="1">+1</button>
             <button type="button" data-side="${side}" data-step="10">+10</button>
             <button type="button" data-side="${side}" data-step="100">+100</button>
@@ -1278,6 +1279,21 @@ function bindEvents(){
       const value=clampLevel(
         Number($(`${side}-level`).value)+step
       );
+
+      $(`${side}-level`).value=value;
+      $(`${side}-levelRange`).value=value;
+
+      calculate(side);
+    });
+  });
+
+  // 固定レベルボタン（ゾンビラッシュLv.500など）
+  document.querySelectorAll('[data-set-level]').forEach(button=>{
+
+    button.addEventListener('click',()=>{
+
+      const side=button.dataset.side;
+      const value=clampLevel(button.dataset.setLevel);
 
       $(`${side}-level`).value=value;
       $(`${side}-levelRange`).value=value;
