@@ -163,7 +163,7 @@ function saveStoredStreak(streak) {
 }
 
 export function createOmikujiModal(state, sound, hooks = {}) {
-  const { onStreakUpdated } = hooks;
+  const { onStreakUpdated, onStartNextRace } = hooks;
 
   if (!state.streak || typeof state.streak !== 'object') {
     state.streak = loadStoredStreak();
@@ -279,6 +279,14 @@ export function createOmikujiModal(state, sound, hooks = {}) {
       titleBadge.textContent = tier.badgeText;
     }
 
+    const raceAgainTextEl = document.getElementById('btnRaceAgainText');
+    if (raceAgainTextEl) {
+      raceAgainTextEl.textContent =
+        current > 0
+          ? `🔥 ${current}連勝のまま次へ！`
+          : 'もう一回レースする';
+    }
+
     const banner = document.getElementById('modalStreakBanner');
     if (!banner) return;
 
@@ -295,7 +303,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     let guideText = '連勝チャレンジ開始！次のレースから推しタタの調子も再抽選されます。';
     if (wonFlag) {
       guideText =
-        '次のレースも1位で連勝継続！推しタタの調子は固定のまま、対戦相手と調子が入れ替わります。';
+        '次のレースも1位で連勝継続！ボタンからそのまま次のレースへ進めます。';
     } else if (displayCount > 0) {
       guideText = `今回の連勝は途切れましたが、達成記録（最高 ${best}連勝）を刻みました！次から推しタタの調子も再抽選されます。`;
     }
@@ -459,6 +467,12 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     }
   }
 
+  function startNextRaceFromModal() {
+    if (typeof onStartNextRace === 'function') {
+      onStartNextRace();
+    }
+  }
+
   function buildImagePayload(data, target) {
     const displayStreak = Math.max(state.streak.current, state.streak.best);
     return {
@@ -512,6 +526,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
 
   return {
     openOmikujiResultModal,
+    startNextRaceFromModal,
     shareCurrentResult,
     getStreakState,
     resetStreak,
