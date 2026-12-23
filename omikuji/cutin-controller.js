@@ -196,7 +196,7 @@ export function createCutinController(state, dom, sound) {
     }
 
     showBanner(
-      `${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-7 h-7')}<span>よーい…</span>`,
+      `${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-11 h-11 sm:w-12 sm:h-12')}<span>よーい…</span>`,
       'default',
       0
     );
