@@ -183,6 +183,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     won: false,
     isNewBest: false,
     current: state.streak.current,
+    evaluatedStreak: state.streak.current,
     best: state.streak.best
   };
   let isSharing = false;
@@ -208,6 +209,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
       won: false,
       isNewBest: false,
       current: 0,
+      evaluatedStreak: 0,
       best: 0
     };
     emitStreakUpdate();
@@ -223,9 +225,12 @@ export function createOmikujiModal(state, sound, hooks = {}) {
   function recordStreakFromResult(resultData) {
     const won = evaluateWinForStreak();
     const prevBest = state.streak.best;
+    const prevCurrent = Math.max(0, Math.floor(Number(state.streak.current) || 0));
+    let evaluatedStreak = prevCurrent;
 
     if (won) {
-      state.streak.current += 1;
+      state.streak.current = prevCurrent + 1;
+      evaluatedStreak = state.streak.current;
       if (state.streak.current > state.streak.best) {
         state.streak.best = state.streak.current;
       }
@@ -239,6 +244,8 @@ export function createOmikujiModal(state, sound, hooks = {}) {
         };
       }
     } else {
+      // 負けても「その時の連勝数（prevCurrent）」を評価・画像用に保持してからリセット
+      evaluatedStreak = prevCurrent;
       state.streak.current = 0;
       state.oshiChallengeCondition = null;
     }
@@ -247,11 +254,12 @@ export function createOmikujiModal(state, sound, hooks = {}) {
       won,
       isNewBest: won && state.streak.current > prevBest,
       current: state.streak.current,
+      evaluatedStreak,
       best: state.streak.best
     };
 
     emitStreakUpdate();
-    syncModalStreakBanner();
+    syncModalStreakBanner(evaluatedStreak, won);
     return lastStreakOutcome;
   }
 
@@ -267,9 +275,23 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     }
   }
 
-  function syncModalStreakBanner() {
+  function syncModalStreakBanner(overrideEvaluatedStreak = null, overrideWon = null) {
     const { current, best } = state.streak;
-    const tier = resolveStreakTier(current);
+    const wonFlag =
+      typeof overrideWon === 'boolean'
+        ? overrideWon
+        : (typeof state.lastResultData?.won === 'boolean'
+          ? state.lastResultData.won
+          : lastStreakOutcome.won);
+
+    const evaluatedCount =
+      typeof overrideEvaluatedStreak === 'number'
+        ? Math.max(0, Math.floor(overrideEvaluatedStreak))
+        : (wonFlag
+          ? current
+          : Math.max(0, Math.floor(Number(state.lastResultData?.evaluatedStreak ?? lastStreakOutcome.evaluatedStreak ?? current) || 0)));
+
+    const tier = resolveStreakTier(evaluatedCount);
 
     applyStreakCardDecoration(tier);
 
@@ -292,23 +314,20 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     banner.classList.remove(...STREAK_BANNER_CLASSES);
     banner.classList.add(...tier.bannerClass.split(' '));
 
-    const wonFlag =
-      typeof state.lastResultData?.won === 'boolean'
-        ? state.lastResultData.won
-        : lastStreakOutcome.won;
-
     const newBestTag = lastStreakOutcome.isNewBest ? ' ★自己ベスト更新！' : '';
 
     let guideText = '連勝チャレンジ開始！次のレースから推しタタの調子も再抽選されます。';
     if (wonFlag) {
       guideText =
         '次のレースも1位で連勝継続！ボタンからそのまま次のレースへ進めます。';
+    } else if (evaluatedCount > 0) {
+      guideText = `${evaluatedCount}連勝の記録で判定・画像を生成しました！次のレースは0からの再スタートになります（最高 ${best}連勝）。`;
     } else if (best > 0) {
-      guideText = `今回の連勝は途切れましたが、達成記録（最高 ${best}連勝）を刻みました！次から推しタタの調子も再抽選されます。`;
+      guideText = `今回の連勝は途切れましたが、達成記録（最高 ${best}連勝）を刻みました！`;
     }
 
     const summaryLine =
-      current > 0
+      evaluatedCount > 0
         ? `${tier.badgeText}（最高 ${best}連勝${newBestTag}）`
         : `${tier.badgeText}（最高 ${best}連勝）`;
 
@@ -359,6 +378,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
       love: generated.love || '素敵なご縁に恵まれる予感！',
       won: false,
       streak: state.streak.current,
+      evaluatedStreak: state.streak.current,
       bestStreak: state.streak.best,
       rankings: sortedByRank.map(r => ({
         id: r.id,
@@ -375,8 +395,9 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     const outcome = recordStreakFromResult(resultData);
     resultData.won = outcome.won;
     resultData.streak = state.streak.current;
+    resultData.evaluatedStreak = outcome.evaluatedStreak;
     resultData.bestStreak = state.streak.best;
-    syncModalStreakBanner();
+    syncModalStreakBanner(outcome.evaluatedStreak, outcome.won);
 
     const modalEl = document.getElementById('omikujiModal');
     if (!modalEl) return;
@@ -473,8 +494,14 @@ export function createOmikujiModal(state, sound, hooks = {}) {
   }
 
   function buildImagePayload(data, target) {
-    const currentStreak = Math.max(0, Math.floor(Number(data?.streak ?? state.streak.current) || 0));
-    const bestStreak = Math.max(currentStreak, Math.floor(Number(data?.bestStreak ?? state.streak.best) || 0));
+    const evaluatedStreak = Math.max(
+      0,
+      Math.floor(Number(data?.evaluatedStreak ?? data?.streak ?? state.streak.current) || 0)
+    );
+    const bestStreak = Math.max(
+      evaluatedStreak,
+      Math.floor(Number(data?.bestStreak ?? state.streak.best) || 0)
+    );
     return {
       racerName: target?.name || 'タタ',
       spriteSrc: target?.spriteSrc || '',
@@ -485,7 +512,8 @@ export function createOmikujiModal(state, sound, hooks = {}) {
       elementIcon: target?.elementIcon || '🌿',
       elementAsset: target?.elementAsset || 'emoji_grass.webp',
       skill: target?.skill || '',
-      streak: currentStreak,
+      streak: evaluatedStreak,
+      evaluatedStreak,
       bestStreak,
       fortune: {
         rarity: data.rarity,
