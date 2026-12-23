@@ -579,7 +579,6 @@ export async function generateOmikujiImageBlob(
   ctx.lineCap = 'round';
   ctx.textBaseline = 'middle';
 
-  // 背景
   const bgGrad = ctx.createLinearGradient(0, 0, width, height);
   bgGrad.addColorStop(0, '#ffedd5');
   bgGrad.addColorStop(0.5, '#ffe4e6');
@@ -613,7 +612,6 @@ export async function generateOmikujiImageBlob(
   drawSparkle(ctx, 20, height - 20, 12, 4.5, COLORS.popPink);
   drawSparkle(ctx, width - 20, height - 20, 12, 4.5, COLORS.popMint);
 
-  // ヘッダー
   const headerGrad = ctx.createLinearGradient(88, 88, width - 88, 212);
   headerGrad.addColorStop(0, '#f43f5e');
   headerGrad.addColorStop(0.55, '#fb7185');
@@ -634,7 +632,6 @@ export async function generateOmikujiImageBlob(
   ctx.fillText('モンスターサバイバル 新年タタおみくじ大レース', Math.round(width / 2), 178, width - 216);
   ctx.restore();
 
-  // レアリティバッジ＋推しタタバッジ
   const rarityText = String(fortune.rarity || '新春開運');
   const oshiName = String(resultData.racerName || '').trim();
   const badgeY = 232;
@@ -654,7 +651,6 @@ export async function generateOmikujiImageBlob(
     drawFittedText(ctx, `✦ ${rarityText} ✦`, width / 2, badgeY + badgeH / 2, width - 230, 26, 20, '900', 'center');
   }
 
-  // メイン結果エリア
   const mainY = 308;
   const mainH = 284;
   drawPopBox(ctx, 96, mainY, width - 192, mainH, 24, COLORS.popCard, COLORS.ink, 4, 5.5);
@@ -781,7 +777,6 @@ export async function generateOmikujiImageBlob(
   const skillLabel = `${resultData.element || ''}属性 / ${resultData.skill || ''}`;
   drawFittedText(ctx, skillLabel, textX + 54, skillY, contentMaxW - 68, 23, 17, '900', 'left');
 
-  // ポエム
   const poemBoxX = 96;
   const poemBoxY = 614;
   const poemBoxW = width - 192;
@@ -851,7 +846,6 @@ export async function generateOmikujiImageBlob(
     });
   }
 
-  // 今年の運勢（4項目）
   const items = [
     { label: 'ゾンビラッシュ運', text: fortune.zombieRush, badgeBg: '#fda4af', badgeText: '#881337' },
     { label: '金運・お年玉', text: fortune.money, badgeBg: '#fde047', badgeText: '#713f12' },
@@ -914,7 +908,6 @@ export async function generateOmikujiImageBlob(
     yCursor += rowHeight + rowGap;
   });
 
-  // 開運アイテム
   const itemBoxY = sectionY + sectionH + 18;
   const itemBoxH = 104;
 
@@ -954,7 +947,6 @@ export async function generateOmikujiImageBlob(
   ctx.fillStyle = COLORS.ink;
   drawFittedText(ctx, itemName, startX + iconSize + gap, centerY, maxTextW, 32, 23, '900', 'left');
 
-  // フッター（破線枠の内側中央に配置）
   const footerY = height - 104;
   const rankSummary = buildTopRankSummary(finishOrder);
 
