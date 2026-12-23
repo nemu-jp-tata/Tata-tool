@@ -19,29 +19,29 @@
   <header class="site-header relative bg-gradient-to-br from-[#9f1239] via-[#b45309] to-[#881337] border-b-4 border-[#2c1810] px-3.5 py-3 shadow-lg sticky top-0 z-30">
     <div class="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-amber-200/80 to-transparent"></div>
 
-    <div class="max-w-6xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
+    <div class="max-w-6xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-2.5">
       <!-- 上段/左：シンボルアイコン ＋ タイトル群 -->
-      <div class="flex items-center gap-3.5 min-w-0 flex-1">
-        <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-b from-amber-200 via-amber-300 to-amber-400 border-[3px] border-[#2c1810] shadow-[0_3px_0_#2c1810] flex items-center justify-center shrink-0 p-1">
+      <div class="flex items-center gap-3 min-w-0 flex-1">
+        <div class="w-16 h-16 sm:w-22 sm:h-22 rounded-2xl bg-gradient-to-b from-amber-200 via-amber-300 to-amber-400 border-[3px] border-[#2c1810] shadow-[0_3px_0_#2c1810] flex items-center justify-center shrink-0 p-1">
           <img src="./assets/emoji_kadomatsu.webp" alt="🎍" loading="eager" decoding="sync" fetchpriority="high" class="emoji-asset-img w-full h-full object-contain">
         </div>
 
         <!-- 画面全体に対して中央寄せになるよう調整 -->
         <div class="min-w-0 flex-1 flex flex-col items-center text-center md:-ml-4">
-          <div class="inline-flex items-center justify-center gap-2 bg-[#2c1810]/90 text-amber-200 text-xs sm:text-sm font-extrabold px-3.5 py-1 rounded-full border border-amber-300/40 shadow-sm mb-1.5">
-            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" loading="eager" decoding="sync" class="emoji-asset-img w-5 h-5 sm:w-6 sm:h-6 shrink-0 object-contain">
+          <div class="inline-flex items-center justify-center gap-1.5 bg-[#2c1810]/90 text-amber-200 text-[11px] sm:text-sm font-extrabold px-3 py-1 rounded-full border border-amber-300/40 shadow-sm mb-1">
+            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" loading="eager" decoding="sync" class="emoji-asset-img w-4 h-4 sm:w-5 sm:h-5 shrink-0 object-contain">
             <span class="tracking-wide whitespace-nowrap">謹賀新年・モンサバ開運祭</span>
-            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" loading="eager" decoding="sync" class="emoji-asset-img w-5 h-5 sm:w-6 sm:h-6 shrink-0 object-contain">
+            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" loading="eager" decoding="sync" class="emoji-asset-img w-4 h-4 sm:w-5 sm:h-5 shrink-0 object-contain">
           </div>
 
-          <h1 class="font-pop-title text-xl sm:text-2xl md:text-3xl text-amber-50 text-stroke-dark leading-[1.22] tracking-tight [text-wrap:balance] w-full text-center">
+          <h1 class="font-pop-title text-lg sm:text-2xl md:text-3xl text-amber-50 text-stroke-dark leading-[1.2] tracking-tight [text-wrap:balance] w-full text-center">
             モンスターサバイバル<br class="sm:hidden"> 新年タタおみくじ大レース
           </h1>
         </div>
       </div>
 
       <!-- 右：操作ボタン群 -->
-      <div class="flex items-center gap-2 self-end md:self-center shrink-0">
+      <div class="flex items-center justify-end gap-2 shrink-0">
         <button id="btnHowToPlay" type="button" class="btn-monsaba-sm bg-gradient-to-b from-white to-amber-100 hover:from-amber-50 hover:to-amber-200 text-[#2c1810] font-extrabold px-3 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-[0_2px_0_#2c1810]" title="遊び方">
           <span class="leading-none select-none" aria-hidden="true">📖</span>
           <span class="whitespace-nowrap">遊び方</span>
@@ -60,33 +60,35 @@
 
     <!-- 1. レースフィールドセクション -->
     <section class="race-panel monsaba-panel p-2.5 sm:p-3.5 flex flex-col gap-2.5 relative">
-      <div class="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-rose-100 via-amber-100 to-rose-100 px-3 py-1.5 rounded-xl border-2 border-[#2c1810]">
-        <div class="flex items-center gap-2 text-xs sm:text-sm font-extrabold">
-          <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-600 border border-[#2c1810] animate-ping"></span>
-          <span class="text-rose-700 inline-flex items-center gap-1.5" id="raceStatusLabel">
-            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" loading="eager" decoding="sync" class="emoji-asset-img w-7 h-7 sm:w-8 sm:h-8 -my-1 object-contain">
-            <span id="raceStatusText">新春出走スタンバイOK！</span>
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-gradient-to-r from-rose-100 via-amber-100 to-rose-100 px-3 py-2 rounded-xl border-2 border-[#2c1810]">
+        <div class="flex items-center gap-2 text-xs sm:text-sm font-extrabold min-w-0">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-600 border border-[#2c1810] animate-ping shrink-0"></span>
+          <span class="text-rose-700 inline-flex items-center gap-1.5 min-w-0" id="raceStatusLabel">
+            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" loading="eager" decoding="sync" class="emoji-asset-img w-6 h-6 sm:w-7 sm:h-7 -my-1 object-contain shrink-0">
+            <span id="raceStatusText" class="truncate">新春出走スタンバイOK！</span>
           </span>
           <span class="text-[#2c1810] hidden md:inline-flex items-center gap-1.5" id="raceCommentary">
             <img src="./assets/emoji_torii.webp" alt="⛩️" loading="eager" decoding="sync" class="emoji-asset-img w-6 h-6 sm:w-7 sm:h-7 object-contain">
             <span id="raceCommentaryText">初日の出の開運神社ゲートを目指してタタたちが大激走！</span>
           </span>
         </div>
-        <div class="flex items-center gap-2 text-xs sm:text-sm font-extrabold flex-wrap">
-          <span id="streakBadge" class="bg-gradient-to-b from-amber-300 via-yellow-300 to-orange-400 text-[#2c1810] border-2 border-[#2c1810] shadow-[0_3px_0_#2c1810] px-3 py-0.5 rounded-full inline-flex items-center gap-1.5">
-            <span class="font-pop-title text-sm sm:text-base text-rose-600 text-stroke-dark tracking-wider leading-none">
-              🔥 <span id="streakCurrent" class="text-base sm:text-lg text-amber-200">0</span>連勝
+        <div class="flex items-center justify-between sm:justify-end gap-2 text-xs sm:text-sm font-extrabold flex-wrap">
+          <span id="streakBadge" class="bg-gradient-to-b from-amber-300 via-yellow-300 to-orange-400 text-[#2c1810] border-2 border-[#2c1810] shadow-[0_3px_0_#2c1810] px-3 py-1 rounded-full inline-flex items-center gap-1.5">
+            <span class="font-pop-title text-sm sm:text-base text-white text-stroke-dark tracking-wider leading-none whitespace-nowrap">
+              🔥 <span id="streakCurrent" class="text-base sm:text-lg text-white">0</span>連勝
             </span>
-            <span class="text-[11px] font-extrabold text-[#2c1810]/90 bg-white/70 px-1.5 py-0.5 rounded-full leading-none">
+            <span class="text-[11px] font-extrabold text-[#2c1810] bg-white/85 border border-[#2c1810]/40 px-1.5 py-0.5 rounded-full leading-none whitespace-nowrap">
               最高 <span id="streakBest">0</span>
             </span>
           </span>
-          <button id="btnResetStreak" type="button" class="bg-white/90 hover:bg-rose-100 text-[#2c1810] border border-[#2c1810] px-2 py-0.5 rounded-full text-[11px] font-extrabold">
-            連勝リセット
-          </button>
-          <span class="bg-[#2c1810] text-amber-300 px-2.5 py-0.5 rounded-full" id="distanceDisplay">
-            0 / 1000m
-          </span>
+          <div class="flex items-center gap-1.5">
+            <button id="btnResetStreak" type="button" class="bg-white/95 hover:bg-rose-100 text-[#2c1810] border-2 border-[#2c1810] px-2.5 py-1 rounded-full text-[11px] font-extrabold whitespace-nowrap">
+              連勝リセット
+            </button>
+            <span class="bg-[#2c1810] text-amber-300 px-2.5 py-1 rounded-full whitespace-nowrap" id="distanceDisplay">
+              0 / 1000m
+            </span>
+          </div>
         </div>
       </div>
 
@@ -122,8 +124,8 @@
 
       <!-- 操作コントロールバー -->
       <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-        <div class="flex items-center gap-2 flex-wrap">
-          <button id="btnStartRace" type="button" class="btn-monsaba bg-gradient-to-b from-rose-500 to-rose-600 text-white font-pop-title px-5 py-2.5 rounded-2xl text-sm sm:text-base flex items-center gap-2">
+        <div class="flex items-center gap-2 flex-wrap w-full sm:w-auto">
+          <button id="btnStartRace" type="button" class="btn-monsaba w-full sm:w-auto bg-gradient-to-b from-rose-500 to-rose-600 text-white font-pop-title px-5 py-2.5 rounded-2xl text-sm sm:text-base flex items-center justify-center gap-2">
             <img src="./assets/emoji_taiko.webp" alt="🥁" loading="eager" decoding="sync" class="emoji-asset-img w-7 h-7 sm:w-8 sm:h-8 object-contain">
             <span id="btnStartText">新春おみくじレース開始！</span>
           </button>
