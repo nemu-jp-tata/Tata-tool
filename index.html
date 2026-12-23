@@ -4,7 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>タタ配置ツール</title>
-  <link rel="stylesheet" href="./style.css?v=20261223">
+  <link rel="stylesheet" href="./style.css?v=20261223b">
+  <link rel="stylesheet" href="./refshots.css?v=20261223b">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 </head>
 <body>
@@ -98,6 +99,29 @@
   </div>
 
   <div class="monster-frame" id="monsterFrame">
+    <!-- タタ選択 / 参考スクショ 切り替えタブ -->
+    <div class="panel-tab-bar" role="tablist" aria-label="パレット切り替え">
+      <button
+        type="button"
+        class="panel-tab-btn active"
+        id="tabTataBtn"
+        role="tab"
+        aria-selected="true"
+        aria-controls="monsterGrid">
+        タタ選択
+      </button>
+      <button
+        type="button"
+        class="panel-tab-btn"
+        id="tabRefBtn"
+        role="tab"
+        aria-selected="false"
+        aria-controls="refShotPanel">
+        <span>参考スクショ</span>
+        <span class="panel-tab-count" id="refShotCountBadge">0</span>
+      </button>
+    </div>
+
     <div class="monster-toolbar">
       <span class="monster-title">タタ選択</span>
       <div class="tier-bulk-bar" id="tierBulkBar" role="group" aria-label="進化段階一括切り替え">
@@ -110,8 +134,45 @@
 
     <div class="monster-grid-wrapper">
       <div class="monster-grid" id="monsterGrid"></div>
-      <div class="scroll-lane" id="scrollLane" aria-label="スクロールバー" title="タップまたは上下にドラッグして移動">
+      <div class="scroll-lane" id="scrollLane" aria-label="スクロールバー" title="上下になぞって移動">
         <div class="scroll-lane-thumb" id="scrollLaneThumb"></div>
+      </div>
+    </div>
+
+    <!-- 参考スクショ一時保管パネル -->
+    <div class="ref-shot-panel" id="refShotPanel" role="tabpanel" aria-labelledby="tabRefBtn" hidden>
+      <input type="file" id="refShotInput" accept="image/*" multiple hidden>
+
+      <div class="ref-shot-toolbar">
+        <span class="ref-shot-count-text" id="refShotCountText">保管中: 0 / 8枚</span>
+        <div class="ref-shot-toolbar-actions">
+          <button type="button" class="ref-btn ref-btn-primary" id="refShotAddBtn">＋ 追加</button>
+          <button type="button" class="ref-btn ref-btn-danger" id="refShotClearAllBtn" disabled>全削除</button>
+        </div>
+      </div>
+
+      <div class="ref-shot-empty" id="refShotEmpty">
+        <div class="ref-shot-empty-icon" aria-hidden="true">🖼</div>
+        <div class="ref-shot-empty-title">スクリーンショットを一時保管</div>
+        <div class="ref-shot-empty-note">
+          最大8枚まで端末のブラウザ内に保存します（サーバー送信なし）。<br>
+          複数枚まとめて選択・PCでは貼り付け（Ctrl+V）やドロップもできます。
+        </div>
+        <button type="button" class="ref-btn ref-btn-primary ref-empty-add-btn" id="refShotEmptyAddBtn">
+          ＋ 画像を選ぶ
+        </button>
+      </div>
+
+      <div class="ref-shot-main" id="refShotMain" hidden>
+        <div class="ref-shot-stage" id="refShotStage">
+          <img id="refShotPreviewImg" class="ref-shot-preview-img" alt="参考スクリーンショット" draggable="false">
+          <button type="button" class="ref-stage-nav ref-stage-prev" id="refShotPrevBtn" aria-label="前の画像">‹</button>
+          <button type="button" class="ref-stage-nav ref-stage-next" id="refShotNextBtn" aria-label="次の画像">›</button>
+          <span class="ref-stage-index" id="refShotIndexBadge">1 / 1</span>
+          <button type="button" class="ref-stage-expand" id="refShotExpandBtn" aria-label="全画面で拡大表示">🔍 拡大</button>
+        </div>
+
+        <div class="ref-shot-thumbs" id="refShotThumbs" aria-label="保存したスクリーンショット一覧"></div>
       </div>
     </div>
   </div>
@@ -138,6 +199,29 @@
     <div class="cell-edit-actions">
       <button type="button" class="cell-remove-btn" id="cellRemoveBtn">🗑 このマスから外す</button>
     </div>
+  </div>
+</div>
+
+<!-- 参考スクショ全画面ビューア -->
+<div class="ref-shot-viewer" id="refShotViewer" aria-hidden="true">
+  <div class="ref-viewer-header">
+    <span class="ref-viewer-title" id="refShotViewerTitle">参考スクショ</span>
+    <div class="ref-viewer-zoom-controls" role="group" aria-label="拡大縮小">
+      <button type="button" class="ref-viewer-btn" id="refShotZoomOutBtn" aria-label="縮小">－</button>
+      <button type="button" class="ref-viewer-btn ref-viewer-zoom-reset" id="refShotZoomResetBtn">フィット</button>
+      <button type="button" class="ref-viewer-btn" id="refShotZoomInBtn" aria-label="拡大">＋</button>
+    </div>
+    <button type="button" class="ref-viewer-close" id="refShotViewerCloseBtn" aria-label="閉じる">×</button>
+  </div>
+
+  <div class="ref-viewer-body" id="refShotViewerBody">
+    <img id="refShotViewerImg" class="ref-viewer-img" alt="拡大スクリーンショット" draggable="false">
+  </div>
+
+  <div class="ref-viewer-footer">
+    <button type="button" class="ref-viewer-btn" id="refShotViewerPrevBtn">‹ 前へ</button>
+    <button type="button" class="ref-viewer-btn ref-viewer-delete" id="refShotViewerDeleteBtn">🗑 削除</button>
+    <button type="button" class="ref-viewer-btn" id="refShotViewerNextBtn">次へ ›</button>
   </div>
 </div>
 
@@ -188,7 +272,7 @@
           <div class="help-step-body">
             <div class="help-step-title">一覧のスクロールと T1〜T4 一括切替</div>
             <div class="help-step-text">
-              スマホでは右側のスクロールバーをタップ・上下ドラッグして一覧を移動できます。
+              スマホでは右側のスクロールバーを上下になぞって一覧を移動できます（指を下に動かすと一覧は上へ進みます）。
               上部のT1〜T4ボタンで進化段階を一括切り替えできます（該当段階がない種族は非表示）。
             </div>
           </div>
@@ -223,6 +307,17 @@
             <div class="help-step-text">
               盤面のタタや自由枠をドラッグすると別のマスへ移動・入れ替えできます。
               ゴミ箱エリアへドラッグ＆ドロップするか、編集窓のボタンで削除できます。
+            </div>
+          </div>
+        </div>
+
+        <div class="help-step">
+          <div class="help-number">5</div>
+          <div class="help-step-body">
+            <div class="help-step-title">参考スクショの一時保管</div>
+            <div class="help-step-text">
+              「参考スクショ」タブに画像を最大8枚まで一時保管できます（端末のブラウザ内に保存）。
+              タタ選択タブと切り替えながら編成を組め、画像をタップすると全画面で拡大確認できます。
             </div>
           </div>
         </div>
@@ -264,7 +359,7 @@
       </section>
 
       <div class="help-note">
-        タタ選択中に盤面以外をタップすると選択が解除されます。
+        タタ選択中に盤面以外をタップすると選択が解除されます（参考スクショタブへの切り替え時は選択を保持します）。
         盤面の外でドラッグを離した場合や操作が中断された場合は元の位置に戻ります。
       </div>
     </div>
@@ -308,7 +403,7 @@
 <script src="monsters.js"></script>
 <script src="chipset.js"></script>
 <script src="protocolset.js"></script>
-<script src="app.js?v=20261223"></script>
+<script src="app.js?v=20261223b"></script>
 
 </body>
 </html>
