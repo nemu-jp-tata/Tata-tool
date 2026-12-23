@@ -9,7 +9,7 @@ const ELEMENT_ASSET_FALLBACK = {
   '岩': 'emoji_rock.webp'
 };
 
-const CRAZY_DOCTOR_ASSET = './assets/Emoji_crazy_doctor.webp';
+const CRAZY_DOCTOR_ASSET = './assets/emoji_crazy_doctor.webp';
 
 const COLORS = {
   ink: '#2c1810',
