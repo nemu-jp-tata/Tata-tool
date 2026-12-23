@@ -428,24 +428,47 @@
     };
 
     function syncStreakDisplay(streak = STATE.streak) {
+      const current = Math.max(0, Math.floor(Number(streak?.current) || 0));
+      const best = Math.max(current, Math.floor(Number(streak?.best) || 0));
+
       const curEl = document.getElementById('streakCurrent');
       const bestEl = document.getElementById('streakBest');
-      if (curEl) curEl.textContent = String(streak?.current ?? 0);
-      if (bestEl) bestEl.textContent = String(streak?.best ?? 0);
+      if (curEl) curEl.textContent = String(current);
+      if (bestEl) bestEl.textContent = String(best);
+
+      const shuffleBtn = document.getElementById('btnRandomizeFortunes');
+      if (shuffleBtn) {
+        const locked = current > 0;
+        shuffleBtn.disabled = locked;
+        shuffleBtn.classList.toggle('opacity-50', locked);
+        shuffleBtn.classList.toggle('cursor-not-allowed', locked);
+        shuffleBtn.title = locked
+          ? '連勝中は公平性のため運勢シャッフルできません'
+          : '推しタタを先頭に配置し、対戦相手・調子・運勢をシャッフルします';
+      }
     }
 
     const renderer = createCanvasRenderer(canvas, ctx, STATE, DOM.getView);
     const cutin = createCutinController(STATE, DOM, sound);
     const roster = createRacerRoster(STATE, DOM, renderer);
+    let engine = null;
     const modal = createOmikujiModal(STATE, sound, {
       onStreakUpdated: (streak, outcome) => {
         syncStreakDisplay(streak);
         if (outcome?.isNewBest) {
           showToast(`自己ベスト更新！${streak.current}連勝達成！`);
         }
+      },
+      onStartNextRace: () => {
+        STATE.prioritizeOshiFirst = false;
+        setOmikujiModalVisible(false);
+        roster.initRacers(() => {
+          engine.resetRacePositions();
+          engine.startRaceSequence();
+        });
       }
     });
-    const engine = createRaceEngine(STATE, DOM, renderer, cutin, roster, sound, modal.openOmikujiResultModal);
+    engine = createRaceEngine(STATE, DOM, renderer, cutin, roster, sound, modal.openOmikujiResultModal);
 
     function syncLockOshiButton() {
       const btn = document.getElementById('btnLockOshi');
@@ -570,6 +593,10 @@
     });
 
     bindEvent('btnRandomizeFortunes', 'click', () => {
+      if ((STATE.streak?.current || 0) > 0) {
+        showToast('連勝中は公平性のため運勢シャッフルできません！');
+        return;
+      }
       STATE.oshiChallengeCondition = null;
       STATE.forceRerollOshiCondition = true;
       STATE.prioritizeOshiFirst = true;
@@ -585,15 +612,21 @@
 
     bindEvent('btnCloseModal', 'click', () => setOmikujiModalVisible(false));
     bindEvent('btnRaceAgain', 'click', () => {
-      const wasWin = Boolean(STATE.lastResultData?.won);
+      const isStreakActive = (STATE.streak?.current || 0) > 0;
       STATE.prioritizeOshiFirst = false;
       setOmikujiModalVisible(false);
+
+      if (isStreakActive) {
+        roster.initRacers(() => {
+          engine.resetRacePositions();
+          engine.startRaceSequence();
+        });
+        showToast(`🔥 ${STATE.streak.current}連勝のまま次へ！そのままレーススタートします！`);
+        return;
+      }
+
       roster.initRacers(engine.resetRacePositions);
-      showToast(
-        wasWin
-          ? '連勝チャレンジ続行！対戦相手と調子を更新しました！'
-          : '対戦相手・調子・運勢を更新して出走待機にしました！'
-      );
+      showToast('対戦相手・調子・運勢を更新して出走待機にしました！');
     });
 
     bindEvent('btnCopyShare', 'click', modal.shareCurrentResult);
