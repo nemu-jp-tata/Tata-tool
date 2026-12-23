@@ -429,6 +429,26 @@ export function createRacerRoster(state, dom, renderer) {
     });
   }
 
+  function selectOshi(racerId) {
+    if (!racerId || state.selectedOshiId === racerId) return;
+
+    state.selectedOshiId = racerId;
+    state.oshiChallengeCondition = null;
+    state.forceRerollOshiCondition = false;
+    state.prioritizeOshiFirst = false;
+
+    state.racers.forEach(r => {
+      if (r._displayCache) {
+        r._displayCache.isOshi = null;
+      }
+      updateNamePlate(r);
+    });
+
+    renderRacerCards();
+    updateMinimap();
+    syncRacerDomPositions();
+  }
+
   function renderRacerCards() {
     if (!racerListGrid) return;
     racerListGrid.replaceChildren();
@@ -444,13 +464,7 @@ export function createRacerRoster(state, dom, renderer) {
         (isOshi ? 'ring-4 ring-amber-400 bg-amber-50' : 'hover:bg-amber-50/70');
 
       card.addEventListener('click', () => {
-        if (state.selectedOshiId !== racer.id) {
-          state.selectedOshiId = racer.id;
-          state.oshiChallengeCondition = null;
-          state.forceRerollOshiCondition = false;
-          state.prioritizeOshiFirst = false;
-          initRacers(null);
-        }
+        selectOshi(racer.id);
       });
 
       const topRow = document.createElement('div');
@@ -567,6 +581,12 @@ export function createRacerRoster(state, dom, renderer) {
         oshiBtn.appendChild(createEmojiImage('emoji_star_outline.webp', '☆', 'w-3.5 h-3.5'));
         oshiBtn.appendChild(createSpan('この子を推しにする'));
       }
+
+      oshiBtn.addEventListener('click', event => {
+        event.stopPropagation();
+        selectOshi(racer.id);
+      });
+
       card.appendChild(oshiBtn);
 
       racerListGrid.appendChild(card);
@@ -706,6 +726,7 @@ export function createRacerRoster(state, dom, renderer) {
     generateTrackObjects,
     buildRacerDomElements,
     syncRacerDomPositions,
+    selectOshi,
     renderRacerCards,
     renderMinimapDots,
     updateMinimap,
