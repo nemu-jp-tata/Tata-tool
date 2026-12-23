@@ -202,6 +202,10 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     };
   }
 
+  function isStreakActive() {
+    return (state.streak?.current || 0) > 0;
+  }
+
   function resetStreak() {
     state.streak = { current: 0, best: 0 };
     state.oshiChallengeCondition = null;
@@ -244,7 +248,6 @@ export function createOmikujiModal(state, sound, hooks = {}) {
         };
       }
     } else {
-      // 負けても「その時の連勝数（prevCurrent）」を評価・画像用に保持してからリセット
       evaluatedStreak = prevCurrent;
       state.streak.current = 0;
       state.oshiChallengeCondition = null;
@@ -319,7 +322,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     let guideText = '連勝チャレンジ開始！次のレースから推しタタの調子も再抽選されます。';
     if (wonFlag) {
       guideText =
-        '次のレースも1位で連勝継続！ボタンからそのまま次のレースへ進めます。';
+        '連勝中は運勢シャッフル不可！ボタンからそのまま次のレースがスタートします。';
     } else if (evaluatedCount > 0) {
       guideText = `${evaluatedCount}連勝の記録で判定・画像を生成しました！次のレースは0からの再スタートになります（最高 ${best}連勝）。`;
     } else if (best > 0) {
@@ -557,6 +560,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     startNextRaceFromModal,
     shareCurrentResult,
     getStreakState,
+    isStreakActive,
     resetStreak,
     recordStreakFromResult,
     resolveStreakTier
