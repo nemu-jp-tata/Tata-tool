@@ -113,6 +113,7 @@
 // =========================================
 
 const API_BASE = 'https://tata-calculator-api.nemu-lab.workers.dev';
+const CALCULATE_DEBOUNCE_MS = 180;
 
 const ELEMENT_NAMES = {
   2:'水',
@@ -133,8 +134,8 @@ let activeCharacterSide = null;
 let differenceVisible = false;
 
 const sides = {
-  left:{character:null,result:null,sequence:0},
-  right:{character:null,result:null,sequence:0}
+  left:{character:null,result:null,sequence:0,timer:null},
+  right:{character:null,result:null,sequence:0,timer:null}
 };
 
 
@@ -204,13 +205,14 @@ function createPanelHTML(side){
           <input type="range" id="${side}-levelRange" min="1" value="1">
 
           <div class="quick">
+            <button type="button" data-side="${side}" data-set-level="1" title="レベル1にリセット">Lv.1</button>
             <button type="button" data-side="${side}" data-step="-100">-100</button>
             <button type="button" data-side="${side}" data-step="-10">-10</button>
             <button type="button" data-side="${side}" data-step="-1">-1</button>
-            <button type="button" data-side="${side}" data-set-level="500" title="ゾンビラッシュ固定レベル">Lv.500</button>
             <button type="button" data-side="${side}" data-step="1">+1</button>
             <button type="button" data-side="${side}" data-step="10">+10</button>
             <button type="button" data-side="${side}" data-step="100">+100</button>
+            <button type="button" data-side="${side}" data-set-level="500" title="ゾンビラッシュ固定レベル">Lv.500</button>
             <button type="button" data-side="${side}" data-max="true">最大</button>
           </div>
         </div>
@@ -951,14 +953,34 @@ function buildCalculationRequest(side){
 
 
 // =========================================
-// 計算実行
+// 計算実行（デバウンス対応）
 // =========================================
+
+function scheduleCalculate(side,delay=CALCULATE_DEBOUNCE_MS){
+
+  const state=sides[side];
+
+  if(state.timer){
+    clearTimeout(state.timer);
+  }
+
+  state.timer=setTimeout(()=>{
+    state.timer=null;
+    calculate(side);
+  },delay);
+}
 
 async function calculate(side){
 
   if(!isReady||!currentCharacter(side))return;
 
   const state=sides[side];
+
+  if(state.timer){
+    clearTimeout(state.timer);
+    state.timer=null;
+  }
+
   const sequence=++state.sequence;
 
   updateFoodSummary(side);
@@ -1022,7 +1044,7 @@ function renderResult(side,data){
     `HP +${fmt(badges.HP??0)}% / `+
     `DEF +${fmt(badges.DEF??0)}%`;
 
-    $(`${side}-foodSummary`).innerHTML = `
+  $(`${side}-foodSummary`).innerHTML = `
     <div class="food-summary-stage">
       選択中：餌段階 <strong>${data.foodStage ?? $(`${side}-foodStage`).value}</strong>
     </div>
@@ -1091,6 +1113,13 @@ function signedFmt(value){
   return sign+fmt(Math.abs(value));
 }
 
+function signedPercentFmt(delta,base){
+  if(!base)return delta===0?'±0.0%':'';
+  const pct=(delta/base)*100;
+  const sign=pct>0?'+':pct<0?'−':'±';
+  return `${sign}${Math.abs(pct).toFixed(1)}%`;
+}
+
 function updateComparison(){
   clearComparison();
 
@@ -1121,7 +1150,20 @@ function updateComparison(){
     if(differenceVisible){
       const detail=document.createElement('div');
       detail.className='stat-difference';
-      detail.textContent=`差：${signedFmt(delta)}`;
+
+      const diffMain=document.createElement('span');
+      diffMain.className='stat-difference-value';
+      diffMain.textContent=`差：${signedFmt(delta)}`;
+      detail.appendChild(diffMain);
+
+      const pctText=signedPercentFmt(delta,lv);
+      if(pctText){
+        const diffPct=document.createElement('span');
+        diffPct.className='stat-difference-percent';
+        diffPct.textContent=`(${pctText})`;
+        detail.appendChild(diffPct);
+      }
+
       $(`right-stat${stat.id}`).appendChild(detail);
     }
   });
@@ -1219,7 +1261,7 @@ function bindEvents(){
       applyCharacter(side);
     });
 
-    // レベル入力
+    // レベル入力（デバウンス）
     $(`${side}-level`).addEventListener('input',()=>{
 
       const value=clampLevel($(`${side}-level`).value);
@@ -1227,17 +1269,17 @@ function bindEvents(){
       $(`${side}-level`).value=value;
       $(`${side}-levelRange`).value=value;
 
-      calculate(side);
+      scheduleCalculate(side);
     });
 
-    // スライダー
+    // スライダー（デバウンス）
     $(`${side}-levelRange`).addEventListener('input',()=>{
 
       const value=clampLevel($(`${side}-levelRange`).value);
 
       $(`${side}-level`).value=value;
 
-      calculate(side);
+      scheduleCalculate(side);
     });
 
     // 星ランク選択ボタン
@@ -1251,9 +1293,9 @@ function bindEvents(){
       calculate(side);
     });
 
-    // 追加バフ
+    // 追加バフ（デバウンス）
     $(`${side}-manualBonus`).addEventListener('input',()=>{
-      calculate(side);
+      scheduleCalculate(side);
     });
 
     // バッジ
@@ -1268,7 +1310,7 @@ function bindEvents(){
     });
   });
 
-  // レベル調整ボタン
+  // レベル調整ボタン（デバウンス）
   document.querySelectorAll('[data-step]').forEach(button=>{
 
     button.addEventListener('click',()=>{
@@ -1283,11 +1325,11 @@ function bindEvents(){
       $(`${side}-level`).value=value;
       $(`${side}-levelRange`).value=value;
 
-      calculate(side);
+      scheduleCalculate(side);
     });
   });
 
-  // 固定レベルボタン（ゾンビラッシュLv.500など）
+  // 固定レベルボタン（Lv.1 / Lv.500）
   document.querySelectorAll('[data-set-level]').forEach(button=>{
 
     button.addEventListener('click',()=>{
