@@ -179,6 +179,10 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     );
   }
 
+  if (!state.lastWinningShareSnapshot) {
+    state.lastWinningShareSnapshot = null;
+  }
+
   let lastStreakOutcome = {
     won: false,
     isNewBest: false,
@@ -209,6 +213,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
   function resetStreak() {
     state.streak = { current: 0, best: 0 };
     state.oshiChallengeCondition = null;
+    state.lastWinningShareSnapshot = null;
     lastStreakOutcome = {
       won: false,
       isNewBest: false,
@@ -278,6 +283,19 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     }
   }
 
+  function syncShareButtonLabel(evaluatedCount, wonFlag) {
+    const shareBtnText = document.querySelector('#btnCopyShare span');
+    if (!shareBtnText) return;
+
+    if (!wonFlag && evaluatedCount > 0) {
+      shareBtnText.textContent = `${evaluatedCount}連勝の記録(1位)をシェア`;
+    } else if (wonFlag && evaluatedCount > 0) {
+      shareBtnText.textContent = `${evaluatedCount}連勝の結果をコピーしてシェア`;
+    } else {
+      shareBtnText.textContent = '結果をコピーしてシェア';
+    }
+  }
+
   function syncModalStreakBanner(overrideEvaluatedStreak = null, overrideWon = null) {
     const { current, best } = state.streak;
     const wonFlag =
@@ -297,6 +315,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     const tier = resolveStreakTier(evaluatedCount);
 
     applyStreakCardDecoration(tier);
+    syncShareButtonLabel(evaluatedCount, wonFlag);
 
     const titleBadge = document.getElementById('modalStreakTitleBadge');
     if (titleBadge) {
@@ -324,7 +343,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
       guideText =
         '連勝中は運勢シャッフル不可！ボタンからそのまま次のレースがスタートします。';
     } else if (evaluatedCount > 0) {
-      guideText = `${evaluatedCount}連勝の記録で判定・画像を生成しました！次のレースは0からの再スタートになります（最高 ${best}連勝）。`;
+      guideText = `モーダルは今回の順位ですが、シェア画像は「${evaluatedCount}連勝・1位扱い」で作成されます！（最高 ${best}連勝）`;
     } else if (best > 0) {
       guideText = `今回の連勝は途切れましたが、達成記録（最高 ${best}連勝）を刻みました！`;
     }
@@ -391,6 +410,49 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     };
   }
 
+  function buildImagePayload(data, target, overrideStreakCount = null) {
+    const evaluatedStreak = Math.max(
+      0,
+      Math.floor(
+        Number(
+          overrideStreakCount !== null
+            ? overrideStreakCount
+            : (data?.evaluatedStreak ?? data?.streak ?? state.streak.current)
+        ) || 0
+      )
+    );
+    const bestStreak = Math.max(
+      evaluatedStreak,
+      Math.floor(Number(data?.bestStreak ?? state.streak.best) || 0)
+    );
+    return {
+      racerName: target?.name || 'タタ',
+      spriteSrc: target?.spriteSrc || '',
+      flipX: !!target?.flipX,
+      triggerText: data.triggerReason,
+      poemBody: cleanPoemText(data.poem),
+      element: target?.element || '草',
+      elementIcon: target?.elementIcon || '🌿',
+      elementAsset: target?.elementAsset || 'emoji_grass.webp',
+      skill: target?.skill || '',
+      streak: evaluatedStreak,
+      evaluatedStreak,
+      bestStreak,
+      fortune: {
+        rarity: data.rarity,
+        title: data.title,
+        poem: cleanPoemText(data.poem),
+        itemName: data.luckyItem,
+        itemIcon: data.luckyItemIcon || '✨',
+        itemAsset: data.luckyItemAsset || 'emoji_sparkles.webp',
+        zombieRush: data.zombieRush,
+        money: data.money,
+        work: data.work,
+        love: data.love
+      }
+    };
+  }
+
   function openOmikujiResultModal() {
     const resultData = buildResultData();
     state.lastResultData = resultData;
@@ -400,6 +462,16 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     resultData.streak = state.streak.current;
     resultData.evaluatedStreak = outcome.evaluatedStreak;
     resultData.bestStreak = state.streak.best;
+
+    if (outcome.won) {
+      // 勝った時（1位）のシェア用データを保存
+      state.lastWinningShareSnapshot = {
+        data: { ...resultData },
+        target: resultData.targetRacer,
+        finishOrder: [...state.finishOrder]
+      };
+    }
+
     syncModalStreakBanner(outcome.evaluatedStreak, outcome.won);
 
     const modalEl = document.getElementById('omikujiModal');
@@ -496,56 +568,37 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     }
   }
 
-  function buildImagePayload(data, target) {
-    const evaluatedStreak = Math.max(
-      0,
-      Math.floor(Number(data?.evaluatedStreak ?? data?.streak ?? state.streak.current) || 0)
-    );
-    const bestStreak = Math.max(
-      evaluatedStreak,
-      Math.floor(Number(data?.bestStreak ?? state.streak.best) || 0)
-    );
-    return {
-      racerName: target?.name || 'タタ',
-      spriteSrc: target?.spriteSrc || '',
-      flipX: !!target?.flipX,
-      triggerText: data.triggerReason,
-      poemBody: cleanPoemText(data.poem),
-      element: target?.element || '草',
-      elementIcon: target?.elementIcon || '🌿',
-      elementAsset: target?.elementAsset || 'emoji_grass.webp',
-      skill: target?.skill || '',
-      streak: evaluatedStreak,
-      evaluatedStreak,
-      bestStreak,
-      fortune: {
-        rarity: data.rarity,
-        title: data.title,
-        poem: cleanPoemText(data.poem),
-        itemName: data.luckyItem,
-        itemIcon: data.luckyItemIcon || '✨',
-        itemAsset: data.luckyItemAsset || 'emoji_sparkles.webp',
-        zombieRush: data.zombieRush,
-        money: data.money,
-        work: data.work,
-        love: data.love
-      }
-    };
-  }
-
   async function shareCurrentResult() {
     const data = state.lastResultData;
     if (!data || isSharing) return;
 
     isSharing = true;
     try {
-      const target =
-        data.targetRacer || state.racers.find(r => r.id === state.selectedOshiId);
-      await copyResultImageOrDownload(
-        buildImagePayload(data, target),
-        state.finishOrder,
-        target?.spriteSrc || ''
+      const evaluatedStreak = Math.max(
+        0,
+        Math.floor(Number(data?.evaluatedStreak ?? lastStreakOutcome.evaluatedStreak ?? 0) || 0)
       );
+      const useWinningSnapshot =
+        !data.won &&
+        evaluatedStreak > 0 &&
+        state.lastWinningShareSnapshot;
+
+      if (useWinningSnapshot) {
+        const snap = state.lastWinningShareSnapshot;
+        await copyResultImageOrDownload(
+          buildImagePayload(snap.data, snap.target, evaluatedStreak),
+          snap.finishOrder,
+          snap.target?.spriteSrc || ''
+        );
+      } else {
+        const target =
+          data.targetRacer || state.racers.find(r => r.id === state.selectedOshiId);
+        await copyResultImageOrDownload(
+          buildImagePayload(data, target),
+          state.finishOrder,
+          target?.spriteSrc || ''
+        );
+      }
     } catch {
       showToast('結果画像のコピーに失敗しました。');
     } finally {
