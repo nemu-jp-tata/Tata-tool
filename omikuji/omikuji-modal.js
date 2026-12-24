@@ -284,16 +284,19 @@ export function createOmikujiModal(state, sound, hooks = {}) {
   }
 
   function syncShareButtonLabel(evaluatedCount, wonFlag) {
-    const shareBtnText = document.querySelector('#btnCopyShare span');
-    if (!shareBtnText) return;
+    const shareBtn = document.getElementById('btnCopyShare');
+    if (!shareBtn) return;
 
+    const shareBtnText = shareBtn.querySelector('span') || shareBtn;
+
+    let label = '結果をコピーしてシェア';
     if (!wonFlag && evaluatedCount > 0) {
-      shareBtnText.textContent = `${evaluatedCount}連勝の記録(1位)をシェア`;
+      label = `${evaluatedCount}連勝の記録(1位)をシェア`;
     } else if (wonFlag && evaluatedCount > 0) {
-      shareBtnText.textContent = `${evaluatedCount}連勝の結果をコピーしてシェア`;
-    } else {
-      shareBtnText.textContent = '結果をコピーしてシェア';
+      label = `${evaluatedCount}連勝の結果をコピーしてシェア`;
     }
+
+    shareBtnText.textContent = label;
   }
 
   function syncModalStreakBanner(overrideEvaluatedStreak = null, overrideWon = null) {
@@ -468,7 +471,6 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     resultData.bestStreak = state.streak.best;
 
     if (outcome.won) {
-      // 勝った時（1位）のシェア用データを保存
       state.lastWinningShareSnapshot = {
         data: { ...resultData },
         target: resultData.targetRacer,
