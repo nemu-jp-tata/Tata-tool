@@ -389,8 +389,8 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     drawRaceGrass(w, trackTop, trackBottom, trackHeight, laneCount);
 
     // スタート地点
-    const kadomatsuSize = Math.min(52, Math.max(40, laneHeight * 1.05));
-    const kadomatsuOffsetY = Math.min(18, kadomatsuSize * 0.35);
+    const kadomatsuSize = Math.min(72, Math.max(54, laneHeight * 1.35));
+    const kadomatsuOffsetY = Math.min(24, kadomatsuSize * 0.35);
     const startX = meterToScreenX(0);
 
     if (startX >= -80 && startX <= w + 80) {
