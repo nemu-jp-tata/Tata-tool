@@ -133,7 +133,8 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       const layout = getTrackLayout();
       const zoom = Number(insp.zoom) || 1.0;
       const focusRatio = Math.min(0.92, Math.max(0.08, Number(insp.focusLaneRatio) || 0.5));
-      const originX = Math.max(w * 0.14, Math.min(w * 0.42, meterToScreenX(insp.anchorMeterX ?? 16) + 46));
+      const rawOriginX = meterToScreenX(insp.anchorMeterX ?? 16) + 12;
+      const originX = Math.max(w * 0.06, Math.min(w * 0.24, rawOriginX));
       const originY = layout.trackTop + layout.trackHeight * focusRatio;
       return { active: true, zoom, originX, originY };
     }
