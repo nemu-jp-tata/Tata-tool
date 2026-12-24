@@ -1,3 +1,5 @@
+// race-renderer.js
+
 const CANVAS_EMOJI_MAP = {
   kadomatsu: { file: 'emoji_kadomatsu.webp', fallback: '🎍' },
   torii: { file: 'emoji_torii.webp', fallback: '⛩️' },
@@ -117,37 +119,47 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
   let kadomatsuCache = null;
   let kadomatsuSourceReady = false;
 
-  // =========================================
-  // 基本設定
-  // =========================================
+  function getDuelTransform() {
+    const duel = state.photoFinishDuel;
+    const view = getView?.() || {};
+    const w = Number(view.viewWidth) || 0;
+    const h = Number(view.viewHeight) || 0;
+
+    if (!duel?.active || w <= 0 || h <= 0) {
+      return { active: false, zoom: 1, originX: w * 0.5, originY: h * 0.5 };
+    }
+
+    const zoom = Number(duel.zoom) || 1.24;
+    const anchorScreenX = Math.min(w * 0.78, Math.max(w * 0.45, meterToScreenX(duel.anchorMeterX) + 28));
+    const originY = h * 0.56;
+
+    return {
+      active: true,
+      zoom,
+      originX: anchorScreenX,
+      originY
+    };
+  }
 
   function getViewMeters() {
     const view = getView?.() || {};
     const viewWidth = Number(view.viewWidth) || 0;
-
     return viewWidth < 640 ? 195 : 280;
   }
 
   function meterToScreenX(meterX) {
     const view = getView?.() || {};
     const viewWidth = Number(view.viewWidth) || 0;
-
     if (viewWidth <= 0 || !Number.isFinite(meterX)) return 0;
 
     const scale = viewWidth / getViewMeters();
     const cameraX = Number(state.cameraX) || 0;
-
     return (meterX - cameraX) * scale;
   }
-
-  // =========================================
-  // コースレイアウト共通計算
-  // =========================================
 
   function getTrackLayout() {
     const view = getView?.() || {};
     const h = Number(view.viewHeight) || 0;
-
     const racers = Array.isArray(state.racers) ? state.racers : [];
     const laneCount = racers.length;
 
@@ -168,22 +180,13 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     };
   }
 
-  // =========================================
-  // 共通描画関数
-  // =========================================
-
   function positiveModulo(value, divisor) {
-    if (!Number.isFinite(value) || !Number.isFinite(divisor) || divisor <= 0) {
-      return 0;
-    }
+    if (!Number.isFinite(value) || !Number.isFinite(divisor) || divisor <= 0) return 0;
     return ((value % divisor) + divisor) % divisor;
   }
 
   function drawCanvasEmoji(key, cx, cy, size) {
-    if (!ctx || !Number.isFinite(cx) || !Number.isFinite(cy)) {
-      return;
-    }
-
+    if (!ctx || !Number.isFinite(cx) || !Number.isFinite(cy)) return;
     const src = canvasEmojiImgs[key];
 
     if (key === 'kadomatsu' && isImageReady(src) && !kadomatsuSourceReady) {
@@ -196,45 +199,38 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     ctx.imageSmoothingQuality = 'high';
 
     if (key === 'kadomatsu' && kadomatsuCache) {
-      const dw = Math.max(1, Math.round(size));
-      const dh = Math.max(1, Math.round(size));
-      const dx = Math.round(cx - dw / 2);
-      const dy = Math.round(cy - dh / 2);
-
-      ctx.drawImage(kadomatsuCache, dx, dy, dw, dh);
+      ctx.drawImage(kadomatsuCache, Math.round(cx - size / 2), Math.round(cy - size / 2), Math.round(size), Math.round(size));
     } else if (isImageReady(src)) {
-      const srcW = src.naturalWidth;
-      const srcH = src.naturalHeight;
-      const aspect = srcW / srcH;
-
+      const aspect = src.naturalWidth / src.naturalHeight;
       let drawWidth = size;
       let drawHeight = size;
-
-      if (aspect > 1) {
-        drawHeight = size / aspect;
-      } else {
-        drawWidth = size * aspect;
-      }
-
-      const dw = Math.max(1, Math.round(drawWidth));
-      const dh = Math.max(1, Math.round(drawHeight));
-      const dx = Math.round(cx - dw / 2);
-      const dy = Math.round(cy - dh / 2);
+      if (aspect > 1) drawHeight = size / aspect;
+      else drawWidth = size * aspect;
 
       const filterCss = key === 'lion'
         ? 'contrast(1.16) saturate(1.18) brightness(0.95)'
         : 'contrast(1.08) saturate(1.06)';
 
-      drawCrispImage(ctx, src, undefined, undefined, undefined, undefined, dx, dy, dw, dh, filterCss);
+      drawCrispImage(
+        ctx,
+        src,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        cx - drawWidth / 2,
+        cy - drawHeight / 2,
+        drawWidth,
+        drawHeight,
+        filterCss
+      );
     } else {
       const fallback = CANVAS_EMOJI_MAP[key]?.fallback || '✨';
-
       ctx.font = `${Math.round(size)}px "M PLUS Rounded 1c", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(fallback, Math.round(cx), Math.round(cy));
     }
-
     ctx.restore();
   }
 
@@ -244,9 +240,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       ctx.roundRect(x, y, width, height, radius);
       return;
     }
-
     const r = Math.max(0, Math.min(radius, width / 2, height / 2));
-
     ctx.beginPath();
     ctx.moveTo(x + r, y);
     ctx.lineTo(x + width - r, y);
@@ -260,23 +254,15 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     ctx.closePath();
   }
 
-  // =========================================
-  // 背景描画
-  // =========================================
-
   function drawBackground(w, h, skyHeight) {
     const cameraX = Number(state.cameraX) || 0;
     const parallaxScale = w / getViewMeters();
 
     if (isImageReady(sceneImages.sky)) {
-      const img = sceneImages.sky;
       const skyScale = 1.14;
       const skyWidth = w * skyScale;
       const skyImageHeight = h * skyScale;
-      const skyX = (w - skyWidth) / 2;
-      const skyY = -h * 0.12;
-
-      drawCrispImage(ctx, img, undefined, undefined, undefined, undefined, skyX, skyY, skyWidth, skyImageHeight, 'contrast(1.05) saturate(1.05)');
+      drawCrispImage(ctx, sceneImages.sky, undefined, undefined, undefined, undefined, (w - skyWidth) / 2, -h * 0.12, skyWidth, skyImageHeight, 'contrast(1.05) saturate(1.05)');
     } else {
       const gradient = ctx.createLinearGradient(0, 0, 0, skyHeight);
       gradient.addColorStop(0, '#29a9f4');
@@ -288,31 +274,22 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
 
     if (isImageReady(sceneImages.fuji)) {
       const img = sceneImages.fuji;
-      const aspect = img.naturalWidth / img.naturalHeight;
       const fujiHeight = skyHeight * 1.15;
-      const fujiWidth = fujiHeight * aspect;
+      const fujiWidth = fujiHeight * (img.naturalWidth / img.naturalHeight);
       const fujiX = w * 0.63 - cameraX * parallaxScale * 0.035;
       const fujiY = skyHeight - fujiHeight * 0.78;
-
       drawCrispImage(ctx, img, undefined, undefined, undefined, undefined, fujiX - fujiWidth / 2, fujiY, fujiWidth, fujiHeight, 'contrast(1.06) saturate(1.04)');
     }
 
     if (isImageReady(sceneImages.sun)) {
       const img = sceneImages.sun;
-      const aspect = img.naturalWidth / img.naturalHeight;
       const sunSize = Math.min(skyHeight * 0.43, w * 0.15);
-      const sunWidth = sunSize * aspect;
-      const sunHeight = sunSize;
+      const sunWidth = sunSize * (img.naturalWidth / img.naturalHeight);
       const sunX = w * 0.82 - cameraX * parallaxScale * 0.015;
       const sunY = skyHeight * 0.38;
-
-      drawCrispImage(ctx, img, undefined, undefined, undefined, undefined, sunX - sunWidth / 2, sunY - sunHeight / 2, sunWidth, sunHeight, 'contrast(1.06) saturate(1.08)');
+      drawCrispImage(ctx, img, undefined, undefined, undefined, undefined, sunX - sunWidth / 2, sunY - sunSize / 2, sunWidth, sunSize, 'contrast(1.06) saturate(1.08)');
     }
   }
-
-  // =========================================
-  // 芝生描画
-  // =========================================
 
   function drawRaceGrass(w, trackTop, trackBottom, trackHeight, laneCount) {
     if (trackHeight <= 0 || laneCount <= 0) return;
@@ -340,21 +317,8 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
           const extensionHeight = 14;
           const sourceStripHeight = Math.max(1, Math.floor(img.naturalHeight * 0.12));
           const grassBottom = grassY + tileHeight;
-
           for (let x = -scrollOffset; x < w; x += tileWidth) {
-            drawCrispImage(
-              ctx,
-              img,
-              0,
-              img.naturalHeight - sourceStripHeight,
-              img.naturalWidth,
-              sourceStripHeight,
-              x,
-              grassBottom,
-              tileWidth,
-              extensionHeight,
-              'contrast(1.06) saturate(1.06)'
-            );
+            drawCrispImage(ctx, img, 0, img.naturalHeight - sourceStripHeight, img.naturalWidth, sourceStripHeight, x, grassBottom, tileWidth, extensionHeight, 'contrast(1.06) saturate(1.06)');
           }
         }
 
@@ -362,54 +326,83 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
           drawCrispImage(ctx, img, undefined, undefined, undefined, undefined, x, grassY, tileWidth, tileHeight, 'contrast(1.06) saturate(1.06)');
         }
       }
-
       ctx.restore();
     } else {
       const laneHeight = trackHeight / laneCount;
-
       for (let i = 0; i < laneCount; i++) {
         const ly = trackTop + i * laneHeight;
         ctx.fillStyle = i % 2 === 0 ? '#7ed957' : '#68c942';
         ctx.fillRect(0, ly, w, laneHeight);
-
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-        ctx.lineWidth = 2;
-        ctx.setLineDash([10, 10]);
-        ctx.beginPath();
-        ctx.moveTo(0, ly);
-        ctx.lineTo(w, ly);
-        ctx.stroke();
-        ctx.setLineDash([]);
       }
     }
   }
 
-  // =========================================
-  // メイン描画
-  // =========================================
+  function drawDuelOverlay(w, h) {
+    const duel = state.photoFinishDuel;
+    if (!duel?.active) return;
+
+    ctx.save();
+    const cx = w * 0.62;
+    const cy = h * 0.56;
+    const rayCount = 28;
+    const spin = (duel.elapsed || 0) * 18;
+
+    ctx.strokeStyle = 'rgba(254, 240, 138, 0.42)';
+    ctx.lineWidth = 3;
+    for (let i = 0; i < rayCount; i++) {
+      const angle = (i / rayCount) * Math.PI * 2 + spin * 0.08;
+      const innerR = Math.min(w, h) * 0.24;
+      const outerR = Math.max(w, h) * 0.9;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(angle) * innerR, cy + Math.sin(angle) * innerR);
+      ctx.lineTo(cx + Math.cos(angle) * outerR, cy + Math.sin(angle) * outerR);
+      ctx.stroke();
+    }
+
+    const pulse = 0.5 + 0.5 * Math.sin((duel.elapsed || 0) * 28);
+    ctx.fillStyle = `rgba(225, 29, 72, ${0.12 + pulse * 0.12})`;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.fillStyle = 'rgba(44, 24, 16, 0.9)';
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 2.5;
+    drawRoundedRect(w * 0.5 - 148, 28, 296, 34, 17);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fde047';
+    ctx.font = '900 15px "M PLUS Rounded 1c", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🎰 DEAD HEAT!! ゴール前接戦判定 🎰', w * 0.5, 45);
+    ctx.restore();
+  }
 
   function drawScene(dt) {
     const view = getView?.() || {};
     const w = Number(view.viewWidth) || 0;
     const h = Number(view.viewHeight) || 0;
-
-    if (!canvas || !ctx || w <= 0 || h <= 0) {
-      return;
-    }
+    if (!canvas || !ctx || w <= 0 || h <= 0) return;
 
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-
     dt = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.1) : 0;
 
     ctx.clearRect(0, 0, w, h);
+
+    const duelTransform = getDuelTransform();
+    ctx.save();
+    if (duelTransform.active) {
+      ctx.translate(duelTransform.originX, duelTransform.originY);
+      ctx.scale(duelTransform.zoom, duelTransform.zoom);
+      ctx.translate(-duelTransform.originX, -duelTransform.originY);
+    }
 
     const layout = getTrackLayout();
     const { skyHeight, trackTop, trackBottom, trackHeight, laneCount, laneHeight } = layout;
 
     drawBackground(w, h, skyHeight);
 
-    // 上部の旗
     ctx.strokeStyle = '#d97706';
     ctx.lineWidth = 3.5;
     ctx.beginPath();
@@ -419,7 +412,6 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
 
     const flagStep = 40;
     const flagOffset = -positiveModulo((Number(state.cameraX) || 0) * 2.2, flagStep);
-
     for (let fx = flagOffset, idx = 0; fx < w + flagStep; fx += flagStep, idx++) {
       ctx.fillStyle = idx % 2 === 0 ? '#e11d48' : '#ffffff';
       ctx.fillRect(Math.round(fx), 10, flagStep, 13);
@@ -429,6 +421,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     }
 
     if (laneCount <= 0 || trackHeight <= 0) {
+      ctx.restore();
       return;
     }
 
@@ -440,7 +433,6 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
 
     drawRaceGrass(w, trackTop, trackBottom, trackHeight, laneCount);
 
-    // スタート地点
     const kadomatsuSize = Math.min(72, Math.max(54, laneHeight * 1.35));
     const kadomatsuOffsetY = Math.min(24, kadomatsuSize * 0.35);
     const startX = meterToScreenX(0);
@@ -450,9 +442,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       drawCanvasEmoji('kadomatsu', startX + 18, trackBottom - kadomatsuSize * 0.45 + kadomatsuOffsetY, kadomatsuSize);
     }
 
-    // 距離表示・鳥居
     const trackLength = Number(state.trackLength) || 0;
-
     for (let m = 100; m < trackLength; m += 100) {
       const sx = meterToScreenX(m);
       if (sx < -60 || sx > w + 60) continue;
@@ -464,9 +454,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       ctx.lineTo(Math.round(sx), Math.round(trackBottom));
       ctx.stroke();
 
-      if (m % 300 === 0) {
-        drawCanvasEmoji('torii', sx, trackTop - 35, 42);
-      }
+      if (m % 300 === 0) drawCanvasEmoji('torii', sx, trackTop - 35, 42);
 
       const labelY = Math.round(trackTop - 23);
       ctx.fillStyle = '#fef3c7';
@@ -482,9 +470,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       ctx.fillText(`${m}m`, Math.round(sx), labelY + 11);
     }
 
-    // ゴール地点
     const goalX = meterToScreenX(trackLength);
-
     if (goalX >= -110 && goalX <= w + 130) {
       const stripeH = 14;
       for (let y = trackTop; y < trackBottom; y += stripeH) {
@@ -497,15 +483,11 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       drawCanvasEmoji('kadomatsu', goalX - 14, trackBottom - kadomatsuSize * 0.45 + kadomatsuOffsetY, kadomatsuSize);
     }
 
-    // 障害物
     const obstacles = Array.isArray(state.obstacles) ? state.obstacles : [];
-
     obstacles.forEach(obs => {
       if (!obs || !Number.isFinite(obs.x)) return;
-
       const ox = meterToScreenX(obs.x);
       if (ox < -40 || ox > w + 40) return;
-
       const lane = Number(obs.lane);
       if (!Number.isFinite(lane) || lane < 0 || lane >= laneCount) return;
 
@@ -514,63 +496,28 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       const baseOy = trackTop + (lane + 0.55) * laneHeight;
       const oy = isDango ? baseOy + itemSize * 0.24 : baseOy;
 
-      if (obs.type === 'ZOMBIE_APPEAR') {
-        ctx.fillStyle = 'rgba(168, 85, 247, 0.38)';
-        ctx.beginPath();
-        ctx.ellipse(
-          ox,
-          isDango ? oy + itemSize * 0.34 : oy + itemSize * 0.42,
-          itemSize * (isDango ? 0.48 : 0.62),
-          itemSize * (isDango ? 0.16 : 0.22),
-          0,
-          0,
-          Math.PI * 2
-        );
-        ctx.fill();
-      } else {
-        ctx.fillStyle = obs.effect === 'T3_BOOST' ? 'rgba(250, 204, 21, 0.48)' : 'rgba(56, 189, 248, 0.45)';
-        ctx.beginPath();
-        ctx.ellipse(
-          ox,
-          isDango ? oy + itemSize * 0.34 : oy + itemSize * 0.42,
-          itemSize * (isDango ? 0.45 : 0.55),
-          itemSize * (isDango ? 0.16 : 0.2),
-          0,
-          0,
-          Math.PI * 2
-        );
-        ctx.fill();
-      }
+      ctx.fillStyle = obs.type === 'ZOMBIE_APPEAR'
+        ? 'rgba(168, 85, 247, 0.38)'
+        : (obs.effect === 'T3_BOOST' ? 'rgba(250, 204, 21, 0.48)' : 'rgba(56, 189, 248, 0.45)');
+      ctx.beginPath();
+      ctx.ellipse(ox, isDango ? oy + itemSize * 0.34 : oy + itemSize * 0.42, itemSize * (isDango ? 0.48 : 0.62), itemSize * (isDango ? 0.16 : 0.22), 0, 0, Math.PI * 2);
+      ctx.fill();
 
       drawCanvasEmoji(obs.canvasKey, ox, oy, itemSize);
     });
 
-    // パーティクル
     const particles = Array.isArray(state.particles) ? state.particles : [];
-
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
-      if (!p) {
-        particles.splice(i, 1);
-        continue;
-      }
-
+      if (!p) { particles.splice(i, 1); continue; }
       p.life -= dt;
-      if (p.life <= 0) {
-        particles.splice(i, 1);
-        continue;
-      }
-
+      if (p.life <= 0) { particles.splice(i, 1); continue; }
       p.x += (Number(p.vx) || 0) * dt * 0.22;
       const lane = Number(p.lane);
-      if (!Number.isFinite(p.x) || !Number.isFinite(lane)) {
-        particles.splice(i, 1);
-        continue;
-      }
+      if (!Number.isFinite(p.x) || !Number.isFinite(lane)) { particles.splice(i, 1); continue; }
 
       const px = meterToScreenX(p.x) + 18;
       const py = trackTop + (lane + 0.5) * laneHeight;
-
       ctx.fillStyle = p.color || '#ffffff';
       ctx.strokeStyle = '#2c1810';
       ctx.lineWidth = 1;
@@ -580,13 +527,10 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       ctx.stroke();
     }
 
-    // 桜の花びら
     const sakuraPetals = Array.isArray(state.sakuraPetals) ? state.sakuraPetals : [];
-
     sakuraPetals.forEach(sp => {
       if (!sp || !Number.isFinite(sp.x) || !Number.isFinite(sp.y)) return;
       if (sp.y < -20 || sp.y > h + 20) return;
-
       const radius = Math.max(0, Number(sp.size) || 0);
       if (radius <= 0) return;
 
@@ -600,34 +544,19 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       ctx.restore();
     });
 
-    // 浮遊テキスト
     const floatingTexts = Array.isArray(state.floatingTexts) ? state.floatingTexts : [];
-
     for (let i = floatingTexts.length - 1; i >= 0; i--) {
       const ft = floatingTexts[i];
-      if (!ft) {
-        floatingTexts.splice(i, 1);
-        continue;
-      }
-
+      if (!ft) { floatingTexts.splice(i, 1); continue; }
       ft.life -= dt;
       ft.offsetY = (Number(ft.offsetY) || 0) - 12 * dt;
-
-      if (ft.life <= 0) {
-        floatingTexts.splice(i, 1);
-        continue;
-      }
+      if (ft.life <= 0) { floatingTexts.splice(i, 1); continue; }
 
       const lane = Number(ft.lane);
-      if (!Number.isFinite(lane)) {
-        floatingTexts.splice(i, 1);
-        continue;
-      }
+      if (!Number.isFinite(lane)) { floatingTexts.splice(i, 1); continue; }
 
       const worldScreenX = meterToScreenX(ft.x) + 18;
-      const anchorX = Number.isFinite(Number(ft.anchorScreenX))
-        ? Number(ft.anchorScreenX)
-        : worldScreenX;
+      const anchorX = Number.isFinite(Number(ft.anchorScreenX)) ? Number(ft.anchorScreenX) : worldScreenX;
       const blendedX = worldScreenX * 0.25 + anchorX * 0.75;
       const fx = Math.min(w - 95, Math.max(95, blendedX));
       const fy = Math.max(trackTop + 18, trackTop + (lane + 0.22) * laneHeight + ft.offsetY);
@@ -641,24 +570,23 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
 
       const text = String(ft.text ?? '');
       const textWidth = ctx.measureText(text).width;
-      const padX = 10;
-      const boxW = textWidth + padX * 2;
+      const boxW = textWidth + 20;
       const boxH = 22;
-      const rx = fx - boxW / 2;
-      const ry = fy - boxH / 2;
-      const radius = 11;
-
+      drawRoundedRect(fx - boxW / 2, fy - boxH / 2, boxW, boxH, 11);
       ctx.fillStyle = 'rgba(44, 24, 16, 0.88)';
+      ctx.fill();
       ctx.strokeStyle = ft.color || '#ffffff';
       ctx.lineWidth = 1.8;
-      drawRoundedRect(rx, ry, boxW, boxH, radius);
-      ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = ft.color || '#ffffff';
       ctx.fillText(text, fx, fy + 0.5);
       ctx.restore();
     }
+
+    ctx.restore();
+
+    drawDuelOverlay(w, h);
   }
 
   return {
