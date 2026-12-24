@@ -12,49 +12,81 @@ export const FAKE_CONDITION_POOL = [
   {
     badge: '🔥 絶好調',
     badgeClass: 'bg-rose-500 text-white',
-    motto: '「お餅3個食べたから今日は誰にも負けない！」',
+    mottos: [
+      '「お餅3個食べたから今日は誰にも負けない！」',
+      '「脚が勝手に前へ出る！ゴールまでノンストップだ！」',
+      '「今の俺に死角なし！1位の景色を見に行くぞ！」'
+    ],
     mods: { speedFactor: 1.04, boostBonus: 0.08, hazardResist: 0.15 }
   },
   {
     badge: '⚡ バチバチ',
     badgeClass: 'bg-amber-400 text-[#2c1810]',
-    motto: '「初日の出パワー全開！スタートダッシュはお任せ！」',
+    mottos: [
+      '「初日の出パワー全開！スタートダッシュはお任せ！」',
+      '「火花が散るほど熱い走りを見せてやる！」',
+      '「合図と同時に飛び出す準備は万端だ！」'
+    ],
     mods: { speedFactor: 1.03, boostBonus: 0.06, hazardResist: 0.05 }
   },
   {
     badge: '✨ ノリノリ',
     badgeClass: 'bg-emerald-400 text-[#2c1810]',
-    motto: '「お年玉ゲットしてT4覚醒する気マンマン！」',
+    mottos: [
+      '「お年玉ゲットしてT4覚醒する気マンマン！」',
+      '「リズムに乗ればコース全体がステージさ！」',
+      '「なんだか今日は全部うまくいく気がする〜！」'
+    ],
     mods: { speedFactor: 1.02, boostBonus: 0.05, hazardResist: 0.08 }
   },
   {
     badge: '😎 余裕しゃくしゃく',
     badgeClass: 'bg-sky-400 text-[#2c1810]',
-    motto: '「ゴール前の開運神社まで鼻歌まじりで走るよ〜」',
+    mottos: [
+      '「ゴール前の開運神社まで鼻歌まじりで走るよ〜」',
+      '「焦る必要なし。最後にさらっと抜かせばいい！」',
+      '「このコース、もう庭みたいなもんだね。」'
+    ],
     mods: { speedFactor: 1.01, boostBonus: 0.02, hazardResist: 0.12 }
   },
   {
     badge: '🍡 お餅モード',
     badgeClass: 'bg-pink-300 text-[#2c1810]',
-    motto: '「ちょっと食べすぎたけど、転がれば速いはず！」',
+    mottos: [
+      '「ちょっと食べすぎたけど、転がれば速いはず！」',
+      '「伸びる力は人一倍！最後の粘りを見てて！」',
+      '「あんこもきなこも力に変わる……はず！」'
+    ],
     mods: { speedFactor: 0.98, boostBonus: 0.02, hazardResist: 0.18 }
   },
   {
     badge: '💤 初夢の余韻',
     badgeClass: 'bg-purple-300 text-[#2c1810]',
-    motto: '「ふぁ〜…夢の中で1位だったから多分いける…」',
+    mottos: [
+      '「ふぁ〜…夢の中で1位だったから多分いける…」',
+      '「まだ布団のぬくもりが残ってるけど、まぁ走るか…」',
+      '「ふわふわしてて地面につかない……これ加速？！」'
+    ],
     mods: { speedFactor: 0.97, boostBonus: -0.04, hazardResist: -0.05 }
   },
   {
     badge: '🎍 神がかり',
     badgeClass: 'bg-yellow-300 text-[#2c1810]',
-    motto: '「今朝のおみくじでラッキーカラーが自分だった！」',
+    mottos: [
+      '「今朝のおみくじでラッキーカラーが自分だった！」',
+      '「追い風が吹いてる！神様に呼ばれてる気がする！」',
+      '「運も実力も全部味方につけた新春モード！」'
+    ],
     mods: { speedFactor: 1.04, boostBonus: 0.09, hazardResist: 0.12 }
   },
   {
     badge: '💪 気合十分',
     badgeClass: 'bg-orange-400 text-[#2c1810]',
-    motto: '「ゾンビラッシュより気合入れて突っ走るぞ！」',
+    mottos: [
+      '「ゾンビラッシュより気合入れて突っ走るぞ！」',
+      '「声出して行こう！負ける気がしない！」',
+      '「拳を握りしめて、最後まで全力疾走だ！」'
+    ],
     mods: { speedFactor: 1.02, boostBonus: 0.04, hazardResist: 0.10 }
   }
 ];
@@ -493,8 +525,15 @@ export function pickFakeCondition() {
   }
 
   const picked = FAKE_CONDITION_POOL[Math.floor(Math.random() * FAKE_CONDITION_POOL.length)];
+  const mottos = Array.isArray(picked.mottos) && picked.mottos.length > 0
+    ? picked.mottos
+    : [picked.motto || '「今日も元気に走ろう！」'];
+  const motto = mottos[Math.floor(Math.random() * mottos.length)];
+
   return {
-    ...picked,
+    badge: picked.badge,
+    badgeClass: picked.badgeClass,
+    motto,
     mods: {
       ...DEFAULT_CONDITION_MODS,
       ...(picked.mods || {})
