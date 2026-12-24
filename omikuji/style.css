@@ -460,7 +460,7 @@ img { max-width: 100%; }
 
 #omikujiModal > div {
   width: 100% !important;
-  max-width: 560px !important;
+  max-width: 576px !important;
   max-height: calc(100dvh - 36px) !important;
   overflow-y: auto !important;
   min-width: 0;
@@ -630,18 +630,12 @@ img { max-width: 100%; }
   max-width: 100%;
 }
 
-.omikuji-card-wrap .flex.flex-wrap.items-center.justify-center.gap-2 {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  justify-content: center;
-  gap: 10px;
+.omikuji-modal-actions {
+  width: 100%;
 }
 
-.omikuji-card-wrap .flex.flex-wrap.items-center.justify-center.gap-2 button {
-  flex: 1 1 150px;
-  min-height: 42px;
-  white-space: nowrap;
+.omikuji-modal-actions button {
+  min-height: 44px;
 }
 
 /* Toast */
@@ -856,7 +850,7 @@ img { max-width: 100%; }
     font-size: clamp(2rem, 10vw, 3rem) !important;
   }
 
-  .omikuji-card-wrap .flex.flex-wrap.items-center.justify-center.gap-2 button {
+  .omikuji-modal-actions button {
     min-height: 44px;
   }
 }
