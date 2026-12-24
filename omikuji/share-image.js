@@ -31,6 +31,18 @@ const KINSOKU_HEAD = new Set([
   '！', '？', '!', '?', '。', '、', '）', '」', '』', '…', 'ー'
 ]);
 
+function cleanPoemText(text) {
+  let out = String(text || '').trim();
+  out = out.replace(/[（(][^）)]*[）)]\s*$/, '').trim();
+  while (
+    (out.startsWith('「') && out.endsWith('」')) ||
+    (out.startsWith('『') && out.endsWith('』'))
+  ) {
+    out = out.slice(1, -1).trim();
+  }
+  return out;
+}
+
 function drawCrispImage(ctx, img, dx, dy, dw, dh, filterCss = 'contrast(1.06) saturate(1.05)') {
   if (!img) return;
   const x = Math.round(dx);
@@ -299,7 +311,7 @@ function drawBrushStreakStamp(ctx, text, centerX, centerY, maxWidth, visual, isS
   ctx.translate(Math.round(centerX), Math.round(centerY));
   ctx.rotate(-0.08);
 
-  const radius = 104;
+  const radius = 96;
   const stampColor = visual.ringColor || visual.midColor || '#dc2626';
 
   ctx.save();
@@ -323,7 +335,7 @@ function drawBrushStreakStamp(ctx, text, centerX, centerY, maxWidth, visual, isS
   ctx.stroke();
 
   ctx.beginPath();
-  ctx.arc(0, 0, radius - 14, 0, Math.PI * 2);
+  ctx.arc(0, 0, radius - 13, 0, Math.PI * 2);
   ctx.lineWidth = visual.innerRingWidth || 3;
   if (Array.isArray(visual.dashPattern) && visual.dashPattern.length > 0) {
     ctx.setLineDash(visual.dashPattern);
@@ -333,16 +345,16 @@ function drawBrushStreakStamp(ctx, text, centerX, centerY, maxWidth, visual, isS
   ctx.restore();
 
   if (isStreakRecord) {
-    drawPopBox(ctx, -64, -radius - 16, 128, 34, 14, COLORS.popYellow, COLORS.ink, 3, 3);
+    drawPopBox(ctx, -60, -radius - 14, 120, 32, 13, COLORS.popYellow, COLORS.ink, 3, 3);
     ctx.fillStyle = COLORS.ink;
-    ctx.font = `900 18px ${POP_BODY_FONT}`;
+    ctx.font = `900 17px ${POP_BODY_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('1位記録', 0, -radius + 1);
+    ctx.fillText('1位記録', 0, -radius + 2);
   }
 
-  const innerTextMaxW = Math.min(maxWidth, (radius - 16) * 1.9);
-  let fontSize = visual.fontSize || 40;
+  const innerTextMaxW = Math.min(maxWidth, (radius - 14) * 1.85);
+  let fontSize = visual.fontSize || 38;
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -360,13 +372,13 @@ function drawBrushStreakStamp(ctx, text, centerX, centerY, maxWidth, visual, isS
   ctx.shadowBlur = 0;
   ctx.shadowOffsetX = 4;
   ctx.shadowOffsetY = 5;
-  ctx.lineWidth = 12;
+  ctx.lineWidth = 11;
   ctx.strokeStyle = COLORS.ink;
   ctx.strokeText(text, 0, 0, innerTextMaxW);
   ctx.restore();
 
   ctx.save();
-  ctx.lineWidth = 6;
+  ctx.lineWidth = 5.5;
   ctx.strokeStyle = '#ffffff';
   ctx.strokeText(text, 0, 0, innerTextMaxW);
   ctx.restore();
@@ -501,7 +513,7 @@ function loadImageSafe(src) {
         img.crossOrigin = 'anonymous';
       }
       img.src = value;
-    } catch (_err) {
+    } catch {
       resolve(null);
     }
   });
@@ -555,18 +567,6 @@ function resolveItemAsset(resultData) {
   if (domImgSrc) return domImgSrc;
 
   return '';
-}
-
-function cleanPoemText(text) {
-  let out = String(text || '').trim();
-  out = out.replace(/[（(][^）)]*[）)]\s*$/, '').trim();
-  while (
-    (out.startsWith('「') && out.endsWith('」')) ||
-    (out.startsWith('『') && out.endsWith('』'))
-  ) {
-    out = out.slice(1, -1).trim();
-  }
-  return out;
 }
 
 function buildTopRankSummary(finishOrder) {
@@ -754,10 +754,10 @@ export async function generateOmikujiImageBlob(
   const cardRight = width - 122;
 
   const hasStamp = Boolean(streakVisual.stampText);
-  const stampDiameter = 216;
-  const stampGap = hasStamp ? 18 : 0;
+  const stampDiameter = 200;
+  const stampGap = hasStamp ? 16 : 0;
   const contentRight = hasStamp ? cardRight - stampDiameter - stampGap : cardRight;
-  const contentMaxW = contentRight - textX;
+  const contentMaxW = Math.max(180, contentRight - textX);
 
   ctx.textAlign = 'left';
   ctx.fillStyle = COLORS.muted;
@@ -768,7 +768,7 @@ export async function generateOmikujiImageBlob(
     mainY + 50,
     contentMaxW,
     25,
-    18,
+    17,
     '900',
     'left'
   );
@@ -776,13 +776,13 @@ export async function generateOmikujiImageBlob(
   const fortuneTitle = String(fortune.title || '吉');
 
   ctx.save();
-  ctx.font = `80px ${POP_DISPLAY_FONT}`;
+  ctx.font = `76px ${POP_DISPLAY_FONT}`;
   ctx.textAlign = 'left';
   ctx.shadowColor = 'rgba(44, 24, 16, 0.34)';
   ctx.shadowBlur = 0;
   ctx.shadowOffsetX = 4;
   ctx.shadowOffsetY = 4;
-  ctx.lineWidth = 11;
+  ctx.lineWidth = 10;
   ctx.strokeStyle = '#ffffff';
   ctx.strokeText(fortuneTitle, textX, Math.round(mainY + 136), contentMaxW);
 
@@ -828,7 +828,7 @@ export async function generateOmikujiImageBlob(
 
   ctx.fillStyle = COLORS.ink;
   const skillLabel = `${resultData.element || ''}属性 / ${resultData.skill || ''}`;
-  drawFittedText(ctx, skillLabel, textX + 54, skillY, contentMaxW - 68, 23, 17, '900', 'left');
+  drawFittedText(ctx, skillLabel, textX + 54, skillY, contentMaxW - 68, 22, 16, '900', 'left');
 
   const poemBoxX = 96;
   const poemBoxY = 614;
@@ -1147,7 +1147,7 @@ export async function copyResultImageOrDownload(
       showToast('おみくじ画像をクリップボードにコピーしました！');
       return;
     }
-  } catch (_err) {
+  } catch {
     // 端末やブラウザの制限で画像コピーできない場合は案内へ
   }
 
