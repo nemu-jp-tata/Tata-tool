@@ -31,6 +31,25 @@ const KINSOKU_HEAD = new Set([
   '！', '？', '!', '?', '。', '、', '）', '」', '』', '…', 'ー'
 ]);
 
+function drawCrispImage(ctx, img, dx, dy, dw, dh, filterCss = 'contrast(1.06) saturate(1.05)') {
+  if (!img) return;
+  const x = Math.round(dx);
+  const y = Math.round(dy);
+  const w = Math.max(1, Math.round(dw));
+  const h = Math.max(1, Math.round(dh));
+
+  ctx.save();
+  try {
+    if (filterCss && 'filter' in ctx) {
+      ctx.filter = filterCss;
+    }
+  } catch {
+    // filter未対応環境は無視
+  }
+  ctx.drawImage(img, x, y, w, h);
+  ctx.restore();
+}
+
 function resolveStreakVisual(streakCount) {
   const count = Math.max(0, Math.floor(Number(streakCount) || 0));
 
@@ -717,11 +736,11 @@ export async function generateOmikujiImageBlob(
 
     ctx.save();
     if (resultData.flipX) {
-      ctx.translate(dx + dw / 2, dy + dh / 2);
+      ctx.translate(Math.round(dx + dw / 2), Math.round(dy + dh / 2));
       ctx.scale(-1, 1);
-      ctx.drawImage(charImg, -dw / 2, -dh / 2, dw, dh);
+      drawCrispImage(ctx, charImg, -dw / 2, -dh / 2, dw, dh, 'contrast(1.07) saturate(1.06)');
     } else {
-      ctx.drawImage(charImg, Math.round(dx), Math.round(dy), Math.round(dw), Math.round(dh));
+      drawCrispImage(ctx, charImg, dx, dy, dw, dh, 'contrast(1.07) saturate(1.06)');
     }
     ctx.restore();
   } else {
@@ -797,9 +816,9 @@ export async function generateOmikujiImageBlob(
   ctx.lineWidth = 3;
   ctx.stroke();
 
-  const elemIconSize = 30;
+  const elemIconSize = 32;
   if (elementImg) {
-    ctx.drawImage(elementImg, textX + 14, Math.round(skillY - elemIconSize / 2), elemIconSize, elemIconSize);
+    drawCrispImage(ctx, elementImg, textX + 13, skillY - elemIconSize / 2, elemIconSize, elemIconSize, 'contrast(1.08) saturate(1.06)');
   } else {
     ctx.textAlign = 'center';
     ctx.fillStyle = COLORS.popRed;
@@ -840,7 +859,7 @@ export async function generateOmikujiImageBlob(
     const ratio = Math.max(docSize / doctorImg.width, docSize / doctorImg.height);
     const dw = doctorImg.width * ratio;
     const dh = doctorImg.height * ratio;
-    ctx.drawImage(doctorImg, Math.round(docCx - dw / 2), Math.round(docCy - dh / 2), Math.round(dw), Math.round(dh));
+    drawCrispImage(ctx, doctorImg, docCx - dw / 2, docCy - dh / 2, dw, dh, 'contrast(1.08) saturate(1.06)');
     ctx.restore();
 
     ctx.save();
@@ -958,7 +977,7 @@ export async function generateOmikujiImageBlob(
   ctx.fillText('✦ 開運アイテム ✦', Math.round(width / 2), itemBoxY + 29);
 
   const itemName = String(fortune.itemName || '');
-  const iconSize = 38;
+  const iconSize = 40;
   const gap = 14;
 
   ctx.font = `900 32px ${POP_BODY_FONT}`;
@@ -970,7 +989,7 @@ export async function generateOmikujiImageBlob(
   const centerY = itemBoxY + 70;
 
   if (itemImg) {
-    ctx.drawImage(itemImg, Math.round(startX), Math.round(centerY - iconSize / 2), iconSize, iconSize);
+    drawCrispImage(ctx, itemImg, startX, centerY - iconSize / 2, iconSize, iconSize, 'contrast(1.08) saturate(1.06)');
   } else {
     ctx.fillStyle = COLORS.popRed;
     ctx.textAlign = 'center';
