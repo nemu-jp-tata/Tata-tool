@@ -29,6 +29,44 @@ function isImageReady(img) {
   );
 }
 
+function buildKadomatsuCache(img) {
+  if (!isImageReady(img) || typeof document === 'undefined') return null;
+
+  const size = Math.min(256, Math.max(img.naturalWidth, img.naturalHeight, 128));
+  const offscreen = document.createElement('canvas');
+  offscreen.width = size;
+  offscreen.height = size;
+
+  const octx = offscreen.getContext('2d');
+  if (!octx) return null;
+
+  octx.imageSmoothingEnabled = true;
+  octx.imageSmoothingQuality = 'high';
+
+  const aspect = img.naturalWidth / img.naturalHeight;
+  let dw = size;
+  let dh = size;
+  if (aspect > 1) {
+    dh = size / aspect;
+  } else {
+    dw = size * aspect;
+  }
+
+  const dx = Math.round((size - dw) / 2);
+  const dy = Math.round((size - dh) / 2);
+
+  try {
+    if ('filter' in octx) {
+      octx.filter = 'contrast(1.18) saturate(1.22) brightness(0.94)';
+    }
+  } catch {
+    // filter未対応環境は無視
+  }
+
+  octx.drawImage(img, dx, dy, Math.round(dw), Math.round(dh));
+  return offscreen;
+}
+
 function drawCrispImage(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh, filterCss = 'contrast(1.08) saturate(1.06)') {
   if (!ctx || !img) return;
 
@@ -75,6 +113,9 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
   const canvasEmojiImgs = Object.fromEntries(
     Object.entries(CANVAS_EMOJI_MAP).map(([key, cfg]) => [key, loadSceneImage(cfg.file)])
   );
+
+  let kadomatsuCache = null;
+  let kadomatsuSourceReady = false;
 
   // =========================================
   // 基本設定
@@ -145,11 +186,23 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
 
     const src = canvasEmojiImgs[key];
 
+    if (key === 'kadomatsu' && isImageReady(src) && !kadomatsuSourceReady) {
+      kadomatsuCache = buildKadomatsuCache(src);
+      kadomatsuSourceReady = Boolean(kadomatsuCache);
+    }
+
     ctx.save();
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
 
-    if (isImageReady(src)) {
+    if (key === 'kadomatsu' && kadomatsuCache) {
+      const dw = Math.max(1, Math.round(size));
+      const dh = Math.max(1, Math.round(size));
+      const dx = Math.round(cx - dw / 2);
+      const dy = Math.round(cy - dh / 2);
+
+      ctx.drawImage(kadomatsuCache, dx, dy, dw, dh);
+    } else if (isImageReady(src)) {
       const srcW = src.naturalWidth;
       const srcH = src.naturalHeight;
       const aspect = srcW / srcH;
@@ -168,8 +221,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       const dx = Math.round(cx - dw / 2);
       const dy = Math.round(cy - dh / 2);
 
-      // kadomatsu / lion は白っぽくぼやけやすいため、彩度・コントラストを強め、明度を少し抑える
-      const filterCss = (key === 'kadomatsu' || key === 'lion')
+      const filterCss = key === 'lion'
         ? 'contrast(1.16) saturate(1.18) brightness(0.95)'
         : 'contrast(1.08) saturate(1.06)';
 
