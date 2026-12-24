@@ -455,22 +455,26 @@ export function createRaceEngine(
       insp.elapsed = Math.min(insp.duration, insp.elapsed + dt);
       const t = insp.elapsed / Math.max(0.01, insp.duration);
 
-      if (t < 0.22) {
-        const p = easeInOutCubic(t / 0.22);
-        insp.zoom = 1.0 + p * 0.62;
-        insp.focusLaneRatio = 0.5 + p * 0.34;
-      } else if (t < 0.50) {
-        const p = easeInOutCubic((t - 0.22) / 0.28);
-        insp.zoom = 1.62;
-        insp.focusLaneRatio = 0.84 - p * 0.68;
-      } else if (t < 0.78) {
-        const p = easeInOutCubic((t - 0.50) / 0.28);
-        insp.zoom = 1.62;
-        insp.focusLaneRatio = 0.16 + p * 0.34;
-      } else {
-        const p = easeInOutCubic((t - 0.78) / 0.22);
-        insp.zoom = 1.62 - p * 0.62;
+      // 1. ゆっくり寄る（中央のままズームイン）
+      // 2. 下へ動く
+      // 3. 上へ動く
+      // 4. ゆっくり引く（中央へ戻しつつズームアウト）
+      if (t < 0.28) {
+        const p = easeInOutCubic(t / 0.28);
+        insp.zoom = 1.0 + p * 0.55;
         insp.focusLaneRatio = 0.50;
+      } else if (t < 0.52) {
+        const p = easeInOutCubic((t - 0.28) / 0.24);
+        insp.zoom = 1.55;
+        insp.focusLaneRatio = 0.50 + p * 0.34;
+      } else if (t < 0.76) {
+        const p = easeInOutCubic((t - 0.52) / 0.24);
+        insp.zoom = 1.55;
+        insp.focusLaneRatio = 0.84 - p * 0.68;
+      } else {
+        const p = easeInOutCubic((t - 0.76) / 0.24);
+        insp.zoom = 1.55 - p * 0.55;
+        insp.focusLaneRatio = 0.16 + p * 0.34;
       }
       return;
     }
