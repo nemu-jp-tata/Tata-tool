@@ -369,11 +369,28 @@ img { max-width: 100%; }
   border-color: #c8c0af !important;
 }
 
-/* Roster heading */
+/* Roster section & heading */
+.roster-panel {
+  position: relative;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(254, 243, 199, 0.55) 0%, rgba(255, 253, 247, 0.98) 28%, rgba(255, 241, 242, 0.65) 100%) !important;
+  border-color: #d8c29a !important;
+}
+
+.roster-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 5px;
+  background: linear-gradient(90deg, #e11d48, #facc15, #fb923c, #e11d48);
+}
+
 .roster-panel h2 { color: #34352f !important; }
 
 .roster-panel > div:first-child {
-  border-color: #dcd4c5 !important;
+  border-bottom-style: solid !important;
+  border-image: linear-gradient(90deg, rgba(225,29,72,.35), rgba(250,204,21,.8), rgba(225,29,72,.35)) 1 !important;
 }
 
 #ruleDescriptionText {
@@ -389,9 +406,23 @@ img { max-width: 100%; }
 
 #racerListGrid > * {
   border-radius: 16px !important;
-  border: 1.5px solid var(--line) !important;
-  box-shadow: 0 4px 14px rgba(48,49,46,.075) !important;
+  border: 1.5px solid #d6c5a9 !important;
+  background: linear-gradient(180deg, #fffdf9 0%, #faf4e8 100%) !important;
+  box-shadow: 0 4px 14px rgba(48,49,46,.08), 2px 2px 0 rgba(44,24,16,.12) !important;
   overflow: hidden;
+  transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+}
+
+#racerListGrid > *:hover {
+  transform: translateY(-2px);
+  border-color: #e59a24 !important;
+  box-shadow: 0 8px 18px rgba(48,49,46,.12), 3px 3px 0 rgba(44,24,16,.18) !important;
+}
+
+#racerListGrid > *.ring-4 {
+  border-color: #2c1810 !important;
+  background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%) !important;
+  box-shadow: 0 0 0 3px #facc15, 4px 4px 0 rgba(44,24,16,.28) !important;
 }
 
 #racerListGrid button { border-radius: 10px !important; }
