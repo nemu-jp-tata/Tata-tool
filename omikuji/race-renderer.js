@@ -509,18 +509,36 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       const lane = Number(obs.lane);
       if (!Number.isFinite(lane) || lane < 0 || lane >= laneCount) return;
 
-      const oy = trackTop + (lane + 0.55) * laneHeight;
+      const isDango = obs.canvasKey === 'dango';
       const itemSize = Math.min(36, Math.max(26, laneHeight * 0.85));
+      const baseOy = trackTop + (lane + 0.55) * laneHeight;
+      const oy = isDango ? baseOy + itemSize * 0.24 : baseOy;
 
       if (obs.type === 'ZOMBIE_APPEAR') {
         ctx.fillStyle = 'rgba(168, 85, 247, 0.38)';
         ctx.beginPath();
-        ctx.ellipse(ox, oy + itemSize * 0.42, itemSize * 0.62, itemSize * 0.22, 0, 0, Math.PI * 2);
+        ctx.ellipse(
+          ox,
+          isDango ? oy + itemSize * 0.34 : oy + itemSize * 0.42,
+          itemSize * (isDango ? 0.48 : 0.62),
+          itemSize * (isDango ? 0.16 : 0.22),
+          0,
+          0,
+          Math.PI * 2
+        );
         ctx.fill();
       } else {
         ctx.fillStyle = obs.effect === 'T3_BOOST' ? 'rgba(250, 204, 21, 0.48)' : 'rgba(56, 189, 248, 0.45)';
         ctx.beginPath();
-        ctx.ellipse(ox, oy + itemSize * 0.42, itemSize * 0.55, itemSize * 0.2, 0, 0, Math.PI * 2);
+        ctx.ellipse(
+          ox,
+          isDango ? oy + itemSize * 0.34 : oy + itemSize * 0.42,
+          itemSize * (isDango ? 0.45 : 0.55),
+          itemSize * (isDango ? 0.16 : 0.2),
+          0,
+          0,
+          Math.PI * 2
+        );
         ctx.fill();
       }
 
