@@ -9,7 +9,7 @@ const ELEMENT_ADVANTAGE = Object.freeze({
 });
 
 const PHOTO_FINISH_DUEL_CHANCE = 0.65;
-const PHOTO_FINISH_DUEL_DURATION = 2.6;
+const PHOTO_FINISH_DUEL_DURATION = 3.3;
 
 function easeInOutCubic(x) {
   return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
@@ -147,6 +147,9 @@ export function createRaceEngine(
       winnerId: null,
       contenderIds: [],
       anchorMeterX: state.trackLength - 12,
+      focusLaneRatio: 0.5,
+      focusScreenX: null,
+      focusScreenY: null,
       zoom: 1.0,
       clashTick: 0,
       offsets: {}
@@ -271,64 +274,83 @@ export function createRaceEngine(
             ? oshiContender
             : contenders[Math.floor(Math.random() * contenders.length)]);
 
+      const laneCount = Math.max(1, state.racers.length);
+      const avgLane = contenders.reduce((sum, r) => sum + (Number(r.lane) || 0), 0) / contenders.length;
+
       duel.phase = 'ACTIVE';
       duel.active = true;
       duel.elapsed = 0;
       duel.winnerId = winner.id;
       duel.contenderIds = contenders.map(r => r.id);
-      duel.anchorMeterX = Math.min(state.trackLength - 6, Math.max(...contenders.map(r => r.x)));
-      duel.zoom = 1.05;
+      duel.anchorMeterX = Math.min(state.trackLength - 4, Math.max(...contenders.map(r => r.x)));
+      duel.focusLaneRatio = Math.min(0.88, Math.max(0.12, (avgLane + 0.5) / laneCount));
+      duel.zoom = 1.0;
       duel.clashTick = 0;
       duel.offsets = {};
 
       lockFirstPlaceToRacer(winner.id);
       playSound('playBoost');
-      setStatusText('🎰 ゴール前デッドヒート!! どっちが前に出る!?');
-      updateCommentary('<span>🎰</span><span>ゴール前で大接戦！ズーム判定スタート！！</span>', 3.0);
+      setStatusText('🎰 ゴール前デッドヒート!! 固唾を飲んで見守れ…！');
+      updateCommentary('<span>🎰</span><span>レース一時停止！ゴール前で大接戦ズーム！！</span>', 3.5);
     }
 
     if (duel.phase !== 'ACTIVE') return false;
 
+    // 演出中はカメラをゴールライン付近へ素早く寄せて進行を止める
+    const viewMeters = renderer.getViewMeters();
+    const targetCamX = Math.max(
+      0,
+      Math.min(state.trackLength - viewMeters + 85, state.trackLength - viewMeters * 0.62)
+    );
+    state.cameraX += (targetCamX - state.cameraX) * Math.min(1, 9.0 * dt);
+
     duel.elapsed += dt;
     const progress = Math.min(1, duel.elapsed / duel.duration);
 
-    const nextTick = Math.floor(duel.elapsed / 0.16);
-    if (nextTick > duel.clashTick) {
+    const nextTick = Math.floor(duel.elapsed / 0.22);
+    if (progress < 0.72 && nextTick > duel.clashTick) {
       duel.clashTick = nextTick;
-      playSound('playTaiko', 190 + (nextTick % 3) * 35, 0.08);
+      playSound('playTaiko', 190 + (nextTick % 3) * 30, 0.08);
     }
 
     const offsets = {};
     const contenders = state.racers.filter(r => duel.contenderIds.includes(r.id));
-    const maxContenderX = Math.max(...contenders.map(r => r.x), state.trackLength - 10);
+    const maxContenderX = Math.max(...contenders.map(r => r.x), state.trackLength - 8);
 
     contenders.forEach((r, idx) => {
-      if (progress < 0.78) {
-        const wave = Math.sin(duel.elapsed * 18 + idx * 2.1);
+      if (progress < 0.16) {
+        // 寄る間は位置を固定して対象をわかりやすくする
+        offsets[r.id] = { dx: 0, dy: 0 };
+      } else if (progress < 0.72) {
+        // 固唾を飲んで見守る接戦の溜め（位置はゴール手前でせめぎ合い）
+        const wave = Math.sin(duel.elapsed * 14 + idx * 2.1);
         offsets[r.id] = {
-          dx: wave * 16,
-          dy: Math.cos(duel.elapsed * 14 + idx) * 3
+          dx: wave * 11,
+          dy: Math.cos(duel.elapsed * 10 + idx) * 2
         };
-        r.x = Math.min(state.trackLength - 1.2, maxContenderX - 2.0 + wave * 2.0);
+        r.x = Math.min(state.trackLength - 1.4, maxContenderX - 1.5 + wave * 1.4);
       } else {
-        const settle = (progress - 0.78) / 0.22;
+        // 決着カット：勝者がラインを割り、敗者がわずかに遅れる
+        const settle = easeInOutCubic((progress - 0.72) / 0.28);
         if (r.id === duel.winnerId) {
-          offsets[r.id] = { dx: settle * 20, dy: 0 };
-          r.x = state.trackLength + settle * 4;
+          offsets[r.id] = { dx: settle * 26, dy: 0 };
+          r.x = state.trackLength + settle * 5;
         } else {
-          offsets[r.id] = { dx: -settle * 10, dy: 0 };
-          r.x = Math.min(state.trackLength - 0.4, maxContenderX - settle * 4);
+          offsets[r.id] = { dx: -settle * 12, dy: 0 };
+          r.x = Math.min(state.trackLength - 0.5, maxContenderX - settle * 4.5);
         }
       }
     });
 
     duel.offsets = offsets;
-    if (progress < 0.16) {
-      duel.zoom = 1.0 + easeInOutCubic(progress / 0.16) * 0.62;
-    } else if (progress < 0.82) {
-      duel.zoom = 1.62 - ((progress - 0.16) / 0.66) * 0.12;
+
+    // ズーム推移：0.00〜0.18 でズームイン → 0.18〜0.78 で維持 → 0.78〜1.00 でズームアウト
+    if (progress < 0.18) {
+      duel.zoom = 1.0 + easeInOutCubic(progress / 0.18) * 0.56;
+    } else if (progress < 0.78) {
+      duel.zoom = 1.56 - ((progress - 0.18) / 0.60) * 0.08;
     } else {
-      duel.zoom = 1.5 - easeInOutCubic((progress - 0.82) / 0.18) * 0.5;
+      duel.zoom = 1.48 - easeInOutCubic((progress - 0.78) / 0.22) * 0.48;
     }
 
     if (progress >= 1) {
@@ -336,6 +358,8 @@ export function createRaceEngine(
       duel.active = false;
       duel.zoom = 1.0;
       duel.offsets = {};
+      duel.focusScreenX = null;
+      duel.focusScreenY = null;
 
       const winner = state.racers.find(r => r.id === duel.winnerId);
       if (winner && !winner.finished) {
@@ -347,7 +371,7 @@ export function createRaceEngine(
 
         playSound('playTaiko', 145, 0.4);
         spawnFloatingText(winner.x, winner.lane, '👑 1着ゴール！！', '#fde047');
-        updateCommentary(`<span>🎉</span><span>競り合いを制したのは「${escapeHtml(winner.name)}」！</span>`, 2.5);
+        updateCommentary(`<span>🎉</span><span>接戦を制したのは「${escapeHtml(winner.name)}」！</span>`, 2.5);
       }
     }
 
@@ -380,26 +404,23 @@ export function createRaceEngine(
       insp.elapsed = Math.min(insp.duration, insp.elapsed + dt);
       const t = insp.elapsed / Math.max(0.01, insp.duration);
 
-      // 1. 全体表示から上段へズームイン
-      // 2. 上(0.14) → 下(0.86) へパン
-      // 3. 下(0.86) → 上(0.18) へ戻る
-      // 4. 中央へ戻しつつズームアウト
-      if (t < 0.18) {
-        const p = easeInOutCubic(t / 0.18);
-        insp.zoom = 1.0 + p * 0.65;
-        insp.focusLaneRatio = 0.5 - p * 0.36;
-      } else if (t < 0.52) {
-        const p = easeInOutCubic((t - 0.18) / 0.34);
-        insp.zoom = 1.65;
-        insp.focusLaneRatio = 0.14 + p * 0.72;
-      } else if (t < 0.80) {
-        const p = easeInOutCubic((t - 0.52) / 0.28);
-        insp.zoom = 1.65;
-        insp.focusLaneRatio = 0.86 - p * 0.68;
+      // ズームインしながら下へ降り始め → 同じ速さで上へ戻る → 戻り際からズームアウト
+      if (t < 0.22) {
+        const p = easeInOutCubic(t / 0.22);
+        insp.zoom = 1.0 + p * 0.62;
+        insp.focusLaneRatio = 0.5 + p * 0.34; // 0.50 -> 0.84
+      } else if (t < 0.50) {
+        const p = easeInOutCubic((t - 0.22) / 0.28);
+        insp.zoom = 1.62;
+        insp.focusLaneRatio = 0.84 - p * 0.68; // 0.84 -> 0.16
+      } else if (t < 0.78) {
+        const p = easeInOutCubic((t - 0.50) / 0.28);
+        insp.zoom = 1.62;
+        insp.focusLaneRatio = 0.16 + p * 0.34; // 0.16 -> 0.50
       } else {
-        const p = easeInOutCubic((t - 0.80) / 0.20);
-        insp.zoom = 1.65 - p * 0.65;
-        insp.focusLaneRatio = 0.18 + p * 0.32;
+        const p = easeInOutCubic((t - 0.78) / 0.22);
+        insp.zoom = 1.62 - p * 0.62;
+        insp.focusLaneRatio = 0.50;
       }
       return;
     }
