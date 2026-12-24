@@ -9,6 +9,30 @@ import {
 import { TRACK_OBSTACLE_ITEMS } from './track-data.js';
 import { showToast } from './ui-helpers.js';
 
+const ELEMENT_ADVANTAGE = Object.freeze({
+  水: '炎',
+  炎: '草',
+  草: '岩',
+  岩: '雷',
+  雷: '水'
+});
+
+function summarizeMatchups(racer, allRacers) {
+  const adv = new Set();
+  const dis = new Set();
+
+  for (const other of allRacers) {
+    if (!other || other.id === racer.id || !other.element) continue;
+    if (ELEMENT_ADVANTAGE[racer.element] === other.element) {
+      adv.add(other.element);
+    } else if (ELEMENT_ADVANTAGE[other.element] === racer.element) {
+      dis.add(other.element);
+    }
+  }
+
+  return { adv: [...adv], dis: [...dis] };
+}
+
 export function shuffleArray(arr) {
   if (!Array.isArray(arr)) return arr;
 
@@ -511,6 +535,7 @@ export function createRacerRoster(state, dom, renderer) {
       const isOshi = racer.id === state.selectedOshiId;
       const isLockedCondition =
         isOshi && (state.streak?.current || 0) > 0 && !state.forceRerollOshiCondition;
+      const matchup = summarizeMatchups(racer, state.racers);
 
       const card = document.createElement('div');
       card.className =
@@ -582,6 +607,22 @@ export function createRacerRoster(state, dom, renderer) {
 
       leftBadges.appendChild(elementBadge);
       leftBadges.appendChild(conditionBadge);
+
+      if (matchup.adv.length > 0) {
+        const advBadge = document.createElement('span');
+        advBadge.className =
+          'text-[8px] sm:text-[9.5px] font-black px-1 py-0.5 rounded border border-[#2c1810] bg-emerald-100 text-emerald-900 leading-none';
+        advBadge.textContent = `有利:${matchup.adv.join('/')}`;
+        leftBadges.appendChild(advBadge);
+      }
+
+      if (matchup.dis.length > 0) {
+        const disBadge = document.createElement('span');
+        disBadge.className =
+          'text-[8px] sm:text-[9.5px] font-black px-1 py-0.5 rounded border border-[#2c1810] bg-rose-100 text-rose-900 leading-none';
+        disBadge.textContent = `苦手:${matchup.dis.join('/')}`;
+        leftBadges.appendChild(disBadge);
+      }
 
       const slotLabel = document.createElement('span');
       slotLabel.className = 'text-[8.5px] sm:text-[10px] font-extrabold text-rose-700';
@@ -730,6 +771,7 @@ export function createRacerRoster(state, dom, renderer) {
 
         stateEffect: null,
         effectTimer: 0,
+        elementMatchCooldown: 2.2 + Math.random() * 1.8,
         finished: false,
         finishRank: null,
 
