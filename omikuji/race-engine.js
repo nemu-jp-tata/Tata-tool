@@ -66,11 +66,26 @@ export function createRaceEngine(
     );
   }
 
+  function setStatusText(text) {
+    if (!raceStatusLabel) return;
+    const textEl = raceStatusLabel.querySelector('#raceStatusText');
+    if (textEl) {
+      textEl.textContent = text;
+    } else {
+      raceStatusLabel.textContent = text;
+    }
+  }
+
   function updateCommentary(htmlText, cooldownSec = 1.4) {
     if (!raceCommentary) return;
     if (state.commentaryCooldown > 0) return;
 
-    raceCommentary.innerHTML = htmlText;
+    const textEl = raceCommentary.querySelector('#raceCommentaryText');
+    if (textEl) {
+      textEl.innerHTML = htmlText;
+    } else {
+      raceCommentary.innerHTML = htmlText;
+    }
     state.commentaryCooldown = cooldownSec;
   }
 
@@ -186,14 +201,16 @@ export function createRaceEngine(
       photoFinishBadge.classList.add('hidden');
     }
 
-    if (raceStatusLabel) {
-      raceStatusLabel.innerHTML =
-        '<span>🎍</span><span>新春出走スタンバイOK！</span>';
-    }
+    setStatusText('新春出走スタンバイOK！');
 
     if (raceCommentary) {
-      raceCommentary.innerHTML =
-        '<span>⛩️</span><span>初日の出の開運神社ゲートを目指してタタたちが大激走！</span>';
+      const textEl = raceCommentary.querySelector('#raceCommentaryText');
+      const initialText = '初日の出の開運神社ゲートを目指してタタたちが大激走！';
+      if (textEl) {
+        textEl.textContent = initialText;
+      } else {
+        raceCommentary.textContent = initialText;
+      }
     }
 
     if (distanceDisplay) {
@@ -334,107 +351,108 @@ export function createRaceEngine(
       const gap = frontRunner.x - lastRunner.x;
 
       if (gap >= 35) {
-        state.dramaTriggered = true;
-
         const isOshiFront = isOshiRacer(frontRunner);
-        const isOshiLast = isOshiRacer(lastRunner);
 
-        // 推しタタが先頭のときはブレーキ対象から外し、敵の調子ブレによる波乱だけ残す
-        if (Math.random() < 0.35 && !isOshiFront) {
-          const nonOshiCandidates = sortedActive.filter(
-            (r, idx) => idx > 0 && !isOshiRacer(r)
-          );
-
-          const challenger =
-            nonOshiCandidates.length > 0
-              ? nonOshiCandidates[
-                  Math.floor(Math.random() * nonOshiCandidates.length)
-                ]
-              : lastRunner;
-
-          frontRunner.stateEffect = 'BRAKE';
-          frontRunner.effectTimer = 999;
-
-          challenger.stateEffect = 'SUPER_SURGE';
-          challenger.effectTimer = 999;
-
-          lockFirstPlaceToRacer(challenger.id);
-
-          playSound('playTrap');
-
-          const frontName = escapeHtml(frontRunner.name);
-          const challengerName = escapeHtml(challenger.name);
-
-          cutin.showMidRaceCutin(
-            `<span>🛑 一発逆転チャンス！先頭「${frontName}」大ブレーキ！</span>`,
-            'brake',
-            1100
-          );
-
-          spawnFloatingText(
-            frontRunner.x,
-            frontRunner.lane,
-            '🛑 ゴール前大ブレーキ！！',
-            '#fda4af'
-          );
-
-          spawnParticles(
-            frontRunner.x,
-            frontRunner.lane,
-            '#f43f5e',
-            10
-          );
-
-          updateCommentary(
-            `<span>🛑 なんと先頭の「${frontName}」がゴール前で大ブレーキ！1位は「${challengerName}」か！？</span>`,
-            2.2
-          );
-
-          return;
+        // 推しタタが先頭のときは「一発逆転」自体を発生させない
+        if (isOshiFront) {
+          state.dramaTriggered = true;
         } else {
-          const oshiActive = state.racers.find(
-            r => isOshiRacer(r) && !r.finished
-          );
+          state.dramaTriggered = true;
 
-          const surgeTarget = isOshiLast
-            ? lastRunner
-            : (oshiActive || lastRunner);
+          if (Math.random() < 0.35) {
+            const nonOshiCandidates = sortedActive.filter(
+              (r, idx) => idx > 0 && !isOshiRacer(r)
+            );
 
-          surgeTarget.stateEffect = 'SUPER_SURGE';
-          surgeTarget.effectTimer = 999;
+            const challenger =
+              nonOshiCandidates.length > 0
+                ? nonOshiCandidates[
+                    Math.floor(Math.random() * nonOshiCandidates.length)
+                  ]
+                : lastRunner;
 
-          lockFirstPlaceToRacer(surgeTarget.id);
+            frontRunner.stateEffect = 'BRAKE';
+            frontRunner.effectTimer = 999;
 
-          playSound('playBoost');
+            challenger.stateEffect = 'SUPER_SURGE';
+            challenger.effectTimer = 999;
 
-          const surgeName = escapeHtml(surgeTarget.name);
+            lockFirstPlaceToRacer(challenger.id);
 
-          cutin.showMidRaceCutin(
-            `<span>🔥</span><span>一発逆転！「${surgeName}」爆走ごぼう抜き！！</span>`,
-            'surge',
-            1100
-          );
+            playSound('playTrap');
 
-          spawnFloatingText(
-            surgeTarget.x,
-            surgeTarget.lane,
-            '🔥 爆走ごぼう抜き！！',
-            '#fde047'
-          );
+            const frontName = escapeHtml(frontRunner.name);
+            const challengerName = escapeHtml(challenger.name);
 
-          spawnParticles(
-            surgeTarget.x,
-            surgeTarget.lane,
-            '#fb923c',
-            16
-          );
+            cutin.showMidRaceCutin(
+              `<span>🛑 一発逆転チャンス！先頭「${frontName}」大ブレーキ！</span>`,
+              'brake',
+              1100
+            );
 
-          updateCommentary(
-            `<span>🔥</span><span>「${surgeName}」が爆走ごぼう抜きで1位を奪取！！</span>`,
-            2.2
-          );
+            spawnFloatingText(
+              frontRunner.x,
+              frontRunner.lane,
+              '🛑 ゴール前大ブレーキ！！',
+              '#fda4af'
+            );
 
-          return;
+            spawnParticles(
+              frontRunner.x,
+              frontRunner.lane,
+              '#f43f5e',
+              10
+            );
+
+            updateCommentary(
+              `<span>🛑 なんと先頭の「${frontName}」がゴール前で大ブレーキ！1位は「${challengerName}」か！？</span>`,
+              2.2
+            );
+
+            return;
+          } else {
+            const oshiChasing = state.racers.find(
+              r => isOshiRacer(r) && !r.finished && r.id !== frontRunner.id
+            );
+
+            const surgeTarget = oshiChasing || lastRunner;
+
+            surgeTarget.stateEffect = 'SUPER_SURGE';
+            surgeTarget.effectTimer = 999;
+
+            lockFirstPlaceToRacer(surgeTarget.id);
+
+            playSound('playBoost');
+
+            const surgeName = escapeHtml(surgeTarget.name);
+
+            cutin.showMidRaceCutin(
+              `<span>🔥</span><span>一発逆転！「${surgeName}」爆走ごぼう抜き！！</span>`,
+              'surge',
+              1100
+            );
+
+            spawnFloatingText(
+              surgeTarget.x,
+              surgeTarget.lane,
+              '🔥 爆走ごぼう抜き！！',
+              '#fde047'
+            );
+
+            spawnParticles(
+              surgeTarget.x,
+              surgeTarget.lane,
+              '#fb923c',
+              16
+            );
+
+            updateCommentary(
+              `<span>🔥</span><span>「${surgeName}」が爆走ごぼう抜きで1位を奪取！！</span>`,
+              2.2
+            );
+
+            return;
+          }
         }
       }
     }
@@ -867,10 +885,7 @@ export function createRaceEngine(
         photoFinishBadge.classList.add('hidden');
       }
 
-      if (raceStatusLabel) {
-        raceStatusLabel.textContent =
-          '全員ゴール！新春おみくじ発表！';
-      }
+      setStatusText('全員ゴール！新春おみくじ発表！');
 
       const startButton =
         document.getElementById('btnStartRace');
