@@ -29,7 +29,7 @@ function isImageReady(img) {
   );
 }
 
-function drawCrispImage(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh, filterCss = 'contrast(1.06) saturate(1.05)') {
+function drawCrispImage(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh, filterCss = 'contrast(1.08) saturate(1.06)') {
   if (!ctx || !img) return;
 
   const rx = Math.round(dx);
@@ -168,7 +168,12 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       const dx = Math.round(cx - dw / 2);
       const dy = Math.round(cy - dh / 2);
 
-      drawCrispImage(ctx, src, undefined, undefined, undefined, undefined, dx, dy, dw, dh, 'contrast(1.08) saturate(1.06)');
+      // kadomatsu / lion は白っぽくぼやけやすいため、彩度・コントラストを強め、明度を少し抑える
+      const filterCss = (key === 'kadomatsu' || key === 'lion')
+        ? 'contrast(1.16) saturate(1.18) brightness(0.95)'
+        : 'contrast(1.08) saturate(1.06)';
+
+      drawCrispImage(ctx, src, undefined, undefined, undefined, undefined, dx, dy, dw, dh, filterCss);
     } else {
       const fallback = CANVAS_EMOJI_MAP[key]?.fallback || '✨';
 
