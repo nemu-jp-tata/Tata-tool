@@ -8,10 +8,6 @@ const ELEMENT_ADVANTAGE = Object.freeze({
   雷: '水'
 });
 
-function easeInOutCubic(x) {
-  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-}
-
 function easeOutCubic(x) {
   return 1 - Math.pow(1 - x, 3);
 }
@@ -275,20 +271,20 @@ export function createRaceEngine(
       insp.elapsed = Math.min(insp.duration, insp.elapsed + dt);
       const t = insp.elapsed / Math.max(0.01, insp.duration);
 
-      // 1. 素早くズームアップ (0.00〜0.10)
-      // 2. 下へ一定速度でゆっくり移動 (0.10〜0.48)
-      // 3. 上へ一定速度でゆっくり移動 (0.48〜0.88)
+      // 1. 素早くズームアップしつつ下へ即接続 (0.00〜0.05)
+      // 2. 下へ一定速度でゆっくり移動 (0.05〜0.46)
+      // 3. 上へ一定速度でゆっくり移動 (0.46〜0.88)
       // 4. 素早くズームアウト (0.88〜1.00)
-      if (t < 0.10) {
-        const p = easeOutCubic(t / 0.10);
+      if (t < 0.05) {
+        const p = easeOutCubic(t / 0.05);
         insp.zoom = 1.0 + p * 1.15;
-        insp.focusLaneRatio = 0.50;
-      } else if (t < 0.48) {
-        const p = (t - 0.10) / 0.38;
+        insp.focusLaneRatio = 0.50 + p * 0.03;
+      } else if (t < 0.46) {
+        const p = (t - 0.05) / 0.41;
         insp.zoom = 2.15;
-        insp.focusLaneRatio = 0.50 + p * 0.34;
+        insp.focusLaneRatio = 0.53 + p * 0.31;
       } else if (t < 0.88) {
-        const p = (t - 0.48) / 0.40;
+        const p = (t - 0.46) / 0.42;
         insp.zoom = 2.15;
         insp.focusLaneRatio = 0.84 - p * 0.68;
       } else {
