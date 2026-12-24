@@ -1,7 +1,7 @@
 /* =========================================================
    モンスターサバイバル 新年タタおみくじ大レース
    Modern Japanese festival / mobile-first redesign
-   Color tuning: warm Japanese modern + subtle POP accent
+   Color tuning: warm Japanese modern + unified POP black border
    ========================================================= */
 
 :root {
@@ -13,8 +13,8 @@
   --paper: #eeeae0;
   --paper-strong: #fffdf7;
 
-  --line: #dcd5c7;
-  --line-strong: #c9beaa;
+  --line: #2c1810;
+  --line-strong: #2c1810;
 
   --red: #a94349;
   --red-deep: #672c35;
@@ -29,7 +29,7 @@
   --blue: #496c83;
   --blue-pale: #dce7ed;
 
-  /* やり過ぎない範囲のPOPアニメ調アクセント */
+  /* 統一する黒縁＆POPアニメ調アクセント */
   --pop-ink: #2c1810;
   --pop-red: #f43f5e;
   --pop-orange: #fb923c;
@@ -37,9 +37,9 @@
   --pop-sky: #7dd3fc;
   --pop-pink: #f9a8d4;
 
-  --shadow-card: 0 8px 24px rgba(53, 45, 34, .09);
-  --shadow-float: 0 14px 38px rgba(35, 31, 28, .22);
-  --shadow-pop-sm: 2px 2px 0 rgba(44, 24, 16, .22);
+  --shadow-card: 4px 4px 0 rgba(44, 24, 16, .24);
+  --shadow-float: 0 14px 38px rgba(35, 31, 28, .28);
+  --shadow-pop-sm: 2px 2px 0 var(--pop-ink);
 
   --radius-lg: 22px;
   --radius-md: 15px;
@@ -70,7 +70,7 @@ body {
 button { font: inherit; cursor: pointer; }
 
 button:focus-visible {
-  outline: 3px solid rgba(251,146,60,.75);
+  outline: 3px solid var(--pop-ink);
   outline-offset: 3px;
 }
 
@@ -127,7 +127,7 @@ img { max-width: 100%; }
     0 0,
     0 0 !important;
   border: 0 !important;
-  border-bottom: 3px solid #facc15 !important;
+  border-bottom: 3px solid var(--pop-ink) !important;
   box-shadow: 0 5px 22px rgba(44, 24, 16, .28) !important;
 }
 
@@ -162,15 +162,15 @@ img { max-width: 100%; }
   padding: 4px 12px !important;
   margin-bottom: 6px !important;
   color: #fef08a !important;
-  background: rgba(44,24,16,.38) !important;
-  border: 1px solid rgba(254,240,138,.45) !important;
+  background: rgba(44,24,16,.55) !important;
+  border: 1.5px solid var(--pop-ink) !important;
   border-radius: 999px !important;
   box-shadow: none !important;
 }
 
 .site-header button {
   min-height: 40px;
-  border: 1.5px solid rgba(44,24,16,.32) !important;
+  border: 2px solid var(--pop-ink) !important;
   border-radius: 12px !important;
   box-shadow: var(--shadow-pop-sm) !important;
   transition: transform .16s ease, background .16s ease, filter .16s ease;
@@ -207,7 +207,7 @@ img { max-width: 100%; }
     ),
     linear-gradient(110deg, #591c2a 0%, #8f2637 52%, #6b1d2f 100%);
   background-size: 32px 32px, 100% 100%, 100% 100%;
-  border-top: 3px solid #facc15;
+  border-top: 3px solid var(--pop-ink);
   box-shadow: 0 -4px 18px rgba(44, 24, 16, 0.22);
 }
 
@@ -220,7 +220,7 @@ img { max-width: 100%; }
 
 .monsaba-panel {
   background: rgba(255,253,247,.98) !important;
-  border: 1.5px solid var(--line) !important;
+  border: 2.5px solid var(--pop-ink) !important;
   border-radius: var(--radius-lg) !important;
   box-shadow: var(--shadow-card) !important;
 }
@@ -229,14 +229,14 @@ img { max-width: 100%; }
   background:
     radial-gradient(circle at 14% 0%, rgba(250, 204, 21, 0.14), transparent 24rem),
     linear-gradient(180deg, #f8f3e8 0%, #f1eadb 100%) !important;
-  border-color: #d6c8b0 !important;
+  border: 3px solid var(--pop-ink) !important;
 }
 
 .monsaba-subpanel {
   background: #f8f5ed !important;
-  border: 1.5px solid var(--line) !important;
+  border: 2px solid var(--pop-ink) !important;
   border-radius: var(--radius-md) !important;
-  box-shadow: 0 3px 12px rgba(53,45,34,.06) !important;
+  box-shadow: 2px 2px 0 rgba(44,24,16,.18) !important;
 }
 
 /* Race status strip */
@@ -244,7 +244,7 @@ img { max-width: 100%; }
   min-height: 46px;
   padding: 9px 13px !important;
   background: #eee5d5 !important;
-  border: 1.5px solid #dcd0ba !important;
+  border: 2px solid var(--pop-ink) !important;
   border-radius: 13px !important;
 }
 
@@ -260,6 +260,7 @@ img { max-width: 100%; }
 
 #streakBadge {
   font-variant-numeric: tabular-nums;
+  border: 2px solid var(--pop-ink) !important;
   box-shadow: var(--shadow-pop-sm);
 }
 
@@ -267,9 +268,10 @@ img { max-width: 100%; }
   padding: 5px 11px !important;
   color: #fffaf0 !important;
   background: #474a42 !important;
-  border: 1px solid #686b5c !important;
+  border: 2px solid var(--pop-ink) !important;
   border-radius: 999px !important;
   font-variant-numeric: tabular-nums;
+  box-shadow: var(--shadow-pop-sm);
 }
 
 /* Minimap */
@@ -277,14 +279,15 @@ img { max-width: 100%; }
   height: 48px !important;
   padding: 0 18px !important;
   background: #4d5146 !important;
-  border: 1.5px solid #747666 !important;
+  border: 2.5px solid var(--pop-ink) !important;
   border-radius: 14px !important;
-  box-shadow: inset 0 2px 5px rgba(25,28,21,.2) !important;
+  box-shadow: inset 0 2px 5px rgba(25,28,21,.25), 2px 2px 0 var(--pop-ink) !important;
 }
 
 #minimapTrack {
   height: 7px !important;
   background: #b8b29a !important;
+  border: 1.5px solid var(--pop-ink) !important;
   border-radius: 99px !important;
 }
 
@@ -296,9 +299,9 @@ img { max-width: 100%; }
 #raceViewport {
   min-height: 260px;
   background: #e3dccb !important;
-  border: 2px solid #b9ab92 !important;
+  border: 3px solid var(--pop-ink) !important;
   border-radius: 18px !important;
-  box-shadow: inset 0 1px 6px rgba(44,36,24,.16) !important;
+  box-shadow: inset 0 1px 6px rgba(44,36,24,.18), 3px 3px 0 var(--pop-ink) !important;
 }
 
 #raceCanvas { display: block; }
@@ -306,16 +309,16 @@ img { max-width: 100%; }
 #overlayText {
   color: #fffdf7 !important;
   background: rgba(136,19,55,.95) !important;
-  border: 2px solid #facc15 !important;
+  border: 2.5px solid var(--pop-ink) !important;
   border-radius: 18px !important;
-  box-shadow: 4px 4px 0 rgba(44,24,16,.35) !important;
+  box-shadow: 4px 4px 0 var(--pop-ink) !important;
   text-shadow: 0 2px 10px rgba(0,0,0,.25) !important;
 }
 
 #photoFinishBadge {
   color: #fff !important;
   background: var(--pop-red) !important;
-  border: 1.5px solid #fff !important;
+  border: 2px solid var(--pop-ink) !important;
   border-radius: 999px !important;
   box-shadow: var(--shadow-pop-sm) !important;
 }
@@ -323,7 +326,7 @@ img { max-width: 100%; }
 /* Buttons */
 .btn-monsaba,
 .btn-monsaba-sm {
-  border: 1.5px solid rgba(44,24,16,.28) !important;
+  border: 2px solid var(--pop-ink) !important;
   border-radius: 13px !important;
   box-shadow: var(--shadow-pop-sm) !important;
   transition: transform .16s ease, box-shadow .16s ease, filter .16s ease !important;
@@ -335,7 +338,7 @@ img { max-width: 100%; }
 }
 
 .btn-monsaba-sm {
-  box-shadow: 2px 2px 0 rgba(44,24,16,.18) !important;
+  box-shadow: 2px 2px 0 var(--pop-ink) !important;
 }
 
 .btn-monsaba:hover:not(:disabled),
@@ -347,7 +350,7 @@ img { max-width: 100%; }
 .btn-monsaba:active:not(:disabled),
 .btn-monsaba-sm:active:not(:disabled) {
   transform: translateY(1px) !important;
-  box-shadow: 0 1px 2px rgba(44,24,16,.2) !important;
+  box-shadow: 1px 1px 0 var(--pop-ink) !important;
 }
 
 .btn-monsaba:disabled,
@@ -365,25 +368,25 @@ img { max-width: 100%; }
 #btnResetRace {
   background: #f5efe3 !important;
   color: #4a3a2c !important;
-  border-color: #c5b396 !important;
+  border-color: var(--pop-ink) !important;
 }
 
 #btnShowLastResult {
   background: #dcfce7 !important;
   color: #14532d !important;
-  border-color: #86efac !important;
+  border-color: var(--pop-ink) !important;
 }
 
 #btnRandomizeFortunes {
   background: #fef08a !important;
   color: var(--pop-ink) !important;
-  border-color: #ca8a04 !important;
+  border-color: var(--pop-ink) !important;
 }
 
 #btnCopyShare {
   background: #e0f2fe !important;
   color: #0c4a6e !important;
-  border-color: #7dd3fc !important;
+  border-color: var(--pop-ink) !important;
 }
 
 #btnRaceAgain {
@@ -395,7 +398,7 @@ img { max-width: 100%; }
 #btnCloseModal {
   background: #f5f2eb !important;
   color: var(--pop-ink) !important;
-  border-color: #c8c0af !important;
+  border-color: var(--pop-ink) !important;
 }
 
 /* Roster section & heading */
@@ -404,7 +407,7 @@ img { max-width: 100%; }
   overflow: hidden;
   background:
     linear-gradient(180deg, rgba(254, 243, 199, 0.55) 0%, rgba(255, 253, 247, 0.98) 28%, rgba(255, 241, 242, 0.65) 100%) !important;
-  border-color: #d8c29a !important;
+  border: 3px solid var(--pop-ink) !important;
 }
 
 .roster-panel::before {
@@ -413,13 +416,14 @@ img { max-width: 100%; }
   inset: 0 0 auto 0;
   height: 5px;
   background: linear-gradient(90deg, #e11d48, #facc15, #fb923c, #e11d48);
+  border-bottom: 1.5px solid var(--pop-ink);
 }
 
 .roster-panel h2 { color: #34352f !important; }
 
 .roster-panel > div:first-child {
-  border-bottom-style: solid !important;
-  border-image: linear-gradient(90deg, rgba(225,29,72,.35), rgba(250,204,21,.8), rgba(225,29,72,.35)) 1 !important;
+  border-bottom: 2px solid var(--pop-ink) !important;
+  border-image: none !important;
 }
 
 #ruleDescriptionText {
@@ -435,26 +439,29 @@ img { max-width: 100%; }
 
 #racerListGrid > * {
   border-radius: 16px !important;
-  border: 1.5px solid #d6c5a9 !important;
+  border: 2px solid var(--pop-ink) !important;
   background: linear-gradient(180deg, #fffdf9 0%, #faf4e8 100%) !important;
-  box-shadow: 0 4px 14px rgba(48,49,46,.08), 2px 2px 0 rgba(44,24,16,.12) !important;
+  box-shadow: 3px 3px 0 var(--pop-ink) !important;
   overflow: hidden;
   transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
 }
 
 #racerListGrid > *:hover {
   transform: translateY(-2px);
-  border-color: #e59a24 !important;
-  box-shadow: 0 8px 18px rgba(48,49,46,.12), 3px 3px 0 rgba(44,24,16,.18) !important;
+  border-color: var(--pop-ink) !important;
+  box-shadow: 4px 5px 0 var(--pop-ink) !important;
 }
 
 #racerListGrid > *.ring-4 {
-  border-color: #2c1810 !important;
+  border-color: var(--pop-ink) !important;
   background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%) !important;
-  box-shadow: 0 0 0 3px #facc15, 4px 4px 0 rgba(44,24,16,.28) !important;
+  box-shadow: 0 0 0 3px #facc15, 4px 4px 0 var(--pop-ink) !important;
 }
 
-#racerListGrid button { border-radius: 10px !important; }
+#racerListGrid button {
+  border: 2px solid var(--pop-ink) !important;
+  border-radius: 10px !important;
+}
 
 /* Omikuji modal */
 #omikujiModal {
@@ -487,7 +494,7 @@ img { max-width: 100%; }
   min-width: 0;
   padding: clamp(16px, 4vw, 26px) !important;
   background: linear-gradient(155deg, #ffedd5 0%, #ffe4e6 55%, #fef9c3 100%) !important;
-  border: 2.5px solid var(--pop-ink) !important;
+  border: 3px solid var(--pop-ink) !important;
   border-radius: 24px !important;
   box-shadow: 6px 6px 0 var(--pop-ink) !important;
   transition: border-color .25s ease, box-shadow .25s ease;
@@ -502,17 +509,17 @@ img { max-width: 100%; }
 
 /* 連勝ティアごとのカード装飾 */
 .omikuji-card-wrap[data-streak-tier="starter"] {
-  border-color: #10b981 !important;
+  border-color: var(--pop-ink) !important;
   animation: streak-glow-starter 2.2s ease-in-out infinite;
 }
 
 .omikuji-card-wrap[data-streak-tier="master"] {
-  border-color: #fb923c !important;
+  border-color: var(--pop-ink) !important;
   animation: streak-glow-master 1.8s ease-in-out infinite;
 }
 
 .omikuji-card-wrap[data-streak-tier="legend"] {
-  border-color: #f43f5e !important;
+  border-color: var(--pop-ink) !important;
   animation: streak-glow-legend 1.4s ease-in-out infinite;
 }
 
@@ -531,11 +538,9 @@ img { max-width: 100%; }
   50% { box-shadow: 6px 6px 0 var(--pop-ink), 0 0 38px rgba(244, 63, 94, .82); }
 }
 
-#modalStreakTitleBadge {
-  box-shadow: var(--shadow-pop-sm);
-}
-
+#modalStreakTitleBadge,
 #modalStreakBanner {
+  border: 2px solid var(--pop-ink) !important;
   box-shadow: var(--shadow-pop-sm);
 }
 
@@ -543,32 +548,32 @@ img { max-width: 100%; }
 
 .omikuji-card-wrap .bg-white {
   background: #fffdf8 !important;
-  border-color: #d8c8b4 !important;
+  border: 2px solid var(--pop-ink) !important;
   box-shadow: var(--shadow-pop-sm) !important;
 }
 
 .omikuji-card-wrap .bg-rose-50 {
   background: #fff7ed !important;
-  border-color: #fdba74 !important;
+  border: 2px solid var(--pop-ink) !important;
 }
 
 .omikuji-card-wrap .bg-amber-100 {
   background: #fef9c3 !important;
-  border-color: #facc15 !important;
+  border: 2px solid var(--pop-ink) !important;
 }
 
 .omikuji-card-wrap .bg-rose-100 {
   background: #ffe4e6 !important;
-  border-color: #fda4af !important;
+  border: 2px solid var(--pop-ink) !important;
 }
 
 .omikuji-card-wrap .border-\[\#2c1810\] {
-  border-color: rgba(44,24,16,.55) !important;
+  border-color: var(--pop-ink) !important;
 }
 
 .omikuji-card-wrap #resultFortuneTitle {
   color: #e11d48 !important;
-  text-shadow: 2px 2px 0 #fff, 3px 3px 0 rgba(44,24,16,.28) !important;
+  text-shadow: 2px 2px 0 #fff, 3px 3px 0 var(--pop-ink) !important;
 }
 
 .omikuji-card-wrap #resultRarityBadge {
@@ -599,31 +604,36 @@ img { max-width: 100%; }
 
 .omikuji-card-wrap .bg-rose-600 {
   background: #e11d48 !important;
-  border: 0 !important;
+  border: 2px solid var(--pop-ink) !important;
 }
 
 .omikuji-card-wrap .bg-rose-500 {
   background: var(--pop-red) !important;
+  border: 2px solid var(--pop-ink) !important;
 }
 
 .omikuji-card-wrap .bg-amber-400 {
   background: var(--pop-yellow) !important;
   color: var(--pop-ink) !important;
+  border: 2px solid var(--pop-ink) !important;
 }
 
 .omikuji-card-wrap .bg-sky-400 {
   background: var(--pop-sky) !important;
   color: #0c4a6e !important;
+  border: 2px solid var(--pop-ink) !important;
 }
 
 .omikuji-card-wrap .bg-pink-400 {
   background: var(--pop-pink) !important;
   color: #831843 !important;
+  border: 2px solid var(--pop-ink) !important;
 }
 
 .omikuji-card-wrap .bg-emerald-400 {
   background: #a7f3d0 !important;
   color: #064e3b !important;
+  border: 2px solid var(--pop-ink) !important;
 }
 
 .omikuji-card-wrap #resultRankingList {
@@ -633,6 +643,7 @@ img { max-width: 100%; }
 }
 
 .omikuji-card-wrap #resultRankingList > * {
+  border: 1.5px solid var(--pop-ink) !important;
   border-radius: 999px !important;
   max-width: 100%;
 }
@@ -649,9 +660,9 @@ img { max-width: 100%; }
 #toastMsg {
   color: #fffdf7 !important;
   background: var(--pop-ink) !important;
-  border: 1.5px solid var(--pop-yellow) !important;
+  border: 2px solid var(--pop-yellow) !important;
   border-radius: 999px !important;
-  box-shadow: 3px 3px 0 rgba(44,24,16,.35) !important;
+  box-shadow: 3px 3px 0 var(--pop-ink) !important;
 }
 
 /* Existing animation and image utility classes */
@@ -743,7 +754,7 @@ img { max-width: 100%; }
 
 ::-webkit-scrollbar-thumb {
   background: #b9ad98;
-  border: 2px solid #e7e2d7;
+  border: 2px solid var(--pop-ink);
   border-radius: 99px;
 }
 
@@ -786,14 +797,14 @@ img { max-width: 100%; }
     background:
       radial-gradient(circle at 18% 0%, rgba(167, 125, 55, 0.12), transparent 18rem),
       linear-gradient(180deg, #f3ece0 0%, #eae1d0 100%) !important;
-    border-color: #cbbba0 !important;
+    border-color: var(--pop-ink) !important;
   }
 
   .race-panel > div:first-child {
     align-items: stretch;
     gap: 8px !important;
     background: #e6dac5 !important;
-    border-color: #cfc0a5 !important;
+    border-color: var(--pop-ink) !important;
   }
 
   #raceCommentary { display: none !important; }
@@ -805,8 +816,8 @@ img { max-width: 100%; }
     min-height: 260px;
     border-radius: 14px !important;
     background: #dcd4c2 !important;
-    border-color: #b4a386 !important;
-    box-shadow: inset 0 2px 8px rgba(44,36,24,.2) !important;
+    border-color: var(--pop-ink) !important;
+    box-shadow: inset 0 2px 8px rgba(44,36,24,.2), 2px 2px 0 var(--pop-ink) !important;
   }
 
   .race-panel > div:last-child {
