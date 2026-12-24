@@ -29,6 +29,41 @@ function isImageReady(img) {
   );
 }
 
+function drawCrispImage(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh, filterCss = 'contrast(1.06) saturate(1.05)') {
+  if (!ctx || !img) return;
+
+  const rx = Math.round(dx);
+  const ry = Math.round(dy);
+  const rw = Math.max(1, Math.round(dw));
+  const rh = Math.max(1, Math.round(dh));
+
+  ctx.save();
+  try {
+    if (filterCss && 'filter' in ctx) {
+      ctx.filter = filterCss;
+    }
+  } catch {
+    // filter未対応環境は無視
+  }
+
+  if (typeof sx === 'number') {
+    ctx.drawImage(
+      img,
+      Math.round(sx),
+      Math.round(sy),
+      Math.max(1, Math.round(sw)),
+      Math.max(1, Math.round(sh)),
+      rx,
+      ry,
+      rw,
+      rh
+    );
+  } else {
+    ctx.drawImage(img, rx, ry, rw, rh);
+  }
+  ctx.restore();
+}
+
 export function createCanvasRenderer(canvas, ctx, state, getView) {
   const sceneImages = {
     sky: loadSceneImage('sky.webp'),
@@ -133,7 +168,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       const dx = Math.round(cx - dw / 2);
       const dy = Math.round(cy - dh / 2);
 
-      ctx.drawImage(src, dx, dy, dw, dh);
+      drawCrispImage(ctx, src, undefined, undefined, undefined, undefined, dx, dy, dw, dh, 'contrast(1.08) saturate(1.06)');
     } else {
       const fallback = CANVAS_EMOJI_MAP[key]?.fallback || '✨';
 
@@ -184,7 +219,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       const skyX = (w - skyWidth) / 2;
       const skyY = -h * 0.12;
 
-      ctx.drawImage(img, skyX, skyY, skyWidth, skyImageHeight);
+      drawCrispImage(ctx, img, undefined, undefined, undefined, undefined, skyX, skyY, skyWidth, skyImageHeight, 'contrast(1.05) saturate(1.05)');
     } else {
       const gradient = ctx.createLinearGradient(0, 0, 0, skyHeight);
       gradient.addColorStop(0, '#29a9f4');
@@ -202,7 +237,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       const fujiX = w * 0.63 - cameraX * parallaxScale * 0.035;
       const fujiY = skyHeight - fujiHeight * 0.78;
 
-      ctx.drawImage(img, fujiX - fujiWidth / 2, fujiY, fujiWidth, fujiHeight);
+      drawCrispImage(ctx, img, undefined, undefined, undefined, undefined, fujiX - fujiWidth / 2, fujiY, fujiWidth, fujiHeight, 'contrast(1.06) saturate(1.04)');
     }
 
     if (isImageReady(sceneImages.sun)) {
@@ -214,7 +249,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       const sunX = w * 0.82 - cameraX * parallaxScale * 0.015;
       const sunY = skyHeight * 0.38;
 
-      ctx.drawImage(img, sunX - sunWidth / 2, sunY - sunHeight / 2, sunWidth, sunHeight);
+      drawCrispImage(ctx, img, undefined, undefined, undefined, undefined, sunX - sunWidth / 2, sunY - sunHeight / 2, sunWidth, sunHeight, 'contrast(1.06) saturate(1.08)');
     }
   }
 
@@ -250,7 +285,8 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
           const grassBottom = grassY + tileHeight;
 
           for (let x = -scrollOffset; x < w; x += tileWidth) {
-            ctx.drawImage(
+            drawCrispImage(
+              ctx,
               img,
               0,
               img.naturalHeight - sourceStripHeight,
@@ -259,13 +295,14 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
               x,
               grassBottom,
               tileWidth,
-              extensionHeight
+              extensionHeight,
+              'contrast(1.06) saturate(1.06)'
             );
           }
         }
 
         for (let x = -scrollOffset; x < w; x += tileWidth) {
-          ctx.drawImage(img, x, grassY, tileWidth, tileHeight);
+          drawCrispImage(ctx, img, undefined, undefined, undefined, undefined, x, grassY, tileWidth, tileHeight, 'contrast(1.06) saturate(1.06)');
         }
       }
 
@@ -328,10 +365,10 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
 
     for (let fx = flagOffset, idx = 0; fx < w + flagStep; fx += flagStep, idx++) {
       ctx.fillStyle = idx % 2 === 0 ? '#e11d48' : '#ffffff';
-      ctx.fillRect(fx, 10, flagStep, 13);
+      ctx.fillRect(Math.round(fx), 10, flagStep, 13);
       ctx.strokeStyle = '#2c1810';
       ctx.lineWidth = 1.2;
-      ctx.strokeRect(fx, 10, flagStep, 13);
+      ctx.strokeRect(Math.round(fx), 10, flagStep, 13);
     }
 
     if (laneCount <= 0 || trackHeight <= 0) {
@@ -339,10 +376,10 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     }
 
     ctx.fillStyle = '#e11d48';
-    ctx.fillRect(0, trackTop - 7, w, 7);
+    ctx.fillRect(0, Math.round(trackTop - 7), w, 7);
     ctx.strokeStyle = '#2c1810';
     ctx.lineWidth = 1.5;
-    ctx.strokeRect(0, trackTop - 7, w, 7);
+    ctx.strokeRect(0, Math.round(trackTop - 7), w, 7);
 
     drawRaceGrass(w, trackTop, trackBottom, trackHeight, laneCount);
 
@@ -366,26 +403,26 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       ctx.strokeStyle = 'rgba(44, 24, 16, 0.25)';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(sx, trackTop);
-      ctx.lineTo(sx, trackBottom);
+      ctx.moveTo(Math.round(sx), Math.round(trackTop));
+      ctx.lineTo(Math.round(sx), Math.round(trackBottom));
       ctx.stroke();
 
       if (m % 300 === 0) {
         drawCanvasEmoji('torii', sx, trackTop - 35, 42);
       }
 
-      const labelY = trackTop - 23;
+      const labelY = Math.round(trackTop - 23);
       ctx.fillStyle = '#fef3c7';
       ctx.strokeStyle = '#2c1810';
       ctx.lineWidth = 2;
-      ctx.fillRect(sx - 20, labelY, 40, 16);
-      ctx.strokeRect(sx - 20, labelY, 40, 16);
+      ctx.fillRect(Math.round(sx - 20), labelY, 40, 16);
+      ctx.strokeRect(Math.round(sx - 20), labelY, 40, 16);
 
       ctx.fillStyle = '#2c1810';
       ctx.font = 'bold 10px "M PLUS Rounded 1c", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'alphabetic';
-      ctx.fillText(`${m}m`, sx, labelY + 11);
+      ctx.fillText(`${m}m`, Math.round(sx), labelY + 11);
     }
 
     // ゴール地点
@@ -395,7 +432,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       const stripeH = 14;
       for (let y = trackTop; y < trackBottom; y += stripeH) {
         ctx.fillStyle = Math.floor(y / stripeH) % 2 === 0 ? '#f43f5e' : '#ffffff';
-        ctx.fillRect(goalX - 6, y, 12, stripeH);
+        ctx.fillRect(Math.round(goalX - 6), Math.round(y), 12, stripeH);
       }
 
       drawCanvasEmoji('torii', goalX, trackTop - 35, 62);
