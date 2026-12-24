@@ -1,6 +1,8 @@
 // cutin-controller.js
 import { getEmojiImgHtml } from './ui-helpers.js';
 
+const PRE_RACE_INSPECT_MS = 1600;
+
 export function createCutinController(state, dom, sound) {
   const {
     overlayBanner,
@@ -19,6 +21,16 @@ export function createCutinController(state, dom, sound) {
       clearTimeout(state[timerName]);
       state[timerName] = null;
     }
+  }
+
+  function resetPreRaceInspect() {
+    state.preRaceInspect = {
+      active: false,
+      elapsed: 0,
+      duration: PRE_RACE_INSPECT_MS / 1000,
+      zoom: 1.0,
+      focusLaneRatio: 0.5
+    };
   }
 
   function resetOverlayClasses() {
@@ -47,6 +59,7 @@ export function createCutinController(state, dom, sound) {
 
     state.countdownTimers = [];
     state.midCutinPaused = false;
+    resetPreRaceInspect();
 
     if (overlayBanner) {
       overlayBanner.classList.add('hidden');
@@ -174,6 +187,13 @@ export function createCutinController(state, dom, sound) {
     }
 
     state.status = 'COUNTDOWN';
+    state.preRaceInspect = {
+      active: true,
+      elapsed: 0,
+      duration: PRE_RACE_INSPECT_MS / 1000,
+      zoom: 1.32,
+      focusLaneRatio: 0.12
+    };
 
     ensureCountdownTimers();
 
@@ -192,11 +212,11 @@ export function createCutinController(state, dom, sound) {
 
     if (raceStatusLabel) {
       raceStatusLabel.innerHTML =
-        `${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-5 h-5')}<span>スタート位置につきました…！</span>`;
+        `${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-5 h-5')}<span>出走タタの調子をチェック中…！</span>`;
     }
 
     showBanner(
-      `${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-11 h-11 sm:w-12 sm:h-12')}<span>よーい…</span>`,
+      `${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-11 h-11 sm:w-12 sm:h-12')}<span>よーい…（調子チェック！）</span>`,
       'default',
       0
     );
@@ -212,6 +232,7 @@ export function createCutinController(state, dom, sound) {
         return;
       }
 
+      resetPreRaceInspect();
       state.status = 'RACING';
 
       playTaikoSafely(95, 0.45);
@@ -227,7 +248,7 @@ export function createCutinController(state, dom, sound) {
         700
       );
 
-    }, 950);
+    }, PRE_RACE_INSPECT_MS);
 
     state.countdownTimers.push(timerId);
   }
