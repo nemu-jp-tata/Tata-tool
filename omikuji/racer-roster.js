@@ -425,10 +425,20 @@ export function createRacerRoster(state, dom, renderer) {
       : Math.min(68, Math.max(46, laneHeight * 0.90));
     const laneSpacing = isMobile ? 1.04 : 1.0;
 
+    const duel = state.photoFinishDuel;
+    const duelActive = Boolean(duel?.active);
+    const duelZoom = duelActive ? (Number(duel.zoom) || 1.24) : 1.0;
+    const duelOriginX = duelActive
+      ? Math.min(w * 0.78, Math.max(w * 0.45, renderer.meterToScreenX(duel.anchorMeterX) + 28))
+      : 0;
+    const duelOriginY = h * 0.56;
+
     state.racers.forEach(r => {
       if (!r.domEl) return;
 
-      const screenX = renderer.meterToScreenX(r.x) + 18;
+      const duelOffset = duelActive ? (duel.offsets?.[r.id] || { dx: 0, dy: 0 }) : { dx: 0, dy: 0 };
+
+      let screenX = renderer.meterToScreenX(r.x) + 18;
       const laneCenterY =
         trackTop +
         trackHeight / 2 +
@@ -440,7 +450,13 @@ export function createRacerRoster(state, dom, renderer) {
       const maxY = Math.max(minY, trackBottom - scaledPx - 2);
       screenY = Math.min(maxY, Math.max(minY, screenY));
 
-      if (screenX < -100 || screenX > w + 100) {
+      if (duelActive) {
+        const centerY = screenY + scaledPx * 0.5;
+        screenX = duelOriginX + (screenX - duelOriginX) * duelZoom + (duelOffset.dx || 0);
+        screenY = duelOriginY + (centerY - duelOriginY) * duelZoom - scaledPx * 0.5 + (duelOffset.dy || 0);
+      }
+
+      if (screenX < -120 || screenX > w + 120) {
         if (r.domEl.style.display !== 'none') r.domEl.style.display = 'none';
         return;
       }
