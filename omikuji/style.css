@@ -451,12 +451,20 @@ img { max-width: 100%; }
 
 /* Omikuji modal */
 #omikujiModal {
-  padding: 14px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 18px !important;
   background: rgba(29,28,25,.76) !important;
   backdrop-filter: blur(8px);
 }
 
-#omikujiModal > div { max-width: 560px !important; }
+#omikujiModal > div {
+  width: 100% !important;
+  max-width: 560px !important;
+  max-height: calc(100dvh - 36px) !important;
+  overflow-y: auto !important;
+  min-width: 0;
+}
 
 #omikujiModal:not(.hidden) [data-omikuji-panel] {
   animation: omikuji-panel-pop .28s cubic-bezier(.2,.85,.25,1) both;
@@ -468,12 +476,21 @@ img { max-width: 100%; }
 }
 
 .omikuji-card-wrap {
+  width: 100%;
+  min-width: 0;
   padding: clamp(16px, 4vw, 26px) !important;
   background: linear-gradient(155deg, #ffedd5 0%, #ffe4e6 55%, #fef9c3 100%) !important;
   border: 2.5px solid var(--pop-ink) !important;
   border-radius: 24px !important;
   box-shadow: 6px 6px 0 var(--pop-ink) !important;
   transition: border-color .25s ease, box-shadow .25s ease;
+}
+
+.omikuji-card-wrap,
+.omikuji-card-wrap * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 /* 連勝ティアごとのカード装飾 */
@@ -602,8 +619,29 @@ img { max-width: 100%; }
   color: #064e3b !important;
 }
 
+.omikuji-card-wrap #resultRankingList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .omikuji-card-wrap #resultRankingList > * {
   border-radius: 999px !important;
+  max-width: 100%;
+}
+
+.omikuji-card-wrap .flex.flex-wrap.items-center.justify-center.gap-2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: center;
+  gap: 10px;
+}
+
+.omikuji-card-wrap .flex.flex-wrap.items-center.justify-center.gap-2 button {
+  flex: 1 1 150px;
+  min-height: 42px;
+  white-space: nowrap;
 }
 
 /* Toast */
@@ -788,6 +826,10 @@ img { max-width: 100%; }
   #omikujiModal {
     align-items: flex-start !important;
     padding: 10px !important;
+  }
+
+  #omikujiModal > div {
+    max-height: calc(100dvh - 20px) !important;
   }
 
   .omikuji-card-wrap { border-radius: 19px !important; }
