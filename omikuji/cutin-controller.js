@@ -1,7 +1,7 @@
 // cutin-controller.js
 import { getEmojiImgHtml } from './ui-helpers.js';
 
-const PRE_RACE_INSPECT_MS = 3200;
+const PRE_RACE_INSPECT_MS = 3600;
 
 export function createCutinController(state, dom, sound) {
   const {
@@ -193,8 +193,8 @@ export function createCutinController(state, dom, sound) {
       active: true,
       elapsed: 0,
       duration: PRE_RACE_INSPECT_MS / 1000,
-      zoom: 1.65,
-      focusLaneRatio: 0.12,
+      zoom: 1.0,
+      focusLaneRatio: 0.14,
       anchorMeterX: 16
     };
 
