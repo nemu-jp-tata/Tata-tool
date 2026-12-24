@@ -1,7 +1,7 @@
 // cutin-controller.js
 import { getEmojiImgHtml } from './ui-helpers.js';
 
-const PRE_RACE_INSPECT_MS = 1600;
+const PRE_RACE_INSPECT_MS = 1500;
 
 export function createCutinController(state, dom, sound) {
   const {
@@ -29,7 +29,8 @@ export function createCutinController(state, dom, sound) {
       elapsed: 0,
       duration: PRE_RACE_INSPECT_MS / 1000,
       zoom: 1.0,
-      focusLaneRatio: 0.5
+      focusLaneRatio: 0.5,
+      anchorMeterX: 14
     };
   }
 
@@ -187,12 +188,14 @@ export function createCutinController(state, dom, sound) {
     }
 
     state.status = 'COUNTDOWN';
+    state.cameraX = 0;
     state.preRaceInspect = {
       active: true,
       elapsed: 0,
       duration: PRE_RACE_INSPECT_MS / 1000,
-      zoom: 1.32,
-      focusLaneRatio: 0.12
+      zoom: 1.35,
+      focusLaneRatio: 0.15,
+      anchorMeterX: 16
     };
 
     ensureCountdownTimers();
@@ -212,11 +215,11 @@ export function createCutinController(state, dom, sound) {
 
     if (raceStatusLabel) {
       raceStatusLabel.innerHTML =
-        `${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-5 h-5')}<span>出走タタの調子をチェック中…！</span>`;
+        `${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-5 h-5')}<span>スタート位置につきました…！</span>`;
     }
 
     showBanner(
-      `${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-11 h-11 sm:w-12 sm:h-12')}<span>よーい…（調子チェック！）</span>`,
+      `${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-11 h-11 sm:w-12 sm:h-12')}<span>よーい…</span>`,
       'default',
       0
     );
