@@ -287,16 +287,23 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     const shareBtn = document.getElementById('btnCopyShare');
     if (!shareBtn) return;
 
-    const shareBtnText = shareBtn.querySelector('span') || shareBtn;
-
+    const hasPrevWinSnapshot = !wonFlag && evaluatedCount > 0 && Boolean(state.lastWinningShareSnapshot);
     let label = '結果をコピーしてシェア';
-    if (!wonFlag && evaluatedCount > 0) {
-      label = `${evaluatedCount}連勝の記録(1位)をシェア`;
-    } else if (wonFlag && evaluatedCount > 0) {
+    if (hasPrevWinSnapshot || (wonFlag && evaluatedCount > 0)) {
       label = `${evaluatedCount}連勝の結果をコピーしてシェア`;
     }
 
-    shareBtnText.textContent = label;
+    const targetSpan =
+      shareBtn.querySelector('[data-share-label]') ||
+      shareBtn.querySelector('#btnCopyShareText') ||
+      shareBtn.querySelector('span:last-child') ||
+      null;
+
+    if (targetSpan) {
+      targetSpan.textContent = label;
+    } else {
+      shareBtn.textContent = label;
+    }
   }
 
   function syncModalStreakBanner(overrideEvaluatedStreak = null, overrideWon = null) {
@@ -348,8 +355,8 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     if (wonFlag) {
       guideText =
         '連勝中は運勢シャッフル不可！ボタンからそのまま次のレースがスタートします。';
-    } else if (evaluatedCount > 0) {
-      guideText = `モーダルは今回の順位ですが、シェア画像は「${evaluatedCount}連勝・1位扱い」で作成されます！（最高 ${best}連勝）`;
+    } else if (evaluatedCount > 0 && state.lastWinningShareSnapshot) {
+      guideText = `今回は惜敗でしたが、シェアボタンから直前の「${evaluatedCount}連勝（1位）」結果をコピーしてシェアできます！（最高 ${best}連勝）`;
     } else if (best > 0) {
       guideText = `今回の連勝は途切れましたが、達成記録（最高 ${best}連勝）を刻みました！`;
     }
