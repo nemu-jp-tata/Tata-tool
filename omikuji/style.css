@@ -826,3 +826,24 @@ img { max-width: 100%; }
 #omikujiModal:not(.hidden) {
   display: flex !important;
 }
+/* フッター用（ヘッダーと同系統の臙脂×金） */
+.site-footer {
+  margin-top: 24px;
+  padding: 20px 16px;
+  color: #fffbeb;
+  text-align: center;
+  background-color: #6b1d2f;
+  background-image:
+    radial-gradient(rgba(254, 240, 138, 0.18) 1.5px, transparent 1.5px),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.03) 0px,
+      rgba(255, 255, 255, 0.03) 10px,
+      transparent 10px,
+      transparent 22px
+    ),
+    linear-gradient(110deg, #591c2a 0%, #8f2637 52%, #6b1d2f 100%);
+  background-size: 32px 32px, 100% 100%, 100% 100%;
+  border-top: 3px solid #facc15;
+  box-shadow: 0 -4px 18px rgba(44, 24, 16, 0.22);
+}
