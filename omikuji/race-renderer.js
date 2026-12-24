@@ -131,7 +131,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     const insp = state.preRaceInspect;
     if (insp?.active) {
       const layout = getTrackLayout();
-      const zoom = Number(insp.zoom) || 1.65;
+      const zoom = Number(insp.zoom) || 1.0;
       const focusRatio = Math.min(0.92, Math.max(0.08, Number(insp.focusLaneRatio) || 0.5));
       const originX = Math.max(w * 0.16, Math.min(w * 0.5, meterToScreenX(insp.anchorMeterX ?? 16) + 28));
       const originY = layout.trackTop + layout.trackHeight * focusRatio;
@@ -140,9 +140,14 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
 
     const duel = state.photoFinishDuel;
     if (duel?.active) {
-      const zoom = Number(duel.zoom) || 1.62;
-      const anchorScreenX = Math.min(w * 0.8, Math.max(w * 0.42, meterToScreenX(duel.anchorMeterX) + 20));
-      const originY = h * 0.56;
+      const layout = getTrackLayout();
+      const zoom = Number(duel.zoom) || 1.0;
+      const anchorScreenX = Math.min(w * 0.78, Math.max(w * 0.45, meterToScreenX(duel.anchorMeterX) + 24));
+      const focusRatio = Math.min(0.88, Math.max(0.12, Number(duel.focusLaneRatio) || 0.5));
+      const originY = layout.trackTop + layout.trackHeight * focusRatio;
+
+      duel.focusScreenX = anchorScreenX;
+      duel.focusScreenY = originY;
 
       return {
         active: true,
@@ -356,31 +361,44 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     if (!duel?.active) return;
 
     ctx.save();
-    const cx = w * 0.62;
-    const cy = h * 0.56;
-    const rayCount = 28;
-    const spin = (duel.elapsed || 0) * 18;
+    const cx = Number.isFinite(duel.focusScreenX)
+      ? duel.focusScreenX
+      : Math.min(w * 0.78, Math.max(w * 0.45, meterToScreenX(duel.anchorMeterX) + 24));
+    const cy = Number.isFinite(duel.focusScreenY)
+      ? duel.focusScreenY
+      : h * 0.56;
 
-    ctx.strokeStyle = 'rgba(254, 240, 138, 0.42)';
+    const rayCount = 32;
+    const spin = (duel.elapsed || 0) * 14;
+
+    ctx.strokeStyle = 'rgba(254, 240, 138, 0.52)';
     ctx.lineWidth = 3;
     for (let i = 0; i < rayCount; i++) {
       const angle = (i / rayCount) * Math.PI * 2 + spin * 0.08;
-      const innerR = Math.min(w, h) * 0.24;
-      const outerR = Math.max(w, h) * 0.9;
+      const innerR = Math.min(w, h) * 0.14;
+      const outerR = Math.max(w, h) * 1.05;
       ctx.beginPath();
       ctx.moveTo(cx + Math.cos(angle) * innerR, cy + Math.sin(angle) * innerR);
       ctx.lineTo(cx + Math.cos(angle) * outerR, cy + Math.sin(angle) * outerR);
       ctx.stroke();
     }
 
-    const pulse = 0.5 + 0.5 * Math.sin((duel.elapsed || 0) * 28);
-    ctx.fillStyle = `rgba(225, 29, 72, ${0.12 + pulse * 0.12})`;
+    // 対象キャラを囲むスポットライトリング
+    const ringPulse = 0.7 + 0.3 * Math.sin((duel.elapsed || 0) * 18);
+    ctx.strokeStyle = `rgba(250, 204, 21, ${ringPulse})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.min(w, h) * 0.18, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const pulse = 0.5 + 0.5 * Math.sin((duel.elapsed || 0) * 20);
+    ctx.fillStyle = `rgba(225, 29, 72, ${0.10 + pulse * 0.10})`;
     ctx.fillRect(0, 0, w, h);
 
-    ctx.fillStyle = 'rgba(44, 24, 16, 0.9)';
+    ctx.fillStyle = 'rgba(44, 24, 16, 0.92)';
     ctx.strokeStyle = '#facc15';
     ctx.lineWidth = 2.5;
-    drawRoundedRect(w * 0.5 - 148, 28, 296, 34, 17);
+    drawRoundedRect(w * 0.5 - 156, 28, 312, 34, 17);
     ctx.fill();
     ctx.stroke();
 
