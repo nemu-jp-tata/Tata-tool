@@ -1,5 +1,20 @@
 // race-engine.js
 
+const ELEMENT_ADVANTAGE = Object.freeze({
+  水: '炎',
+  炎: '草',
+  草: '岩',
+  岩: '雷',
+  雷: '水'
+});
+
+function getElementMatchup(attackerElement, defenderElement) {
+  if (!attackerElement || !defenderElement) return 0;
+  if (ELEMENT_ADVANTAGE[attackerElement] === defenderElement) return 1;
+  if (ELEMENT_ADVANTAGE[defenderElement] === attackerElement) return -1;
+  return 0;
+}
+
 export function createRaceEngine(
   state,
   dom,
@@ -153,6 +168,7 @@ export function createRaceEngine(
 
       r.stateEffect = null;
       r.effectTimer = 0;
+      r.elementMatchCooldown = 2.2 + Math.random() * 1.8;
 
       r.finished = false;
       r.finishRank = null;
@@ -521,6 +537,72 @@ export function createRaceEngine(
       }
 
       // --------------------------------------------
+      // 属性相性（5すくみ：水→炎→草→岩→雷→水）
+      // --------------------------------------------
+
+      if (typeof r.elementMatchCooldown !== 'number') {
+        r.elementMatchCooldown = 2.5;
+      } else if (r.elementMatchCooldown > 0) {
+        r.elementMatchCooldown = Math.max(0, r.elementMatchCooldown - effectiveDt);
+      }
+
+      let elementMatchDelta = 0;
+
+      if (r.elementMatchCooldown <= 0 && r.element) {
+        const nearbyRivals = state.racers.filter(other => {
+          if (other.id === r.id || other.finished || !other.element) return false;
+          const dx = Math.abs(other.x - r.x);
+          const laneDiff = Math.abs((other.lane ?? 0) - (r.lane ?? 0));
+          return dx <= 28 && laneDiff <= 2;
+        });
+
+        let advantageTarget = null;
+        let disadvantageTarget = null;
+
+        for (const rival of nearbyRivals) {
+          const match = getElementMatchup(r.element, rival.element);
+          if (match === 1 && !advantageTarget) advantageTarget = rival;
+          if (match === -1 && !disadvantageTarget) disadvantageTarget = rival;
+        }
+
+        if (advantageTarget) {
+          r.elementMatchCooldown = 5.5;
+          elementMatchDelta = 11.5;
+
+          if (!r.stateEffect && r.id !== state.guaranteedWinnerId) {
+            r.stateEffect = 'T3_BOOST';
+            r.effectTimer = 0.85;
+          }
+
+          playSound('playBoost');
+          spawnFloatingText(
+            r.x,
+            r.lane,
+            `${r.elementIcon || '⚡'}相性◎！${r.element}→${advantageTarget.element}`,
+            '#bbf7d0'
+          );
+          spawnParticles(r.x, r.lane, r.color || '#38bdf8', 8);
+
+          const rName = escapeHtml(r.name);
+          const tName = escapeHtml(advantageTarget.name);
+          updateCommentary(
+            `<span>${escapeHtml(r.elementIcon || '⚡')}</span><span>属性相性◎！「${rName}」(${escapeHtml(r.element)}) が「${tName}」(${escapeHtml(advantageTarget.element)}) を圧倒して加速！</span>`,
+            1.8
+          );
+        } else if (disadvantageTarget && r.id !== state.guaranteedWinnerId && r.stateEffect !== 'SUPER_SURGE') {
+          r.elementMatchCooldown = 6.0;
+          elementMatchDelta = -5.5;
+
+          spawnFloatingText(
+            r.x,
+            r.lane,
+            `💦相性△…(${disadvantageTarget.element}に注意)`,
+            '#fecdd3'
+          );
+        }
+      }
+
+      // --------------------------------------------
       // 速度計算
       // --------------------------------------------
 
@@ -528,7 +610,8 @@ export function createRaceEngine(
         r.baseSpeed +
         catchupBonus +
         oshiBonus +
-        randomSwing;
+        randomSwing +
+        elementMatchDelta;
 
       if (r.stateEffect === 'SUPER_SURGE') {
         const otherRacers = state.racers.filter(
