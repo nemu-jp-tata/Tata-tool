@@ -8,8 +8,12 @@ const ELEMENT_ADVANTAGE = Object.freeze({
   雷: '水'
 });
 
-const PHOTO_FINISH_DUEL_CHANCE = 0.35;
+const PHOTO_FINISH_DUEL_CHANCE = 0.65;
 const PHOTO_FINISH_DUEL_DURATION = 2.6;
+
+function easeInOutCubic(x) {
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+}
 
 function getElementMatchup(attackerElement, defenderElement) {
   if (!attackerElement || !defenderElement) return 0;
@@ -249,14 +253,14 @@ export function createRaceEngine(
         !state.photoFinishDuelScheduled ||
         state.racersFinishedCount > 0 ||
         activeRacers.length < 2 ||
-        leaderX < state.trackLength - 42 ||
+        leaderX < state.trackLength - 68 ||
         leaderX >= state.trackLength - 3
       ) {
         return false;
       }
 
       const sorted = [...activeRacers].sort((a, b) => b.x - a.x);
-      const contenders = sorted.filter(r => sorted[0].x - r.x <= 22).slice(0, 3);
+      const contenders = sorted.filter(r => sorted[0].x - r.x <= 34).slice(0, 3);
       if (contenders.length < 2) return false;
 
       const oshiContender = contenders.find(r => isOshiRacer(r));
@@ -273,7 +277,7 @@ export function createRaceEngine(
       duel.winnerId = winner.id;
       duel.contenderIds = contenders.map(r => r.id);
       duel.anchorMeterX = Math.min(state.trackLength - 6, Math.max(...contenders.map(r => r.x)));
-      duel.zoom = 1.62;
+      duel.zoom = 1.05;
       duel.clashTick = 0;
       duel.offsets = {};
 
@@ -319,7 +323,13 @@ export function createRaceEngine(
     });
 
     duel.offsets = offsets;
-    duel.zoom = 1.62 - progress * 0.24;
+    if (progress < 0.16) {
+      duel.zoom = 1.0 + easeInOutCubic(progress / 0.16) * 0.62;
+    } else if (progress < 0.82) {
+      duel.zoom = 1.62 - ((progress - 0.16) / 0.66) * 0.12;
+    } else {
+      duel.zoom = 1.5 - easeInOutCubic((progress - 0.82) / 0.18) * 0.5;
+    }
 
     if (progress >= 1) {
       duel.phase = 'DONE';
@@ -370,19 +380,26 @@ export function createRaceEngine(
       insp.elapsed = Math.min(insp.duration, insp.elapsed + dt);
       const t = insp.elapsed / Math.max(0.01, insp.duration);
 
-      // 上(0.12) → 下(0.88) → 上へ戻る(0.15) → 最後少し中央(0.50)へ
-      if (t < 0.42) {
-        const p = t / 0.42;
-        insp.focusLaneRatio = 0.12 + p * 0.76;
+      // 1. 全体表示から上段へズームイン
+      // 2. 上(0.14) → 下(0.86) へパン
+      // 3. 下(0.86) → 上(0.18) へ戻る
+      // 4. 中央へ戻しつつズームアウト
+      if (t < 0.18) {
+        const p = easeInOutCubic(t / 0.18);
+        insp.zoom = 1.0 + p * 0.65;
+        insp.focusLaneRatio = 0.5 - p * 0.36;
+      } else if (t < 0.52) {
+        const p = easeInOutCubic((t - 0.18) / 0.34);
         insp.zoom = 1.65;
-      } else if (t < 0.84) {
-        const p = (t - 0.42) / 0.42;
-        insp.focusLaneRatio = 0.88 - p * 0.73;
+        insp.focusLaneRatio = 0.14 + p * 0.72;
+      } else if (t < 0.80) {
+        const p = easeInOutCubic((t - 0.52) / 0.28);
         insp.zoom = 1.65;
+        insp.focusLaneRatio = 0.86 - p * 0.68;
       } else {
-        const p = (t - 0.84) / 0.16;
-        insp.focusLaneRatio = 0.15 + p * 0.35;
+        const p = easeInOutCubic((t - 0.80) / 0.20);
         insp.zoom = 1.65 - p * 0.65;
+        insp.focusLaneRatio = 0.18 + p * 0.32;
       }
       return;
     }
