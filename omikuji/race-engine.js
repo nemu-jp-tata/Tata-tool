@@ -8,6 +8,9 @@ const ELEMENT_ADVANTAGE = Object.freeze({
   雷: '水'
 });
 
+const PHOTO_FINISH_DUEL_CHANCE = 0.25; // 何回かに1回（約4回に1回）
+const PHOTO_FINISH_DUEL_DURATION = 1.15;
+
 function getElementMatchup(attackerElement, defenderElement) {
   if (!attackerElement || !defenderElement) return 0;
   if (ELEMENT_ADVANTAGE[attackerElement] === defenderElement) return 1;
@@ -33,11 +36,6 @@ export function createRaceEngine(
 
   let finishCallbackTimer = null;
 
-  // --------------------------------------------------
-  // 共通処理
-  // --------------------------------------------------
-
-  // 動的な文字列をHTMLに埋め込む際のエスケープ
   function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, char => {
       const entities = {
@@ -47,7 +45,6 @@ export function createRaceEngine(
         '"': '&quot;',
         "'": '&#39;'
       };
-
       return entities[char];
     });
   }
@@ -100,10 +97,6 @@ export function createRaceEngine(
     });
   }
 
-  // --------------------------------------------------
-  // エフェクト生成
-  // --------------------------------------------------
-
   function spawnParticles(meterX, lane, color, count) {
     if (!Array.isArray(state.particles)) {
       state.particles = [];
@@ -140,12 +133,23 @@ export function createRaceEngine(
     });
   }
 
-  // --------------------------------------------------
-  // レース初期化
-  // --------------------------------------------------
+  function resetPhotoFinishDuelState() {
+    state.photoFinishDuelScheduled = Math.random() < PHOTO_FINISH_DUEL_CHANCE;
+    state.photoFinishDuel = {
+      phase: 'IDLE', // 'IDLE' | 'ACTIVE' | 'DONE'
+      active: false,
+      elapsed: 0,
+      duration: PHOTO_FINISH_DUEL_DURATION,
+      winnerId: null,
+      contenderIds: [],
+      anchorMeterX: state.trackLength - 18,
+      zoom: 1.0,
+      clashTick: 0,
+      offsets: {}
+    };
+  }
 
   function resetRacePositions() {
-    // 前回の結果表示タイマーを解除
     if (finishCallbackTimer !== null) {
       clearTimeout(finishCallbackTimer);
       finishCallbackTimer = null;
@@ -167,11 +171,12 @@ export function createRaceEngine(
     state.slowMoFactor = 1.0;
     state.commentaryCooldown = 0;
 
-    // 10連勝確率約1%（単勝率 ~63%前後）を狙い、終盤の波乱を抑えめに抽選
     const dramaChancePerRace = 0.12;
     state.dramaScheduled = Math.random() < dramaChancePerRace;
     state.dramaTriggered = false;
     state.guaranteedWinnerId = null;
+
+    resetPhotoFinishDuelState();
 
     state.racers.forEach((r, idx) => {
       const speedFactor = r.conditionMods?.speedFactor ?? 1.0;
@@ -214,12 +219,10 @@ export function createRaceEngine(
     }
 
     if (distanceDisplay) {
-      distanceDisplay.textContent =
-        `0 / ${state.trackLength}m`;
+      distanceDisplay.textContent = `0 / ${state.trackLength}m`;
     }
 
     const startButton = document.getElementById('btnStartRace');
-
     if (startButton) {
       startButton.disabled = false;
     }
@@ -227,10 +230,6 @@ export function createRaceEngine(
     roster.updateMinimap();
     roster.syncRacerDomPositions();
   }
-
-  // --------------------------------------------------
-  // レース開始
-  // --------------------------------------------------
 
   function startRaceSequence() {
     if (!cutin?.startCountdown) return;
@@ -241,20 +240,115 @@ export function createRaceEngine(
     });
   }
 
-  // --------------------------------------------------
-  // レース更新
-  // --------------------------------------------------
+  function updatePhotoFinishDuel(dt, activeRacers, leaderX) {
+    const duel = state.photoFinishDuel;
+    if (!duel) return false;
 
-  function updateRace(dt) {
-    if (!Number.isFinite(dt) || dt <= 0) {
-      return;
+    if (duel.phase === 'IDLE') {
+      if (
+        !state.photoFinishDuelScheduled ||
+        state.dramaTriggered ||
+        state.racersFinishedCount > 0 ||
+        activeRacers.length < 2 ||
+        leaderX < state.trackLength - 58 ||
+        leaderX >= state.trackLength - 3
+      ) {
+        return false;
+      }
+
+      const sorted = [...activeRacers].sort((a, b) => b.x - a.x);
+      const contenders = sorted.filter(r => sorted[0].x - r.x <= 18).slice(0, 3);
+      if (contenders.length < 2) return false;
+
+      const oshiContender = contenders.find(r => isOshiRacer(r));
+      const winner =
+        state.guaranteedWinnerId
+          ? contenders.find(r => r.id === state.guaranteedWinnerId) || contenders[0]
+          : (oshiContender && Math.random() < 0.65
+            ? oshiContender
+            : contenders[Math.floor(Math.random() * contenders.length)]);
+
+      duel.phase = 'ACTIVE';
+      duel.active = true;
+      duel.elapsed = 0;
+      duel.winnerId = winner.id;
+      duel.contenderIds = contenders.map(r => r.id);
+      duel.anchorMeterX = Math.min(state.trackLength - 14, Math.max(...contenders.map(r => r.x)) + 10);
+      duel.zoom = 1.24;
+      duel.clashTick = 0;
+      duel.offsets = {};
+
+      lockFirstPlaceToRacer(winner.id);
+      playSound('playBoost');
+      setStatusText('🎰 ゴール前デッドヒート!! どっちが前に出る!?');
+      updateCommentary('<span>🎰</span><span>ゴール前で大接戦！ズーム判定スタート！！</span>', 2.5);
     }
 
-    const { viewWidth: w, viewHeight: h } = dom.getView();
+    if (duel.phase !== 'ACTIVE') return false;
 
-    // ----------------------------------------------
-    // 桜の花びら
-    // ----------------------------------------------
+    duel.elapsed += dt;
+    const progress = Math.min(1, duel.elapsed / duel.duration);
+
+    const nextTick = Math.floor(duel.elapsed / 0.14);
+    if (nextTick > duel.clashTick) {
+      duel.clashTick = nextTick;
+      playSound('playTaiko', 190 + (nextTick % 3) * 35, 0.08);
+    }
+
+    const offsets = {};
+    const contenders = state.racers.filter(r => duel.contenderIds.includes(r.id));
+    const maxContenderX = Math.max(...contenders.map(r => r.x), state.trackLength - 12);
+
+    contenders.forEach((r, idx) => {
+      if (progress < 0.72) {
+        const wave = Math.sin(duel.elapsed * 22 + idx * 2.1);
+        offsets[r.id] = {
+          dx: wave * 12,
+          dy: Math.cos(duel.elapsed * 16 + idx) * 2.5
+        };
+        r.x = Math.min(state.trackLength - 1.2, maxContenderX - 2.5 + wave * 2.2);
+      } else {
+        const settle = (progress - 0.72) / 0.28;
+        if (r.id === duel.winnerId) {
+          offsets[r.id] = { dx: settle * 18, dy: 0 };
+          r.x = state.trackLength + settle * 4;
+        } else {
+          offsets[r.id] = { dx: -settle * 8, dy: 0 };
+          r.x = Math.min(state.trackLength - 0.4, maxContenderX - settle * 4);
+        }
+      }
+    });
+
+    duel.offsets = offsets;
+    duel.zoom = 1.24 - progress * 0.14;
+
+    if (progress >= 1) {
+      duel.phase = 'DONE';
+      duel.active = false;
+      duel.zoom = 1.0;
+      duel.offsets = {};
+
+      const winner = state.racers.find(r => r.id === duel.winnerId);
+      if (winner && !winner.finished) {
+        winner.x = state.trackLength + 1;
+        winner.finished = true;
+        state.racersFinishedCount++;
+        winner.finishRank = state.racersFinishedCount;
+        state.finishOrder.push(winner);
+
+        playSound('playTaiko', 145, 0.4);
+        spawnFloatingText(winner.x, winner.lane, '👑 1着ゴール！！', '#fde047');
+        updateCommentary(`<span>🎉</span><span>競り合いを制したのは「${escapeHtml(winner.name)}」！</span>`, 2.5);
+      }
+    }
+
+    return true;
+  }
+
+  function updateRace(dt) {
+    if (!Number.isFinite(dt) || dt <= 0) return;
+
+    const { viewWidth: w, viewHeight: h } = dom.getView();
 
     if (Array.isArray(state.sakuraPetals)) {
       state.sakuraPetals.forEach(p => {
@@ -266,73 +360,37 @@ export function createRaceEngine(
           p.y = -10;
           p.x = Math.random() * w;
         }
-
         if (p.x < -10) {
           p.x = w + 10;
         }
       });
     }
 
-    // レース中以外はここで終了
     if (state.status !== 'RACING') return;
-
-    // 中間カットイン中は一時停止
     if (state.midCutinPaused) return;
-
-    if (!Array.isArray(state.racers) || state.racers.length === 0) {
-      return;
-    }
-
-    // ----------------------------------------------
-    // コメント表示クールダウン
-    // ----------------------------------------------
+    if (!Array.isArray(state.racers) || state.racers.length === 0) return;
 
     if (state.commentaryCooldown > 0) {
-      state.commentaryCooldown = Math.max(
-        0,
-        state.commentaryCooldown - dt
-      );
+      state.commentaryCooldown = Math.max(0, state.commentaryCooldown - dt);
     }
 
-    // ----------------------------------------------
-    // レーサー情報
-    // ----------------------------------------------
+    const activeRacers = state.racers.filter(r => !r.finished);
+    const leaderX = Math.max(...state.racers.map(r => r.x));
 
-    const activeRacers = state.racers.filter(
-      r => !r.finished
-    );
-
-    // 全員の現在位置から先頭位置を取得
-    const leaderX = Math.max(
-      ...state.racers.map(r => r.x)
-    );
-
-    // ----------------------------------------------
-    // ゴール前スローモーション
-    // ----------------------------------------------
-
-    if (
-      leaderX > state.trackLength - 65 &&
-      state.racersFinishedCount === 0
-    ) {
+    if (leaderX > state.trackLength - 65 && state.racersFinishedCount === 0) {
       state.slowMoFactor = 0.45;
-
-      if (photoFinishBadge) {
-        photoFinishBadge.classList.remove('hidden');
-      }
+      if (photoFinishBadge) photoFinishBadge.classList.remove('hidden');
     } else {
       state.slowMoFactor = 1.0;
-
-      if (photoFinishBadge) {
-        photoFinishBadge.classList.add('hidden');
-      }
+      if (photoFinishBadge) photoFinishBadge.classList.add('hidden');
     }
 
     const effectiveDt = dt * state.slowMoFactor;
 
-    // ----------------------------------------------
-    // ゴール前の逆転イベント（レースごと最大1回・抽選済みのみ）
-    // ----------------------------------------------
+    if (updatePhotoFinishDuel(dt, activeRacers, leaderX)) {
+      roster.updateMinimap();
+      return;
+    }
 
     if (
       state.dramaScheduled &&
@@ -342,221 +400,102 @@ export function createRaceEngine(
       leaderX >= 780 &&
       leaderX < state.trackLength - 20
     ) {
-      const sortedActive = [...activeRacers].sort(
-        (a, b) => b.x - a.x
-      );
-
+      const sortedActive = [...activeRacers].sort((a, b) => b.x - a.x);
       const frontRunner = sortedActive[0];
       const lastRunner = sortedActive[sortedActive.length - 1];
       const gap = frontRunner.x - lastRunner.x;
 
       if (gap >= 35) {
-        const isOshiFront = isOshiRacer(frontRunner);
-
-        // 推しタタが先頭のときは「一発逆転」自体を発生させない
-        if (isOshiFront) {
+        if (isOshiRacer(frontRunner)) {
           state.dramaTriggered = true;
         } else {
           state.dramaTriggered = true;
 
           if (Math.random() < 0.35) {
-            const nonOshiCandidates = sortedActive.filter(
-              (r, idx) => idx > 0 && !isOshiRacer(r)
-            );
-
-            const challenger =
-              nonOshiCandidates.length > 0
-                ? nonOshiCandidates[
-                    Math.floor(Math.random() * nonOshiCandidates.length)
-                  ]
-                : lastRunner;
+            const nonOshiCandidates = sortedActive.filter((r, idx) => idx > 0 && !isOshiRacer(r));
+            const challenger = nonOshiCandidates.length > 0
+              ? nonOshiCandidates[Math.floor(Math.random() * nonOshiCandidates.length)]
+              : lastRunner;
 
             frontRunner.stateEffect = 'BRAKE';
             frontRunner.effectTimer = 999;
-
             challenger.stateEffect = 'SUPER_SURGE';
             challenger.effectTimer = 999;
-
             lockFirstPlaceToRacer(challenger.id);
 
             playSound('playTrap');
-
-            const frontName = escapeHtml(frontRunner.name);
-            const challengerName = escapeHtml(challenger.name);
-
             cutin.showMidRaceCutin(
-              `<span>🛑 一発逆転チャンス！先頭「${frontName}」大ブレーキ！</span>`,
+              `<span>🛑 一発逆転チャンス！先頭「${escapeHtml(frontRunner.name)}」大ブレーキ！</span>`,
               'brake',
               1100
             );
-
-            spawnFloatingText(
-              frontRunner.x,
-              frontRunner.lane,
-              '🛑 ゴール前大ブレーキ！！',
-              '#fda4af'
-            );
-
-            spawnParticles(
-              frontRunner.x,
-              frontRunner.lane,
-              '#f43f5e',
-              10
-            );
-
+            spawnFloatingText(frontRunner.x, frontRunner.lane, '🛑 ゴール前大ブレーキ！！', '#fda4af');
+            spawnParticles(frontRunner.x, frontRunner.lane, '#f43f5e', 10);
             updateCommentary(
-              `<span>🛑 なんと先頭の「${frontName}」がゴール前で大ブレーキ！1位は「${challengerName}」か！？</span>`,
+              `<span>🛑 なんと先頭の「${escapeHtml(frontRunner.name)}」がゴール前で大ブレーキ！1位は「${escapeHtml(challenger.name)}」か！？</span>`,
               2.2
             );
-
             return;
           } else {
             const oshiChasing = state.racers.find(
               r => isOshiRacer(r) && !r.finished && r.id !== frontRunner.id
             );
-
             const surgeTarget = oshiChasing || lastRunner;
 
             surgeTarget.stateEffect = 'SUPER_SURGE';
             surgeTarget.effectTimer = 999;
-
             lockFirstPlaceToRacer(surgeTarget.id);
 
             playSound('playBoost');
-
-            const surgeName = escapeHtml(surgeTarget.name);
-
             cutin.showMidRaceCutin(
-              `<span>🔥</span><span>一発逆転！「${surgeName}」爆走ごぼう抜き！！</span>`,
+              `<span>🔥</span><span>一発逆転！「${escapeHtml(surgeTarget.name)}」爆走ごぼう抜き！！</span>`,
               'surge',
               1100
             );
-
-            spawnFloatingText(
-              surgeTarget.x,
-              surgeTarget.lane,
-              '🔥 爆走ごぼう抜き！！',
-              '#fde047'
-            );
-
-            spawnParticles(
-              surgeTarget.x,
-              surgeTarget.lane,
-              '#fb923c',
-              16
-            );
-
+            spawnFloatingText(surgeTarget.x, surgeTarget.lane, '🔥 爆走ごぼう抜き！！', '#fde047');
+            spawnParticles(surgeTarget.x, surgeTarget.lane, '#fb923c', 16);
             updateCommentary(
-              `<span>🔥</span><span>「${surgeName}」が爆走ごぼう抜きで1位を奪取！！</span>`,
+              `<span>🔥</span><span>「${escapeHtml(surgeTarget.name)}」が爆走ごぼう抜きで1位を奪取！！</span>`,
               2.2
             );
-
             return;
           }
         }
       }
     }
 
-    // ----------------------------------------------
-    // 1位確定対象
-    // ----------------------------------------------
-
     const guaranteedWinner = state.guaranteedWinnerId
-      ? state.racers.find(
-          r =>
-            r.id === state.guaranteedWinnerId &&
-            !r.finished
-        )
+      ? state.racers.find(r => r.id === state.guaranteedWinnerId && !r.finished)
       : null;
 
-    // ----------------------------------------------
-    // 各レーサーの移動
-    // ----------------------------------------------
-
     state.racers.forEach(r => {
-      if (r.finished) {
-        return;
-      }
+      if (r.finished) return;
 
-      // --------------------------------------------
-      // 状態異常タイマー
-      // --------------------------------------------
-
-      if (
-        r.effectTimer > 0 &&
-        r.effectTimer < 100
-      ) {
+      if (r.effectTimer > 0 && r.effectTimer < 100) {
         r.effectTimer -= effectiveDt;
-
         if (r.effectTimer <= 0) {
           r.effectTimer = 0;
           r.stateEffect = null;
         }
       }
 
-      // --------------------------------------------
-      // 基本速度
-      // --------------------------------------------
-
       const isOshi = isOshiRacer(r);
-
-      const rankRatio =
-        1 - (r.x / Math.max(1, leaderX));
-
-      // 団子状態・接戦を作りやすい追走ボーナス
+      const rankRatio = 1 - (r.x / Math.max(1, leaderX));
       const catchupBonus = rankRatio * 21;
-
-      // 推しタタをほんの少し底上げ（単勝率 ~63% / 10連勝 ~1% 目安）
       const oshiBonus = isOshi ? 7.5 : 0;
-
-      const randomSwing =
-        (Math.random() - 0.49) * 26;
-
-      // --------------------------------------------
-      // ランダム加速
-      // --------------------------------------------
+      const randomSwing = (Math.random() - 0.49) * 26;
 
       const boostBonus = r.conditionMods?.boostBonus ?? 0;
+      const boostChance = Math.max(0.05, (isOshi ? 0.37 : 0.25) + boostBonus) * effectiveDt;
 
-      const boostChance =
-        Math.max(0.05, (isOshi ? 0.37 : 0.25) + boostBonus) *
-        effectiveDt;
-
-      if (
-        !r.stateEffect &&
-        r.id !== state.guaranteedWinnerId &&
-        Math.random() < boostChance
-      ) {
+      if (!r.stateEffect && r.id !== state.guaranteedWinnerId && Math.random() < boostChance) {
         r.stateEffect = 'T3_BOOST';
         r.effectTimer = 1.25;
-
         playSound('playBoost');
-
-        const skillName = escapeHtml(r.skill);
-        const racerName = escapeHtml(r.name);
-
-        spawnFloatingText(
-          r.x,
-          r.lane,
-          `🎍${r.skill}！`,
-          '#fef08a'
-        );
-
-        spawnParticles(
-          r.x,
-          r.lane,
-          r.color,
-          10
-        );
-
-        updateCommentary(
-          `<span>✨</span><span>${racerName} が「${skillName}」を発動して急加速！</span>`
-        );
+        spawnFloatingText(r.x, r.lane, `🎍${r.skill}！`, '#fef08a');
+        spawnParticles(r.x, r.lane, r.color, 10);
+        updateCommentary(`<span>✨</span><span>${escapeHtml(r.name)} が「${escapeHtml(r.skill)}」を発動して急加速！</span>`);
       }
-
-      // --------------------------------------------
-      // 属性相性（5すくみ：水→炎→草→岩→雷→水）
-      // --------------------------------------------
 
       if (typeof r.elementMatchCooldown !== 'number') {
         r.elementMatchCooldown = 2.5;
@@ -565,18 +504,14 @@ export function createRaceEngine(
       }
 
       let elementMatchDelta = 0;
-
       if (r.elementMatchCooldown <= 0 && r.element) {
         const nearbyRivals = state.racers.filter(other => {
           if (other.id === r.id || other.finished || !other.element) return false;
-          const dx = Math.abs(other.x - r.x);
-          const laneDiff = Math.abs((other.lane ?? 0) - (r.lane ?? 0));
-          return dx <= 28 && laneDiff <= 2;
+          return Math.abs(other.x - r.x) <= 28 && Math.abs((other.lane ?? 0) - (r.lane ?? 0)) <= 2;
         });
 
         let advantageTarget = null;
         let disadvantageTarget = null;
-
         for (const rival of nearbyRivals) {
           const match = getElementMatchup(r.element, rival.element);
           if (match === 1 && !advantageTarget) advantageTarget = rival;
@@ -586,262 +521,101 @@ export function createRaceEngine(
         if (advantageTarget) {
           r.elementMatchCooldown = 5.5;
           elementMatchDelta = 11.5;
-
           if (!r.stateEffect && r.id !== state.guaranteedWinnerId) {
             r.stateEffect = 'T3_BOOST';
             r.effectTimer = 0.85;
           }
-
           playSound('playBoost');
-          spawnFloatingText(
-            r.x,
-            r.lane,
-            `${r.elementIcon || '⚡'}相性◎！${r.element}→${advantageTarget.element}`,
-            '#bbf7d0'
-          );
+          spawnFloatingText(r.x, r.lane, `${r.elementIcon || '⚡'}相性◎！${r.element}→${advantageTarget.element}`, '#bbf7d0');
           spawnParticles(r.x, r.lane, r.color || '#38bdf8', 8);
-
-          const rName = escapeHtml(r.name);
-          const tName = escapeHtml(advantageTarget.name);
           updateCommentary(
-            `<span>${escapeHtml(r.elementIcon || '⚡')}</span><span>属性相性◎！「${rName}」(${escapeHtml(r.element)}) が「${tName}」(${escapeHtml(advantageTarget.element)}) を圧倒して加速！</span>`,
+            `<span>${escapeHtml(r.elementIcon || '⚡')}</span><span>属性相性◎！「${escapeHtml(r.name)}」(${escapeHtml(r.element)}) が「${escapeHtml(advantageTarget.name)}」(${escapeHtml(advantageTarget.element)}) を圧倒して加速！</span>`,
             1.8
           );
         } else if (disadvantageTarget && r.id !== state.guaranteedWinnerId && r.stateEffect !== 'SUPER_SURGE') {
           r.elementMatchCooldown = 6.0;
           elementMatchDelta = -5.5;
-
-          spawnFloatingText(
-            r.x,
-            r.lane,
-            `💦相性△…(${disadvantageTarget.element}に注意)`,
-            '#fecdd3'
-          );
+          spawnFloatingText(r.x, r.lane, `💦相性△…(${disadvantageTarget.element}に注意)`, '#fecdd3');
         }
       }
 
-      // --------------------------------------------
-      // 速度計算
-      // --------------------------------------------
-
-      let currentSpeed =
-        r.baseSpeed +
-        catchupBonus +
-        oshiBonus +
-        randomSwing +
-        elementMatchDelta;
+      let currentSpeed = r.baseSpeed + catchupBonus + oshiBonus + randomSwing + elementMatchDelta;
 
       if (r.stateEffect === 'SUPER_SURGE') {
-        const otherRacers = state.racers.filter(
-          other =>
-            other.id !== r.id &&
-            !other.finished
-        );
-
+        const otherRacers = state.racers.filter(other => other.id !== r.id && !other.finished);
         const aheadGap = guaranteedWinner
-          ? Math.max(
-              0,
-              Math.max(
-                ...otherRacers.map(other => other.x),
-                0
-              ) - r.x
-            )
+          ? Math.max(0, Math.max(...otherRacers.map(other => other.x), 0) - r.x)
           : 0;
-
-        const surgeBoost = Math.min(
-          6.0,
-          4.0 + aheadGap * 0.025
-        );
-
-        currentSpeed = Math.max(
-          currentSpeed * surgeBoost,
-          r.baseSpeed * surgeBoost
-        );
+        const surgeBoost = Math.min(6.0, 4.0 + aheadGap * 0.025);
+        currentSpeed = Math.max(currentSpeed * surgeBoost, r.baseSpeed * surgeBoost);
       } else if (r.stateEffect === 'BRAKE') {
-        currentSpeed = Math.max(
-          22,
-          currentSpeed * 0.32
-        );
+        currentSpeed = Math.max(22, currentSpeed * 0.32);
       } else if (r.stateEffect === 'T3_BOOST') {
         currentSpeed *= 1.42;
-      } else if (
-        r.stateEffect === 'FREEZE' ||
-        r.stateEffect === 'MOCHI'
-      ) {
+      } else if (r.stateEffect === 'FREEZE' || r.stateEffect === 'MOCHI') {
         currentSpeed *= 0.4;
       }
 
-      // --------------------------------------------
-      // 1位確定時の速度調整
-      // --------------------------------------------
-
-      if (
-        guaranteedWinner &&
-        r.id !== guaranteedWinner.id &&
-        state.racersFinishedCount === 0
-      ) {
+      if (guaranteedWinner && r.id !== guaranteedWinner.id && state.racersFinishedCount === 0) {
         currentSpeed *= 0.57;
       }
 
       r.speed = Math.max(18, currentSpeed);
-
       r.x += r.speed * effectiveDt;
 
-      // --------------------------------------------
-      // 一発逆転の1位保証
-      // --------------------------------------------
-
-      if (
-        guaranteedWinner &&
-        r.id !== guaranteedWinner.id &&
-        !guaranteedWinner.finished &&
-        r.x >= state.trackLength
-      ) {
+      if (guaranteedWinner && r.id !== guaranteedWinner.id && !guaranteedWinner.finished && r.x >= state.trackLength) {
         r.x = state.trackLength - 0.01;
       }
 
-      // --------------------------------------------
-      // 障害物判定
-      // --------------------------------------------
-
       state.obstacles.forEach(obs => {
-        if (!obs.triggeredBy) {
-          obs.triggeredBy = new Set();
-        }
-
-        if (
-          obs.lane !== r.lane ||
-          obs.triggeredBy.has(r.id) ||
-          Math.abs(r.x - obs.x) >= 14
-        ) {
-          return;
-        }
-
+        if (!obs.triggeredBy) obs.triggeredBy = new Set();
+        if (obs.lane !== r.lane || obs.triggeredBy.has(r.id) || Math.abs(r.x - obs.x) >= 14) return;
         obs.triggeredBy.add(r.id);
 
-        if (
-          r.id === state.guaranteedWinnerId &&
-          obs.effect !== 'T3_BOOST'
-        ) {
-          spawnFloatingText(
-            r.x,
-            r.lane,
-            '🛡️開運オーラで弾いた！',
-            '#38bdf8'
-          );
-
+        if (r.id === state.guaranteedWinnerId && obs.effect !== 'T3_BOOST') {
+          spawnFloatingText(r.x, r.lane, '🛡️開運オーラで弾いた！', '#38bdf8');
           return;
         }
 
         if (
-          (
-            obs.effect === 'FREEZE' ||
-            obs.effect === 'MOCHI'
-          ) &&
-          (
-            r.stateEffect === 'T3_BOOST' ||
-            r.stateEffect === 'SUPER_SURGE'
-          )
+          (obs.effect === 'FREEZE' || obs.effect === 'MOCHI') &&
+          (r.stateEffect === 'T3_BOOST' || r.stateEffect === 'SUPER_SURGE')
         ) {
-          spawnFloatingText(
-            r.x,
-            r.lane,
-            '🛡️開運オーラで弾いた！',
-            '#38bdf8'
-          );
+          spawnFloatingText(r.x, r.lane, '🛡️開運オーラで弾いた！', '#38bdf8');
         } else {
           const hazardResist = r.conditionMods?.hazardResist ?? 0;
-          const durationScale =
-            obs.effect === 'T3_BOOST'
-              ? 1.0
-              : Math.max(0.65, 1.0 - hazardResist);
-
+          const durationScale = obs.effect === 'T3_BOOST' ? 1.0 : Math.max(0.65, 1.0 - hazardResist);
           r.stateEffect = obs.effect;
-
-          r.effectTimer =
-            (obs.effect === 'T3_BOOST' ? 1.4 : 1.05) *
-            durationScale;
+          r.effectTimer = (obs.effect === 'T3_BOOST' ? 1.4 : 1.05) * durationScale;
 
           if (obs.effect === 'T3_BOOST') {
             playSound('playBoost');
-
-            spawnFloatingText(
-              r.x,
-              r.lane,
-              obs.label,
-              '#fde047'
-            );
-
-            spawnParticles(
-              r.x,
-              r.lane,
-              '#f59e0b',
-              10
-            );
-
+            spawnFloatingText(r.x, r.lane, obs.label, '#fde047');
+            spawnParticles(r.x, r.lane, '#f59e0b', 10);
             if (obs.type === 'ZOMBIE_APPEAR') {
-              const racerName = escapeHtml(r.name);
-
-              updateCommentary(
-                `<span>🦁</span><span>コースにゾンビが登場！${racerName} が猛ダッシュ！</span>`
-              );
+              updateCommentary(`<span>🦁</span><span>コースにゾンビが登場！${escapeHtml(r.name)} が猛ダッシュ！</span>`);
             }
           } else {
             playSound('playTrap');
-
-            spawnFloatingText(
-              r.x,
-              r.lane,
-              obs.label,
-              '#bae6fd'
-            );
-
-            spawnParticles(
-              r.x,
-              r.lane,
-              '#ffffff',
-              8
-            );
+            spawnFloatingText(r.x, r.lane, obs.label, '#bae6fd');
+            spawnParticles(r.x, r.lane, '#ffffff', 8);
           }
         }
       });
 
-      // --------------------------------------------
-      // ゴール判定
-      // --------------------------------------------
-
       if (r.x >= state.trackLength) {
         r.finished = true;
-
         state.racersFinishedCount++;
-
         r.finishRank = state.racersFinishedCount;
-
         state.finishOrder.push(r);
 
         if (r.finishRank === 1) {
           playSound('playTaiko', 145, 0.4);
-
-          spawnFloatingText(
-            r.x,
-            r.lane,
-            '👑 1着ゴール！！',
-            '#fde047'
-          );
-
-          const racerName = escapeHtml(r.name);
-
-          updateCommentary(
-            `<span>🎉</span><span>1位は「${racerName}」！開運神社ゲートを突破！</span>`,
-            2.5
-          );
+          spawnFloatingText(r.x, r.lane, '👑 1着ゴール！！', '#fde047');
+          updateCommentary(`<span>🎉</span><span>1位は「${escapeHtml(r.name)}」！開運神社ゲートを突破！</span>`, 2.5);
         }
       }
     });
-
-    // ----------------------------------------------
-    // 距離表示・カメラ
-    // ----------------------------------------------
 
     const activeLeaderX = Math.min(
       state.trackLength + 30,
@@ -849,66 +623,34 @@ export function createRaceEngine(
     );
 
     if (distanceDisplay) {
-      distanceDisplay.textContent =
-        `${Math.min(
-          state.trackLength,
-          Math.floor(activeLeaderX)
-        )} / ${state.trackLength}m`;
+      distanceDisplay.textContent = `${Math.min(state.trackLength, Math.floor(activeLeaderX))} / ${state.trackLength}m`;
     }
 
     const viewMeters = renderer.getViewMeters();
-
     const targetCamX = Math.max(
       0,
-      Math.min(
-        state.trackLength - viewMeters + 85,
-        activeLeaderX - viewMeters * 0.65
-      )
+      Math.min(state.trackLength - viewMeters + 85, activeLeaderX - viewMeters * 0.65)
     );
-
-    state.cameraX +=
-      (targetCamX - state.cameraX) * 3.1 * dt;
+    state.cameraX += (targetCamX - state.cameraX) * 3.1 * dt;
 
     roster.updateMinimap();
 
-    // ----------------------------------------------
-    // 全員ゴール判定
-    // ----------------------------------------------
-
-    if (
-      state.racers.length > 0 &&
-      state.racersFinishedCount >= state.racers.length
-    ) {
+    if (state.racers.length > 0 && state.racersFinishedCount >= state.racers.length) {
       state.status = 'FINISHED';
-
-      if (photoFinishBadge) {
-        photoFinishBadge.classList.add('hidden');
-      }
-
+      if (photoFinishBadge) photoFinishBadge.classList.add('hidden');
       setStatusText('全員ゴール！新春おみくじ発表！');
 
-      const startButton =
-        document.getElementById('btnStartRace');
-
-      if (startButton) {
-        startButton.disabled = false;
-      }
+      const startButton = document.getElementById('btnStartRace');
+      if (startButton) startButton.disabled = false;
 
       if (finishCallbackTimer === null) {
         finishCallbackTimer = setTimeout(() => {
           finishCallbackTimer = null;
-
-          if (typeof onAllFinished === 'function') {
-            onAllFinished();
-          }
+          if (typeof onAllFinished === 'function') onAllFinished();
         }, 650);
       }
     }
   }
-
-  // --------------------------------------------------
-  // 外部公開
-  // --------------------------------------------------
 
   return {
     resetRacePositions,
