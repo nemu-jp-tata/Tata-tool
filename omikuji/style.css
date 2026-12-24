@@ -225,6 +225,13 @@ img { max-width: 100%; }
   box-shadow: var(--shadow-card) !important;
 }
 
+.race-panel {
+  background:
+    radial-gradient(circle at 14% 0%, rgba(250, 204, 21, 0.14), transparent 24rem),
+    linear-gradient(180deg, #f8f3e8 0%, #f1eadb 100%) !important;
+  border-color: #d6c8b0 !important;
+}
+
 .monsaba-subpanel {
   background: #f8f5ed !important;
   border: 1.5px solid var(--line) !important;
@@ -288,10 +295,10 @@ img { max-width: 100%; }
 /* Race viewport */
 #raceViewport {
   min-height: 260px;
-  background: #d9d6c8 !important;
-  border: 1.5px solid #c8c0af !important;
+  background: #e3dccb !important;
+  border: 2px solid #b9ab92 !important;
   border-radius: 18px !important;
-  box-shadow: inset 0 1px 5px rgba(34,31,25,.12) !important;
+  box-shadow: inset 0 1px 6px rgba(44,36,24,.16) !important;
 }
 
 #raceCanvas { display: block; }
@@ -774,11 +781,19 @@ img { max-width: 100%; }
     border-radius: 17px !important;
   }
 
-  .race-panel { padding: 10px !important; }
+  .race-panel {
+    padding: 10px !important;
+    background:
+      radial-gradient(circle at 18% 0%, rgba(167, 125, 55, 0.12), transparent 18rem),
+      linear-gradient(180deg, #f3ece0 0%, #eae1d0 100%) !important;
+    border-color: #cbbba0 !important;
+  }
 
   .race-panel > div:first-child {
     align-items: stretch;
     gap: 8px !important;
+    background: #e6dac5 !important;
+    border-color: #cfc0a5 !important;
   }
 
   #raceCommentary { display: none !important; }
@@ -789,6 +804,9 @@ img { max-width: 100%; }
     height: 300px !important;
     min-height: 260px;
     border-radius: 14px !important;
+    background: #dcd4c2 !important;
+    border-color: #b4a386 !important;
+    box-shadow: inset 0 2px 8px rgba(44,36,24,.2) !important;
   }
 
   .race-panel > div:last-child {
