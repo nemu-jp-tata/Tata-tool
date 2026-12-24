@@ -213,30 +213,30 @@ export function createRacerRoster(state, dom, renderer) {
       const wrapper = document.createElement('div');
       wrapper.className =
         'absolute top-0 left-0 flex flex-col items-center will-change-transform';
-      wrapper.style.width = '124px';
-      wrapper.style.marginLeft = '-62px';
+      wrapper.style.width = '116px';
+      wrapper.style.marginLeft = '-58px';
       wrapper.style.marginTop = '0px';
 
       const topBadge = document.createElement('div');
       topBadge.className =
-        'absolute -top-5 left-1/2 -translate-x-1/2 text-[10px] sm:text-xs font-extrabold px-1.5 py-0.5 rounded-full hidden whitespace-nowrap z-20';
+        'absolute -top-4 left-1/2 -translate-x-1/2 text-[9px] sm:text-[11px] font-extrabold px-1.5 py-0.5 rounded-full hidden whitespace-nowrap z-20';
 
       const img = document.createElement('img');
       img.src = r.spriteSrc || '';
       img.alt = r.name || '';
       img.decoding = 'async';
-      img.className = 'tata-sprite-img w-12 h-12 sm:w-14 sm:h-14 shrink-0';
+      img.className = 'tata-sprite-img w-11 h-11 sm:w-14 sm:h-14 shrink-0';
       img.draggable = false;
 
       const namePlate = document.createElement('div');
       namePlate.className =
-        'max-w-[104px] sm:max-w-[116px] overflow-hidden text-[8px] sm:text-[11px] font-extrabold px-1 sm:px-2 py-0.5 rounded-full border border-[#2c1810] shadow-sm whitespace-nowrap mt-0.5 z-20 inline-flex items-center justify-center gap-0.5 leading-tight';
+        'max-w-[92px] sm:max-w-[112px] overflow-hidden text-[7.5px] sm:text-[10px] font-extrabold px-1 sm:px-1.5 py-[1px] sm:py-0.5 rounded-full border border-[#2c1810] shadow-sm whitespace-nowrap mt-0.5 z-20 inline-flex items-center justify-center gap-0.5 leading-none';
       namePlate.textContent = r.name || '';
 
       // タタの後ろ（右側）に表示する調子バッジ
       const condBadge = document.createElement('div');
       condBadge.className =
-        'hidden text-[8px] sm:text-[10px] font-black px-1 sm:px-1.5 py-0.5 rounded-full border border-[#2c1810] shadow-sm whitespace-nowrap z-10 pointer-events-none leading-tight';
+        'hidden text-[7.5px] sm:text-[9.5px] font-black px-1 sm:px-1.5 py-[1px] sm:py-0.5 rounded-full border border-[#2c1810] shadow-sm whitespace-nowrap z-10 pointer-events-none leading-none';
 
       wrapper.appendChild(topBadge);
       wrapper.appendChild(img);
@@ -286,7 +286,7 @@ export function createRacerRoster(state, dom, renderer) {
       r.nameEl.replaceChildren();
       if (isOshi) {
         r.nameEl.appendChild(
-          createEmojiImage('emoji_star.webp', '⭐', 'w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0')
+          createEmojiImage('emoji_star.webp', '⭐', 'w-2 h-2 sm:w-2.5 sm:h-2.5 shrink-0')
         );
       }
       r.nameEl.appendChild(createSpan(r.name || '', 'truncate min-w-0'));
@@ -303,7 +303,7 @@ export function createRacerRoster(state, dom, renderer) {
         r.condEl.replaceChildren();
       } else {
         r.condEl.className =
-          `text-[8px] sm:text-[10px] font-black px-1 sm:px-1.5 py-0.5 rounded-full border border-[#2c1810] shadow-sm whitespace-nowrap z-10 pointer-events-none leading-tight ${condClass}`;
+          `text-[7.5px] sm:text-[9.5px] font-black px-1 sm:px-1.5 py-[1px] sm:py-0.5 rounded-full border border-[#2c1810] shadow-sm whitespace-nowrap z-10 pointer-events-none leading-none ${condClass}`;
         r.condEl.textContent = condText;
       }
       cache.condText = condText;
@@ -322,13 +322,13 @@ export function createRacerRoster(state, dom, renderer) {
     if (r.finished && r.finishRank) {
       key = `rank-${r.finishRank}`;
       className =
-        'absolute -top-5 left-1/2 -translate-x-1/2 text-[10px] sm:text-[11px] font-pop-title px-2 py-0.5 rounded-full border border-[#2c1810] whitespace-nowrap z-20 inline-flex items-center gap-0.5 ' +
+        'absolute -top-4 left-1/2 -translate-x-1/2 text-[9px] sm:text-[11px] font-pop-title px-1.5 py-0.5 rounded-full border border-[#2c1810] whitespace-nowrap z-20 inline-flex items-center gap-0.5 ' +
         (r.finishRank === 1
           ? 'bg-amber-400 text-[#2c1810]'
           : 'bg-white text-[#2c1810]');
 
       if (r.finishRank === 1) {
-        icon = ['emoji_crown.webp', '👑', 'w-3.5 h-3.5'];
+        icon = ['emoji_crown.webp', '👑', 'w-3 h-3'];
         label = '1位！';
       } else {
         label = `${r.finishRank}位`;
@@ -336,31 +336,31 @@ export function createRacerRoster(state, dom, renderer) {
     } else if (r.stateEffect === 'BRAKE') {
       key = 'brake';
       className =
-        'absolute -top-5 left-1/2 -translate-x-1/2 text-[9px] sm:text-[10px] font-extrabold bg-rose-500 text-white border border-[#2c1810] px-1.5 py-0.5 rounded-full whitespace-nowrap z-20 inline-flex items-center gap-0.5';
+        'absolute -top-4 left-1/2 -translate-x-1/2 text-[8.5px] sm:text-[10px] font-extrabold bg-rose-500 text-white border border-[#2c1810] px-1.5 py-0.5 rounded-full whitespace-nowrap z-20 inline-flex items-center gap-0.5';
       label = '🛑ゴール前大ブレーキ！';
     } else if (r.stateEffect === 'SUPER_SURGE') {
       key = 'super-surge';
       className =
-        'absolute -top-5 left-1/2 -translate-x-1/2 text-[9px] sm:text-[10px] font-extrabold bg-orange-400 text-[#2c1810] border border-[#2c1810] px-1.5 py-0.5 rounded-full whitespace-nowrap z-20 inline-flex items-center gap-0.5';
+        'absolute -top-4 left-1/2 -translate-x-1/2 text-[8.5px] sm:text-[10px] font-extrabold bg-orange-400 text-[#2c1810] border border-[#2c1810] px-1.5 py-0.5 rounded-full whitespace-nowrap z-20 inline-flex items-center gap-0.5';
       icon = ['emoji_fire.webp', '🔥', 'w-3 h-3'];
       label = '爆走ごぼう抜き！！';
     } else if (r.stateEffect === 'FREEZE') {
       key = 'freeze';
       className =
-        'absolute -top-5 left-1/2 -translate-x-1/2 text-[9px] sm:text-[10px] font-extrabold bg-sky-300 text-[#2c1810] border border-[#2c1810] px-1.5 py-0.5 rounded-full whitespace-nowrap z-20 inline-flex items-center gap-0.5';
+        'absolute -top-4 left-1/2 -translate-x-1/2 text-[8.5px] sm:text-[10px] font-extrabold bg-sky-300 text-[#2c1810] border border-[#2c1810] px-1.5 py-0.5 rounded-full whitespace-nowrap z-20 inline-flex items-center gap-0.5';
       icon = ['emoji_ice_cube.webp', '🧊', 'w-3 h-3'];
       label = 'カチコチ！';
     } else if (r.stateEffect === 'MOCHI') {
       key = 'mochi';
       className =
-        'absolute -top-5 left-1/2 -translate-x-1/2 text-[9px] sm:text-[10px] font-extrabold bg-rose-200 text-[#2c1810] border border-[#2c1810] px-1.5 py-0.5 rounded-full whitespace-nowrap z-20 inline-flex items-center gap-0.5';
+        'absolute -top-4 left-1/2 -translate-x-1/2 text-[8.5px] sm:text-[10px] font-extrabold bg-rose-200 text-[#2c1810] border border-[#2c1810] px-1.5 py-0.5 rounded-full whitespace-nowrap z-20 inline-flex items-center gap-0.5';
       icon = ['emoji_dango.webp', '🍡', 'w-3 h-3'];
       label = 'お餅ペタッ！';
     } else if (r.stateEffect === 'T3_BOOST') {
       key = 't3-boost';
       className =
-        'absolute -top-5 left-1/2 -translate-x-1/2 text-[9px] sm:text-[10px] font-extrabold bg-amber-300 text-[#2c1810] border border-[#2c1810] px-1.5 py-0.5 rounded-full whitespace-nowrap z-20 inline-flex items-center gap-0.5';
-      icon = ['emoji_kadomatsu.webp', '🎍', 'w-4 h-4'];
+        'absolute -top-4 left-1/2 -translate-x-1/2 text-[8.5px] sm:text-[10px] font-extrabold bg-amber-300 text-[#2c1810] border border-[#2c1810] px-1.5 py-0.5 rounded-full whitespace-nowrap z-20 inline-flex items-center gap-0.5';
+      icon = ['emoji_kadomatsu.webp', '🎍', 'w-3.5 h-3.5'];
       label = '開運T4覚醒！';
     }
 
@@ -397,7 +397,7 @@ export function createRacerRoster(state, dom, renderer) {
 
     const isMobile = w < 640;
     const baseCharPx = isMobile
-      ? Math.min(50, Math.max(36, laneHeight * 0.74))
+      ? Math.min(48, Math.max(34, laneHeight * 0.72))
       : Math.min(68, Math.max(46, laneHeight * 0.90));
     const laneSpacing = isMobile ? 1.04 : 1.0;
 
@@ -432,12 +432,12 @@ export function createRacerRoster(state, dom, renderer) {
 
       r.nameEl.style.position = 'absolute';
       r.nameEl.style.left = '50%';
-      r.nameEl.style.bottom = '-6px';
+      r.nameEl.style.bottom = '-5px';
       r.nameEl.style.transform = 'translateX(-50%)';
       r.nameEl.style.marginTop = '0';
 
       if (r.condEl) {
-        const offsetPx = isMobile ? Math.round(scaledPx * 0.44) : Math.round(scaledPx * 0.56);
+        const offsetPx = isMobile ? Math.round(scaledPx * 0.43) : Math.round(scaledPx * 0.55);
         r.condEl.style.position = 'absolute';
         r.condEl.style.left = `calc(50% + ${offsetPx}px)`;
         r.condEl.style.top = '50%';
@@ -526,7 +526,7 @@ export function createRacerRoster(state, dom, renderer) {
 
       const thumbWrap = document.createElement('div');
       thumbWrap.className =
-        'w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-b from-sky-200 to-emerald-200 border-2 border-[#2c1810] flex items-center justify-center shrink-0 overflow-hidden p-0.5';
+        'w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-b from-sky-200 to-emerald-200 border-2 border-[#2c1810] flex items-center justify-center shrink-0 overflow-hidden p-0.5';
 
       const thumbImg = document.createElement('img');
       thumbImg.src = racer.spriteSrc || '';
@@ -563,7 +563,7 @@ export function createRacerRoster(state, dom, renderer) {
 
       const elementBadge = document.createElement('span');
       elementBadge.className =
-        `text-[9px] sm:text-[10px] font-extrabold px-1.5 py-0.5 rounded border border-[#2c1810] inline-flex items-center gap-1 leading-none ${
+        `text-[8.5px] sm:text-[10px] font-extrabold px-1.5 py-0.5 rounded border border-[#2c1810] inline-flex items-center gap-1 leading-none ${
           racer.elementBadge || ''
         }`;
       elementBadge.appendChild(
@@ -573,7 +573,7 @@ export function createRacerRoster(state, dom, renderer) {
 
       const conditionBadge = document.createElement('span');
       conditionBadge.className =
-        `text-[9px] sm:text-[10px] font-extrabold px-1.5 py-0.5 rounded border border-[#2c1810] leading-none ${
+        `text-[8.5px] sm:text-[10px] font-extrabold px-1.5 py-0.5 rounded border border-[#2c1810] leading-none ${
           racer.fakeConditionClass || ''
         }`;
       conditionBadge.textContent = isLockedCondition
@@ -584,14 +584,14 @@ export function createRacerRoster(state, dom, renderer) {
       leftBadges.appendChild(conditionBadge);
 
       const slotLabel = document.createElement('span');
-      slotLabel.className = 'text-[9px] sm:text-[10px] font-extrabold text-rose-700';
+      slotLabel.className = 'text-[8.5px] sm:text-[10px] font-extrabold text-rose-700';
       slotLabel.textContent = `#${idx + 1}枠`;
 
       badgeLine.appendChild(leftBadges);
       badgeLine.appendChild(slotLabel);
 
       const nameDisplay = document.createElement('div');
-      nameDisplay.className = 'text-xs sm:text-sm font-extrabold text-[#2c1810] truncate';
+      nameDisplay.className = 'text-[11px] sm:text-sm font-extrabold text-[#2c1810] truncate';
       nameDisplay.textContent = racer.name || '';
 
       infoCol.appendChild(badgeLine);
@@ -604,15 +604,15 @@ export function createRacerRoster(state, dom, renderer) {
 
       const skillBox = document.createElement('div');
       skillBox.className =
-        'text-[10px] sm:text-[11px] font-bold text-[#2c1810] bg-white/85 border border-[#2c1810]/30 px-2 py-0.5 rounded-lg truncate flex items-center gap-1';
+        'text-[9.5px] sm:text-[11px] font-bold text-[#2c1810] bg-white/85 border border-[#2c1810]/30 px-2 py-0.5 rounded-lg truncate flex items-center gap-1';
       skillBox.appendChild(
-        createEmojiImage('emoji_sparkles.webp', '✨', 'w-3.5 h-3.5 shrink-0')
+        createEmojiImage('emoji_sparkles.webp', '✨', 'w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0')
       );
       skillBox.appendChild(createSpan(`特技: ${racer.skill || ''}`, 'truncate'));
 
       const mottoBox = document.createElement('div');
       mottoBox.className =
-        'text-[10px] sm:text-[11px] font-extrabold text-rose-800 bg-rose-50/90 border border-rose-300 px-2 py-1 rounded-lg leading-snug';
+        'text-[9.5px] sm:text-[11px] font-extrabold text-rose-800 bg-rose-50/90 border border-rose-300 px-2 py-1 rounded-lg leading-snug';
       mottoBox.textContent = racer.fakeMotto || '';
 
       midRow.appendChild(skillBox);
@@ -623,7 +623,7 @@ export function createRacerRoster(state, dom, renderer) {
       const oshiBtn = document.createElement('button');
       oshiBtn.type = 'button';
       oshiBtn.className =
-        'btn-monsaba-sm w-full py-1.5 px-2 rounded-xl text-[11px] sm:text-xs font-extrabold flex items-center justify-center gap-1 ' +
+        'btn-monsaba-sm w-full py-1.5 px-2 rounded-xl text-[10.5px] sm:text-xs font-extrabold flex items-center justify-center gap-1 ' +
         (isOshi
           ? 'bg-amber-400 text-[#2c1810]'
           : 'bg-white hover:bg-amber-100 text-[#2c1810]');
