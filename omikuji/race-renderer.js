@@ -119,26 +119,40 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
   let kadomatsuCache = null;
   let kadomatsuSourceReady = false;
 
-  function getDuelTransform() {
-    const duel = state.photoFinishDuel;
+  function getCameraTransform() {
     const view = getView?.() || {};
     const w = Number(view.viewWidth) || 0;
     const h = Number(view.viewHeight) || 0;
 
-    if (!duel?.active || w <= 0 || h <= 0) {
+    if (w <= 0 || h <= 0) {
       return { active: false, zoom: 1, originX: w * 0.5, originY: h * 0.5 };
     }
 
-    const zoom = Number(duel.zoom) || 1.24;
-    const anchorScreenX = Math.min(w * 0.78, Math.max(w * 0.45, meterToScreenX(duel.anchorMeterX) + 28));
-    const originY = h * 0.56;
+    const insp = state.preRaceInspect;
+    if (insp?.active) {
+      const layout = getTrackLayout();
+      const zoom = Number(insp.zoom) || 1.65;
+      const focusRatio = Math.min(0.92, Math.max(0.08, Number(insp.focusLaneRatio) || 0.5));
+      const originX = Math.max(w * 0.16, Math.min(w * 0.5, meterToScreenX(insp.anchorMeterX ?? 16) + 28));
+      const originY = layout.trackTop + layout.trackHeight * focusRatio;
+      return { active: true, zoom, originX, originY };
+    }
 
-    return {
-      active: true,
-      zoom,
-      originX: anchorScreenX,
-      originY
-    };
+    const duel = state.photoFinishDuel;
+    if (duel?.active) {
+      const zoom = Number(duel.zoom) || 1.62;
+      const anchorScreenX = Math.min(w * 0.8, Math.max(w * 0.42, meterToScreenX(duel.anchorMeterX) + 20));
+      const originY = h * 0.56;
+
+      return {
+        active: true,
+        zoom,
+        originX: anchorScreenX,
+        originY
+      };
+    }
+
+    return { active: false, zoom: 1, originX: w * 0.5, originY: h * 0.5 };
   }
 
   function getViewMeters() {
@@ -390,12 +404,12 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
 
     ctx.clearRect(0, 0, w, h);
 
-    const duelTransform = getDuelTransform();
+    const camTransform = getCameraTransform();
     ctx.save();
-    if (duelTransform.active) {
-      ctx.translate(duelTransform.originX, duelTransform.originY);
-      ctx.scale(duelTransform.zoom, duelTransform.zoom);
-      ctx.translate(-duelTransform.originX, -duelTransform.originY);
+    if (camTransform.active) {
+      ctx.translate(camTransform.originX, camTransform.originY);
+      ctx.scale(camTransform.zoom, camTransform.zoom);
+      ctx.translate(-camTransform.originX, -camTransform.originY);
     }
 
     const layout = getTrackLayout();
@@ -593,6 +607,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     getViewMeters,
     meterToScreenX,
     getTrackLayout,
+    getCameraTransform,
     drawScene
   };
 }
