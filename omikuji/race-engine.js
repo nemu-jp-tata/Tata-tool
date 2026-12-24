@@ -12,6 +12,14 @@ function easeInOutCubic(x) {
   return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 }
 
+function easeOutCubic(x) {
+  return 1 - Math.pow(1 - x, 3);
+}
+
+function easeInCubic(x) {
+  return x * x * x;
+}
+
 function getElementMatchup(attackerElement, defenderElement) {
   if (!attackerElement || !defenderElement) return 0;
   if (ELEMENT_ADVANTAGE[attackerElement] === defenderElement) return 1;
@@ -267,21 +275,25 @@ export function createRaceEngine(
       insp.elapsed = Math.min(insp.duration, insp.elapsed + dt);
       const t = insp.elapsed / Math.max(0.01, insp.duration);
 
-      if (t < 0.28) {
-        const p = easeInOutCubic(t / 0.28);
-        insp.zoom = 1.0 + p * 0.55;
+      // 1. 素早くズームアップ (0.00〜0.10)
+      // 2. 下へ一定速度でゆっくり移動 (0.10〜0.48)
+      // 3. 上へ一定速度でゆっくり移動 (0.48〜0.88)
+      // 4. 素早くズームアウト (0.88〜1.00)
+      if (t < 0.10) {
+        const p = easeOutCubic(t / 0.10);
+        insp.zoom = 1.0 + p * 1.15;
         insp.focusLaneRatio = 0.50;
-      } else if (t < 0.52) {
-        const p = easeInOutCubic((t - 0.28) / 0.24);
-        insp.zoom = 1.55;
+      } else if (t < 0.48) {
+        const p = (t - 0.10) / 0.38;
+        insp.zoom = 2.15;
         insp.focusLaneRatio = 0.50 + p * 0.34;
-      } else if (t < 0.76) {
-        const p = easeInOutCubic((t - 0.52) / 0.24);
-        insp.zoom = 1.55;
+      } else if (t < 0.88) {
+        const p = (t - 0.48) / 0.40;
+        insp.zoom = 2.15;
         insp.focusLaneRatio = 0.84 - p * 0.68;
       } else {
-        const p = easeInOutCubic((t - 0.76) / 0.24);
-        insp.zoom = 1.55 - p * 0.55;
+        const p = easeInCubic((t - 0.88) / 0.12);
+        insp.zoom = 2.15 - p * 1.15;
         insp.focusLaneRatio = 0.16 + p * 0.34;
       }
       return;
