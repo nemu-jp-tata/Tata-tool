@@ -8,8 +8,8 @@ const ELEMENT_ADVANTAGE = Object.freeze({
   雷: '水'
 });
 
-const PHOTO_FINISH_DUEL_CHANCE = 0.25; // 何回かに1回（約4回に1回）
-const PHOTO_FINISH_DUEL_DURATION = 1.15;
+const PHOTO_FINISH_DUEL_CHANCE = 0.55;
+const PHOTO_FINISH_DUEL_DURATION = 1.25;
 
 function getElementMatchup(attackerElement, defenderElement) {
   if (!attackerElement || !defenderElement) return 0;
@@ -136,7 +136,7 @@ export function createRaceEngine(
   function resetPhotoFinishDuelState() {
     state.photoFinishDuelScheduled = Math.random() < PHOTO_FINISH_DUEL_CHANCE;
     state.photoFinishDuel = {
-      phase: 'IDLE', // 'IDLE' | 'ACTIVE' | 'DONE'
+      phase: 'IDLE',
       active: false,
       elapsed: 0,
       duration: PHOTO_FINISH_DUEL_DURATION,
@@ -247,17 +247,16 @@ export function createRaceEngine(
     if (duel.phase === 'IDLE') {
       if (
         !state.photoFinishDuelScheduled ||
-        state.dramaTriggered ||
         state.racersFinishedCount > 0 ||
         activeRacers.length < 2 ||
-        leaderX < state.trackLength - 58 ||
+        leaderX < state.trackLength - 95 ||
         leaderX >= state.trackLength - 3
       ) {
         return false;
       }
 
       const sorted = [...activeRacers].sort((a, b) => b.x - a.x);
-      const contenders = sorted.filter(r => sorted[0].x - r.x <= 18).slice(0, 3);
+      const contenders = sorted.filter(r => sorted[0].x - r.x <= 38).slice(0, 3);
       if (contenders.length < 2) return false;
 
       const oshiContender = contenders.find(r => isOshiRacer(r));
@@ -273,8 +272,8 @@ export function createRaceEngine(
       duel.elapsed = 0;
       duel.winnerId = winner.id;
       duel.contenderIds = contenders.map(r => r.id);
-      duel.anchorMeterX = Math.min(state.trackLength - 14, Math.max(...contenders.map(r => r.x)) + 10);
-      duel.zoom = 1.24;
+      duel.anchorMeterX = Math.min(state.trackLength - 12, Math.max(...contenders.map(r => r.x)) + 12);
+      duel.zoom = 1.28;
       duel.clashTick = 0;
       duel.offsets = {};
 
@@ -303,8 +302,8 @@ export function createRaceEngine(
       if (progress < 0.72) {
         const wave = Math.sin(duel.elapsed * 22 + idx * 2.1);
         offsets[r.id] = {
-          dx: wave * 12,
-          dy: Math.cos(duel.elapsed * 16 + idx) * 2.5
+          dx: wave * 14,
+          dy: Math.cos(duel.elapsed * 16 + idx) * 3
         };
         r.x = Math.min(state.trackLength - 1.2, maxContenderX - 2.5 + wave * 2.2);
       } else {
@@ -320,7 +319,7 @@ export function createRaceEngine(
     });
 
     duel.offsets = offsets;
-    duel.zoom = 1.24 - progress * 0.14;
+    duel.zoom = 1.28 - progress * 0.16;
 
     if (progress >= 1) {
       duel.phase = 'DONE';
@@ -364,6 +363,23 @@ export function createRaceEngine(
           p.x = w + 10;
         }
       });
+    }
+
+    if (state.status === 'COUNTDOWN' && state.preRaceInspect?.active) {
+      const insp = state.preRaceInspect;
+      insp.elapsed = Math.min(insp.duration, insp.elapsed + dt);
+      const t = insp.elapsed / Math.max(0.01, insp.duration);
+
+      if (t < 0.78) {
+        const panT = t / 0.78;
+        insp.focusLaneRatio = 0.15 + panT * 0.7;
+        insp.zoom = 1.35;
+      } else {
+        const backT = (t - 0.78) / 0.22;
+        insp.focusLaneRatio = 0.85 - backT * 0.35;
+        insp.zoom = 1.35 - backT * 0.35;
+      }
+      return;
     }
 
     if (state.status !== 'RACING') return;
