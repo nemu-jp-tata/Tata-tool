@@ -8,8 +8,9 @@ const ELEMENT_ADVANTAGE = Object.freeze({
   雷: '水'
 });
 
-const PHOTO_FINISH_DUEL_CHANCE = 0.65;
-const PHOTO_FINISH_DUEL_DURATION = 3.3;
+// 確認用（本番で10%にする場合は 0.10 に変更）
+const PHOTO_FINISH_DUEL_CHANCE = 0.85;
+const PHOTO_FINISH_DUEL_DURATION = 5.2;
 
 function easeInOutCubic(x) {
   return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
@@ -146,7 +147,8 @@ export function createRaceEngine(
       duration: PHOTO_FINISH_DUEL_DURATION,
       winnerId: null,
       contenderIds: [],
-      anchorMeterX: state.trackLength - 12,
+      startMeterX: state.trackLength - 95,
+      anchorMeterX: state.trackLength - 95,
       focusLaneRatio: 0.5,
       focusScreenX: null,
       focusScreenY: null,
@@ -247,6 +249,23 @@ export function createRaceEngine(
     });
   }
 
+  function pickDuelContenders(activeRacers) {
+    const sorted = [...activeRacers].sort((a, b) => b.x - a.x);
+    if (sorted.length < 2) return [];
+
+    const oshi = sorted.find(r => isOshiRacer(r));
+    if (oshi) {
+      const others = sorted
+        .filter(r => r.id !== oshi.id)
+        .sort((a, b) => Math.abs(a.x - oshi.x) - Math.abs(b.x - oshi.x));
+      if (others[0]) {
+        return [oshi, others[0]];
+      }
+    }
+
+    return sorted.slice(0, 2);
+  }
+
   function updatePhotoFinishDuel(dt, activeRacers, leaderX) {
     const duel = state.photoFinishDuel;
     if (!duel) return false;
@@ -256,14 +275,13 @@ export function createRaceEngine(
         !state.photoFinishDuelScheduled ||
         state.racersFinishedCount > 0 ||
         activeRacers.length < 2 ||
-        leaderX < state.trackLength - 68 ||
-        leaderX >= state.trackLength - 3
+        leaderX < state.trackLength - 135 ||
+        leaderX >= state.trackLength - 35
       ) {
         return false;
       }
 
-      const sorted = [...activeRacers].sort((a, b) => b.x - a.x);
-      const contenders = sorted.filter(r => sorted[0].x - r.x <= 34).slice(0, 3);
+      const contenders = pickDuelContenders(activeRacers);
       if (contenders.length < 2) return false;
 
       const oshiContender = contenders.find(r => isOshiRacer(r));
@@ -274,6 +292,12 @@ export function createRaceEngine(
             ? oshiContender
             : contenders[Math.floor(Math.random() * contenders.length)]);
 
+      const baseX = Math.min(state.trackLength - 58, Math.max(state.trackLength - 115, leaderX));
+      // 距離差によるネタバレを防ぐため2体を横並びへスナップ
+      contenders.forEach(r => {
+        r.x = baseX;
+      });
+
       const laneCount = Math.max(1, state.racers.length);
       const avgLane = contenders.reduce((sum, r) => sum + (Number(r.lane) || 0), 0) / contenders.length;
 
@@ -282,7 +306,8 @@ export function createRaceEngine(
       duel.elapsed = 0;
       duel.winnerId = winner.id;
       duel.contenderIds = contenders.map(r => r.id);
-      duel.anchorMeterX = Math.min(state.trackLength - 4, Math.max(...contenders.map(r => r.x)));
+      duel.startMeterX = baseX;
+      duel.anchorMeterX = baseX;
       duel.focusLaneRatio = Math.min(0.88, Math.max(0.12, (avgLane + 0.5) / laneCount));
       duel.zoom = 1.0;
       duel.clashTick = 0;
@@ -290,68 +315,93 @@ export function createRaceEngine(
 
       lockFirstPlaceToRacer(winner.id);
       playSound('playBoost');
-      setStatusText('🎰 ゴール前デッドヒート!! 固唾を飲んで見守れ…！');
-      updateCommentary('<span>🎰</span><span>レース一時停止！ゴール前で大接戦ズーム！！</span>', 3.5);
+      setStatusText(`🔥 2体デッドヒート突入！「${contenders[0].name}」vs「${contenders[1].name}」！`);
+      updateCommentary('<span>🔥</span><span>他キャラ一時停止！残り距離から一騎打ちデッドヒート！！</span>', 5.5);
     }
 
     if (duel.phase !== 'ACTIVE') return false;
 
-    // 演出中はカメラをゴールライン付近へ素早く寄せて進行を止める
-    const viewMeters = renderer.getViewMeters();
-    const targetCamX = Math.max(
-      0,
-      Math.min(state.trackLength - viewMeters + 85, state.trackLength - viewMeters * 0.62)
-    );
-    state.cameraX += (targetCamX - state.cameraX) * Math.min(1, 9.0 * dt);
-
     duel.elapsed += dt;
     const progress = Math.min(1, duel.elapsed / duel.duration);
 
-    const nextTick = Math.floor(duel.elapsed / 0.22);
-    if (progress < 0.72 && nextTick > duel.clashTick) {
-      duel.clashTick = nextTick;
-      playSound('playTaiko', 190 + (nextTick % 3) * 30, 0.08);
+    const contenders = state.racers.filter(r => duel.contenderIds.includes(r.id));
+    if (contenders.length < 2) {
+      duel.phase = 'DONE';
+      duel.active = false;
+      return false;
     }
 
+    const goalApproachX = state.trackLength - 3.2;
     const offsets = {};
-    const contenders = state.racers.filter(r => duel.contenderIds.includes(r.id));
-    const maxContenderX = Math.max(...contenders.map(r => r.x), state.trackLength - 8);
+
+    // フェーズ1 (0.00〜0.16): ズームイン開始
+    // フェーズ2 (0.16〜0.58): 2体が少しずつ前進しながら逆位相で競り合い
+    // フェーズ3 (0.58〜0.82): ゴール手前ギリギリでスロー＆溜め
+    // フェーズ4 (0.82〜1.00): 勝者が先に抜け出しゴール
+    let currentBaseX = duel.startMeterX;
+
+    if (progress < 0.16) {
+      const p = easeInOutCubic(progress / 0.16);
+      currentBaseX = duel.startMeterX + (goalApproachX - 18 - duel.startMeterX) * p * 0.25;
+      duel.zoom = 1.0 + p * 0.52;
+    } else if (progress < 0.58) {
+      const p = (progress - 0.16) / 0.42;
+      currentBaseX = duel.startMeterX + (goalApproachX - duel.startMeterX) * (0.25 + p * 0.72);
+      duel.zoom = 1.52 + Math.sin(p * Math.PI) * 0.08;
+    } else if (progress < 0.82) {
+      const p = (progress - 0.58) / 0.24;
+      currentBaseX = goalApproachX - 0.8 + p * 0.8;
+      duel.zoom = 1.60;
+    } else {
+      const p = easeInOutCubic((progress - 0.82) / 0.18);
+      currentBaseX = goalApproachX + p * 6.0;
+      duel.zoom = 1.60 - p * 0.60;
+    }
+
+    const tickInterval = progress < 0.58 ? 0.28 : 0.17;
+    const nextTick = Math.floor(duel.elapsed / tickInterval);
+    if (progress < 0.84 && nextTick > duel.clashTick) {
+      duel.clashTick = nextTick;
+      playSound('playTaiko', progress < 0.58 ? 185 : 230 + (nextTick % 2) * 35, 0.08);
+    }
 
     contenders.forEach((r, idx) => {
-      if (progress < 0.16) {
-        // 寄る間は位置を固定して対象をわかりやすくする
-        offsets[r.id] = { dx: 0, dy: 0 };
-      } else if (progress < 0.72) {
-        // 固唾を飲んで見守る接戦の溜め（位置はゴール手前でせめぎ合い）
-        const wave = Math.sin(duel.elapsed * 14 + idx * 2.1);
-        offsets[r.id] = {
-          dx: wave * 11,
-          dy: Math.cos(duel.elapsed * 10 + idx) * 2
-        };
-        r.x = Math.min(state.trackLength - 1.4, maxContenderX - 1.5 + wave * 1.4);
+      const sign = idx === 0 ? 1 : -1;
+      if (progress < 0.58) {
+        const duelWave = Math.sin(duel.elapsed * 9.5 + idx * Math.PI);
+        r.x = Math.min(state.trackLength - 1.2, currentBaseX + duelWave * 2.2);
+        offsets[r.id] = { dx: duelWave * 10, dy: sign * 1.5 };
+      } else if (progress < 0.82) {
+        // ゴール手前の見守り溜め（鼻先を交互に出し合う）
+        const holdWave = Math.sin(duel.elapsed * 16 + idx * Math.PI);
+        r.x = Math.min(state.trackLength - 0.4, goalApproachX + holdWave * 0.7);
+        offsets[r.id] = { dx: holdWave * 9, dy: 0 };
       } else {
-        // 決着カット：勝者がラインを割り、敗者がわずかに遅れる
-        const settle = easeInOutCubic((progress - 0.72) / 0.28);
+        const settle = easeInOutCubic((progress - 0.82) / 0.18);
         if (r.id === duel.winnerId) {
-          offsets[r.id] = { dx: settle * 26, dy: 0 };
-          r.x = state.trackLength + settle * 5;
+          r.x = state.trackLength + settle * 7.5;
+          offsets[r.id] = { dx: settle * 24, dy: 0 };
         } else {
+          r.x = Math.min(state.trackLength - 0.6, goalApproachX - settle * 4.5);
           offsets[r.id] = { dx: -settle * 12, dy: 0 };
-          r.x = Math.min(state.trackLength - 0.5, maxContenderX - settle * 4.5);
         }
       }
     });
 
     duel.offsets = offsets;
+    duel.anchorMeterX = Math.min(state.trackLength - 2, currentBaseX);
 
-    // ズーム推移：0.00〜0.18 でズームイン → 0.18〜0.78 で維持 → 0.78〜1.00 でズームアウト
-    if (progress < 0.18) {
-      duel.zoom = 1.0 + easeInOutCubic(progress / 0.18) * 0.56;
-    } else if (progress < 0.78) {
-      duel.zoom = 1.56 - ((progress - 0.18) / 0.60) * 0.08;
-    } else {
-      duel.zoom = 1.48 - easeInOutCubic((progress - 0.78) / 0.22) * 0.48;
-    }
+    const laneCount = Math.max(1, state.racers.length);
+    const avgLane = contenders.reduce((sum, r) => sum + (Number(r.lane) || 0), 0) / contenders.length;
+    duel.focusLaneRatio = Math.min(0.88, Math.max(0.12, (avgLane + 0.5) / laneCount));
+
+    // 2体の並走に合わせてカメラも追従
+    const viewMeters = renderer.getViewMeters();
+    const targetCamX = Math.max(
+      0,
+      Math.min(state.trackLength - viewMeters + 85, duel.anchorMeterX - viewMeters * 0.56)
+    );
+    state.cameraX += (targetCamX - state.cameraX) * Math.min(1, 8.0 * dt);
 
     if (progress >= 1) {
       duel.phase = 'DONE';
@@ -371,7 +421,8 @@ export function createRaceEngine(
 
         playSound('playTaiko', 145, 0.4);
         spawnFloatingText(winner.x, winner.lane, '👑 1着ゴール！！', '#fde047');
-        updateCommentary(`<span>🎉</span><span>接戦を制したのは「${escapeHtml(winner.name)}」！</span>`, 2.5);
+        setStatusText('⚡ デッドヒート決着！他キャラのレース再開！');
+        updateCommentary(`<span>🎉</span><span>一騎打ちを制したのは「${escapeHtml(winner.name)}」！</span>`, 2.5);
       }
     }
 
@@ -404,19 +455,18 @@ export function createRaceEngine(
       insp.elapsed = Math.min(insp.duration, insp.elapsed + dt);
       const t = insp.elapsed / Math.max(0.01, insp.duration);
 
-      // ズームインしながら下へ降り始め → 同じ速さで上へ戻る → 戻り際からズームアウト
       if (t < 0.22) {
         const p = easeInOutCubic(t / 0.22);
         insp.zoom = 1.0 + p * 0.62;
-        insp.focusLaneRatio = 0.5 + p * 0.34; // 0.50 -> 0.84
+        insp.focusLaneRatio = 0.5 + p * 0.34;
       } else if (t < 0.50) {
         const p = easeInOutCubic((t - 0.22) / 0.28);
         insp.zoom = 1.62;
-        insp.focusLaneRatio = 0.84 - p * 0.68; // 0.84 -> 0.16
+        insp.focusLaneRatio = 0.84 - p * 0.68;
       } else if (t < 0.78) {
         const p = easeInOutCubic((t - 0.50) / 0.28);
         insp.zoom = 1.62;
-        insp.focusLaneRatio = 0.16 + p * 0.34; // 0.16 -> 0.50
+        insp.focusLaneRatio = 0.16 + p * 0.34;
       } else {
         const p = easeInOutCubic((t - 0.78) / 0.22);
         insp.zoom = 1.62 - p * 0.62;
@@ -448,6 +498,7 @@ export function createRaceEngine(
 
     if (updatePhotoFinishDuel(dt, activeRacers, leaderX)) {
       roster.updateMinimap();
+      roster.syncRacerDomPositions();
       return;
     }
 
