@@ -306,25 +306,52 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       ctx.clip();
 
       const grassScale = 1.30;
-      const tileHeight = trackHeight * grassScale;
-      const tileWidth = tileHeight * (img.naturalWidth / img.naturalHeight);
-      const grassY = trackTop - (tileHeight - trackHeight) * 0.72;
+      const tileHeight = Math.max(1, Math.round(trackHeight * grassScale));
+      const tileWidth = Math.max(1, Math.round(tileHeight * (img.naturalWidth / img.naturalHeight)));
+      const grassY = Math.round(trackTop - (tileHeight - trackHeight) * 0.72);
 
       if (tileWidth > 0) {
         const scale = w / getViewMeters();
-        const scrollOffset = positiveModulo((Number(state.cameraX) || 0) * scale, tileWidth);
+        const scrollOffset = Math.floor(positiveModulo((Number(state.cameraX) || 0) * scale, tileWidth));
+        const overlapPx = 1;
 
         if (w < 640) {
           const extensionHeight = 14;
           const sourceStripHeight = Math.max(1, Math.floor(img.naturalHeight * 0.12));
           const grassBottom = grassY + tileHeight;
-          for (let x = -scrollOffset; x < w; x += tileWidth) {
-            drawCrispImage(ctx, img, 0, img.naturalHeight - sourceStripHeight, img.naturalWidth, sourceStripHeight, x, grassBottom, tileWidth, extensionHeight, 'contrast(1.06) saturate(1.06)');
+          for (let x = -scrollOffset; x < w + tileWidth; x += tileWidth) {
+            const rx = Math.floor(x);
+            drawCrispImage(
+              ctx,
+              img,
+              0,
+              img.naturalHeight - sourceStripHeight,
+              img.naturalWidth,
+              sourceStripHeight,
+              rx,
+              grassBottom,
+              tileWidth + overlapPx,
+              extensionHeight,
+              'contrast(1.06) saturate(1.06)'
+            );
           }
         }
 
-        for (let x = -scrollOffset; x < w; x += tileWidth) {
-          drawCrispImage(ctx, img, undefined, undefined, undefined, undefined, x, grassY, tileWidth, tileHeight, 'contrast(1.06) saturate(1.06)');
+        for (let x = -scrollOffset; x < w + tileWidth; x += tileWidth) {
+          const rx = Math.floor(x);
+          drawCrispImage(
+            ctx,
+            img,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            rx,
+            grassY,
+            tileWidth + overlapPx,
+            tileHeight,
+            'contrast(1.06) saturate(1.06)'
+          );
         }
       }
       ctx.restore();
