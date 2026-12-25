@@ -8,6 +8,12 @@ const ELEMENT_ADVANTAGE = Object.freeze({
   雷: '水'
 });
 
+function easeInOutQuad(x) {
+  return x < 0.5
+    ? 2 * x * x
+    : 1 - Math.pow(-2 * x + 2, 2) / 2;
+}
+
 function easeOutCubic(x) {
   return 1 - Math.pow(1 - x, 3);
 }
@@ -94,12 +100,13 @@ export function createRaceEngine(
   function lockFirstPlaceToRacer(winnerId) {
     state.guaranteedWinnerId = winnerId;
 
-    state.racers.forEach(other => {
+    for (let i = 0; i < state.racers.length; i++) {
+      const other = state.racers[i];
       if (other.id !== winnerId && !other.finished) {
         other.stateEffect = null;
         other.effectTimer = 0;
       }
-    });
+    }
   }
 
   function spawnParticles(meterX, lane, color, count) {
@@ -183,11 +190,12 @@ export function createRaceEngine(
       offsets: {}
     };
 
-    state.racers.forEach((r, idx) => {
+    for (let i = 0; i < state.racers.length; i++) {
+      const r = state.racers[i];
       const speedFactor = r.conditionMods?.speedFactor ?? 1.0;
 
       r.x = 10;
-      r.lane = idx;
+      r.lane = i;
       r.speed = 0;
       r.baseSpeed = (76 + Math.random() * 10) * speedFactor;
 
@@ -197,15 +205,16 @@ export function createRaceEngine(
 
       r.finished = false;
       r.finishRank = null;
-    });
+    }
 
-    state.obstacles.forEach(o => {
+    for (let i = 0; i < state.obstacles.length; i++) {
+      const o = state.obstacles[i];
       if (o.triggeredBy instanceof Set) {
         o.triggeredBy.clear();
       } else {
         o.triggeredBy = new Set();
       }
-    });
+    }
 
     if (photoFinishBadge) {
       photoFinishBadge.classList.add('hidden');
@@ -251,7 +260,8 @@ export function createRaceEngine(
     const { viewWidth: w, viewHeight: h } = dom.getView();
 
     if (Array.isArray(state.sakuraPetals)) {
-      state.sakuraPetals.forEach(p => {
+      for (let i = 0; i < state.sakuraPetals.length; i++) {
+        const p = state.sakuraPetals[i];
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         p.rot += 2.2 * dt;
@@ -263,7 +273,7 @@ export function createRaceEngine(
         if (p.x < -10) {
           p.x = w + 10;
         }
-      });
+      }
     }
 
     if (state.status === 'COUNTDOWN' && state.preRaceInspect?.active) {
@@ -271,24 +281,25 @@ export function createRaceEngine(
       insp.elapsed = Math.min(insp.duration, insp.elapsed + dt);
       const t = insp.elapsed / Math.max(0.01, insp.duration);
 
-      // 1. 素早くズームアップしつつ下へ即接続 (0.00〜0.05)
-      // 2. 下へ移動 (0.05〜0.42)
-      // 3. 上へ移動 (0.42〜0.84)
-      // 4. 素早くズームアウト (0.84〜1.00)
-      if (t < 0.05) {
-        const p = easeOutCubic(t / 0.05);
+      // 全体時間は変えず、ズームインだけ少しゆっくり（0.00〜0.14）にする
+      // 1. ズームイン (0.00〜0.14)
+      // 2. 下へ移動 (0.14〜0.48)
+      // 3. 上へ移動 (0.48〜0.85)
+      // 4. ズームアウト (0.85〜1.00)
+      if (t < 0.14) {
+        const p = easeInOutQuad(t / 0.14);
         insp.zoom = 1.0 + p * 1.15;
         insp.focusLaneRatio = 0.50 + p * 0.03;
-      } else if (t < 0.42) {
-        const p = (t - 0.05) / 0.37;
+      } else if (t < 0.48) {
+        const p = easeOutCubic((t - 0.14) / 0.34);
         insp.zoom = 2.15;
         insp.focusLaneRatio = 0.53 + p * 0.31;
-      } else if (t < 0.84) {
-        const p = (t - 0.42) / 0.42;
+      } else if (t < 0.85) {
+        const p = easeInOutQuad((t - 0.48) / 0.37);
         insp.zoom = 2.15;
         insp.focusLaneRatio = 0.84 - p * 0.68;
       } else {
-        const p = easeInCubic((t - 0.84) / 0.16);
+        const p = easeInCubic((t - 0.85) / 0.15);
         insp.zoom = 2.15 - p * 1.15;
         insp.focusLaneRatio = 0.16 + p * 0.34;
       }
@@ -297,14 +308,20 @@ export function createRaceEngine(
 
     if (state.status !== 'RACING') return;
     if (state.midCutinPaused) return;
-    if (!Array.isArray(state.racers) || state.racers.length === 0) return;
+    const racers = state.racers;
+    if (!Array.isArray(racers) || racers.length === 0) return;
 
     if (state.commentaryCooldown > 0) {
       state.commentaryCooldown = Math.max(0, state.commentaryCooldown - dt);
     }
 
-    const activeRacers = state.racers.filter(r => !r.finished);
-    const leaderX = Math.max(...state.racers.map(r => r.x));
+    let leaderX = -Infinity;
+    let activeCount = 0;
+    for (let i = 0; i < racers.length; i++) {
+      const r = racers[i];
+      if (r.x > leaderX) leaderX = r.x;
+      if (!r.finished) activeCount++;
+    }
 
     if (leaderX > state.trackLength - 65 && state.racersFinishedCount === 0) {
       state.slowMoFactor = 0.45;
@@ -320,11 +337,13 @@ export function createRaceEngine(
       state.dramaScheduled &&
       !state.dramaTriggered &&
       state.racersFinishedCount === 0 &&
-      activeRacers.length >= 2 &&
+      activeCount >= 2 &&
       leaderX >= 780 &&
       leaderX < state.trackLength - 20
     ) {
-      const sortedActive = [...activeRacers].sort((a, b) => b.x - a.x);
+      const sortedActive = racers
+        .filter(r => !r.finished)
+        .sort((a, b) => b.x - a.x);
       const frontRunner = sortedActive[0];
       const lastRunner = sortedActive[sortedActive.length - 1];
       const gap = frontRunner.x - lastRunner.x;
@@ -361,7 +380,7 @@ export function createRaceEngine(
             );
             return;
           } else {
-            const oshiChasing = state.racers.find(
+            const oshiChasing = racers.find(
               r => isOshiRacer(r) && !r.finished && r.id !== frontRunner.id
             );
             const surgeTarget = oshiChasing || lastRunner;
@@ -389,11 +408,22 @@ export function createRaceEngine(
     }
 
     const guaranteedWinner = state.guaranteedWinnerId
-      ? state.racers.find(r => r.id === state.guaranteedWinnerId && !r.finished)
+      ? racers.find(r => r.id === state.guaranteedWinnerId && !r.finished)
       : null;
 
-    state.racers.forEach(r => {
-      if (r.finished) return;
+    let maxOtherAheadX = 0;
+    if (guaranteedWinner) {
+      for (let i = 0; i < racers.length; i++) {
+        const other = racers[i];
+        if (other.id !== guaranteedWinner.id && !other.finished && other.x > maxOtherAheadX) {
+          maxOtherAheadX = other.x;
+        }
+      }
+    }
+
+    for (let i = 0; i < racers.length; i++) {
+      const r = racers[i];
+      if (r.finished) continue;
 
       if (r.effectTimer > 0 && r.effectTimer < 100) {
         r.effectTimer -= effectiveDt;
@@ -429,17 +459,17 @@ export function createRaceEngine(
 
       let elementMatchDelta = 0;
       if (r.elementMatchCooldown <= 0 && r.element) {
-        const nearbyRivals = state.racers.filter(other => {
-          if (other.id === r.id || other.finished || !other.element) return false;
-          return Math.abs(other.x - r.x) <= 28 && Math.abs((other.lane ?? 0) - (r.lane ?? 0)) <= 2;
-        });
-
         let advantageTarget = null;
         let disadvantageTarget = null;
-        for (const rival of nearbyRivals) {
-          const match = getElementMatchup(r.element, rival.element);
-          if (match === 1 && !advantageTarget) advantageTarget = rival;
-          if (match === -1 && !disadvantageTarget) disadvantageTarget = rival;
+
+        for (let j = 0; j < racers.length; j++) {
+          const other = racers[j];
+          if (other.id === r.id || other.finished || !other.element) continue;
+          if (Math.abs(other.x - r.x) > 28 || Math.abs((other.lane ?? 0) - (r.lane ?? 0)) > 2) continue;
+
+          const match = getElementMatchup(r.element, other.element);
+          if (match === 1 && !advantageTarget) advantageTarget = other;
+          if (match === -1 && !disadvantageTarget) disadvantageTarget = other;
         }
 
         if (advantageTarget) {
@@ -466,9 +496,8 @@ export function createRaceEngine(
       let currentSpeed = r.baseSpeed + catchupBonus + oshiBonus + randomSwing + elementMatchDelta;
 
       if (r.stateEffect === 'SUPER_SURGE') {
-        const otherRacers = state.racers.filter(other => other.id !== r.id && !other.finished);
         const aheadGap = guaranteedWinner
-          ? Math.max(0, Math.max(...otherRacers.map(other => other.x), 0) - r.x)
+          ? Math.max(0, maxOtherAheadX - r.x)
           : 0;
         const surgeBoost = Math.min(6.0, 4.0 + aheadGap * 0.025);
         currentSpeed = Math.max(currentSpeed * surgeBoost, r.baseSpeed * surgeBoost);
@@ -491,14 +520,16 @@ export function createRaceEngine(
         r.x = state.trackLength - 0.01;
       }
 
-      state.obstacles.forEach(obs => {
+      for (let k = 0; k < state.obstacles.length; k++) {
+        const obs = state.obstacles[k];
+        if (obs.lane !== r.lane) continue;
         if (!obs.triggeredBy) obs.triggeredBy = new Set();
-        if (obs.lane !== r.lane || obs.triggeredBy.has(r.id) || Math.abs(r.x - obs.x) >= 14) return;
+        if (obs.triggeredBy.has(r.id) || Math.abs(r.x - obs.x) >= 14) continue;
         obs.triggeredBy.add(r.id);
 
         if (r.id === state.guaranteedWinnerId && obs.effect !== 'T3_BOOST') {
           spawnFloatingText(r.x, r.lane, '🛡️開運オーラで弾いた！', '#38bdf8');
-          return;
+          continue;
         }
 
         if (
@@ -525,7 +556,7 @@ export function createRaceEngine(
             spawnParticles(r.x, r.lane, '#ffffff', 8);
           }
         }
-      });
+      }
 
       if (r.x >= state.trackLength) {
         r.finished = true;
@@ -539,12 +570,13 @@ export function createRaceEngine(
           updateCommentary(`<span>🎉</span><span>1位は「${escapeHtml(r.name)}」！開運神社ゲートを突破！</span>`, 2.5);
         }
       }
-    });
+    }
 
-    const activeLeaderX = Math.min(
-      state.trackLength + 30,
-      Math.max(...state.racers.map(r => r.x))
-    );
+    let rawLeaderX = -Infinity;
+    for (let i = 0; i < racers.length; i++) {
+      if (racers[i].x > rawLeaderX) rawLeaderX = racers[i].x;
+    }
+    const activeLeaderX = Math.min(state.trackLength + 30, rawLeaderX);
 
     if (distanceDisplay) {
       distanceDisplay.textContent = `${Math.min(state.trackLength, Math.floor(activeLeaderX))} / ${state.trackLength}m`;
@@ -555,11 +587,12 @@ export function createRaceEngine(
       0,
       Math.min(state.trackLength - viewMeters + 85, activeLeaderX - viewMeters * 0.65)
     );
-    state.cameraX += (targetCamX - state.cameraX) * 3.1 * dt;
+    const camLerp = 1 - Math.exp(-3.1 * dt);
+    state.cameraX += (targetCamX - state.cameraX) * camLerp;
 
     roster.updateMinimap();
 
-    if (state.racers.length > 0 && state.racersFinishedCount >= state.racers.length) {
+    if (racers.length > 0 && state.racersFinishedCount >= racers.length) {
       state.status = 'FINISHED';
       if (photoFinishBadge) photoFinishBadge.classList.add('hidden');
       setStatusText('全員ゴール！新春おみくじ発表！');
