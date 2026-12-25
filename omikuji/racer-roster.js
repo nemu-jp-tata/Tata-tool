@@ -445,14 +445,16 @@ export function createRacerRoster(state, dom, renderer) {
         trackHeight / 2 +
         (r.lane - (state.racers.length - 1) / 2) * laneHeight * laneSpacing;
 
-      const scaledPx = baseCharPx * (r.scale || 1.0) * camZoom;
-      let screenY = laneCenterY - scaledPx * 0.5;
+      const unzoomedPx = baseCharPx * (r.scale || 1.0);
+      let screenY = laneCenterY - unzoomedPx * 0.5;
       const minY = trackTop + 2;
-      const maxY = Math.max(minY, trackBottom - scaledPx - 2);
+      const maxY = Math.max(minY, trackBottom - unzoomedPx - 2);
       screenY = Math.min(maxY, Math.max(minY, screenY));
 
+      const scaledPx = unzoomedPx * camZoom;
+
       if (camTransform.active) {
-        const centerY = screenY + scaledPx * 0.5;
+        const centerY = screenY + unzoomedPx * 0.5;
         screenX = camTransform.originX + (screenX - camTransform.originX) * camZoom + (duelOffset.dx || 0);
         screenY = camTransform.originY + (centerY - camTransform.originY) * camZoom - scaledPx * 0.5 + (duelOffset.dy || 0);
       }
