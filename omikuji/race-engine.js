@@ -284,26 +284,26 @@ export function createRaceEngine(
       insp.elapsed = Math.min(insp.duration, insp.elapsed + dt);
       const t = insp.elapsed / Math.max(0.01, insp.duration);
 
-      // 止まらず連続する流れ：
-      // 1. ゆっくりズームイン (0.00〜0.18)
-      // 2. そのまま下へ移動 (0.18〜0.49)
-      // 3. 下端からそのまま上へ移動 (0.49〜0.80)
-      // 4. 上端からそのままズームアウト (0.80〜0.94)
-      // 5. 少し待ち時間 (0.94〜1.00) -> スタート
-      if (t < 0.18) {
-        const p = smoothEdge(t / 0.18, 0.12);
+      // 止まらず連続する流れ（ズームインとズームアウトは同じ長さ、余剰分を待機へ）：
+      // 1. ズームイン (0.00〜0.14)
+      // 2. そのまま下へ移動 (0.14〜0.47)
+      // 3. 下端からそのまま上へ移動 (0.47〜0.76)
+      // 4. 上端からそのままズームアウト (0.76〜0.90)
+      // 5. 待機時間 (0.90〜1.00) -> スタート
+      if (t < 0.14) {
+        const p = smoothEdge(t / 0.14, 0.12);
         insp.zoom = 1.0 + p * 1.15;
         insp.focusLaneRatio = 0.50 + p * 0.03;
-      } else if (t < 0.49) {
-        const p = smoothEdge((t - 0.18) / 0.31, 0.08);
+      } else if (t < 0.47) {
+        const p = smoothEdge((t - 0.14) / 0.33, 0.08);
         insp.zoom = 2.15;
         insp.focusLaneRatio = 0.53 + p * 0.31;
-      } else if (t < 0.80) {
-        const p = smoothEdge((t - 0.49) / 0.31, 0.08);
+      } else if (t < 0.76) {
+        const p = smoothEdge((t - 0.47) / 0.29, 0.08);
         insp.zoom = 2.15;
         insp.focusLaneRatio = 0.84 - p * 0.68;
-      } else if (t < 0.94) {
-        const p = smoothEdge((t - 0.80) / 0.14, 0.12);
+      } else if (t < 0.90) {
+        const p = smoothEdge((t - 0.76) / 0.14, 0.12);
         insp.zoom = 2.15 - p * 1.15;
         insp.focusLaneRatio = 0.16 + p * 0.34;
       } else {
@@ -330,8 +330,8 @@ export function createRaceEngine(
       if (!r.finished) activeCount++;
     }
 
-    if (leaderX > state.trackLength - 65 && state.racersFinishedCount === 0) {
-      state.slowMoFactor = 0.45;
+    if (leaderX > state.trackLength - 115 && state.racersFinishedCount === 0) {
+      state.slowMoFactor = 0.34;
       if (photoFinishBadge) photoFinishBadge.classList.remove('hidden');
     } else {
       state.slowMoFactor = 1.0;
