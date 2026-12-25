@@ -430,6 +430,7 @@ export function createRacerRoster(state, dom, renderer) {
       originX: w * 0.5,
       originY: h * 0.5
     };
+    const camZoom = camTransform.active ? Math.max(0.5, Number(camTransform.zoom) || 1) : 1;
     const duel = state.photoFinishDuel;
     const duelActive = Boolean(duel?.active);
 
@@ -444,7 +445,7 @@ export function createRacerRoster(state, dom, renderer) {
         trackHeight / 2 +
         (r.lane - (state.racers.length - 1) / 2) * laneHeight * laneSpacing;
 
-      const scaledPx = baseCharPx * (r.scale || 1.0);
+      const scaledPx = baseCharPx * (r.scale || 1.0) * camZoom;
       let screenY = laneCenterY - scaledPx * 0.5;
       const minY = trackTop + 2;
       const maxY = Math.max(minY, trackBottom - scaledPx - 2);
@@ -452,8 +453,8 @@ export function createRacerRoster(state, dom, renderer) {
 
       if (camTransform.active) {
         const centerY = screenY + scaledPx * 0.5;
-        screenX = camTransform.originX + (screenX - camTransform.originX) * camTransform.zoom + (duelOffset.dx || 0);
-        screenY = camTransform.originY + (centerY - camTransform.originY) * camTransform.zoom - scaledPx * 0.5 + (duelOffset.dy || 0);
+        screenX = camTransform.originX + (screenX - camTransform.originX) * camZoom + (duelOffset.dx || 0);
+        screenY = camTransform.originY + (centerY - camTransform.originY) * camZoom - scaledPx * 0.5 + (duelOffset.dy || 0);
       }
 
       if (screenX < -160 || screenX > w + 160) {
@@ -463,10 +464,16 @@ export function createRacerRoster(state, dom, renderer) {
 
       if (r.domEl.style.display !== 'flex') r.domEl.style.display = 'flex';
 
+      const wrapperWidth = Math.max(116, Math.round(scaledPx * 2.1));
+      const wrapperWidthPx = `${wrapperWidth}px`;
+      const wrapperMarginLeft = `${-Math.round(wrapperWidth / 2)}px`;
+      if (r.domEl.style.width !== wrapperWidthPx) r.domEl.style.width = wrapperWidthPx;
+      if (r.domEl.style.marginLeft !== wrapperMarginLeft) r.domEl.style.marginLeft = wrapperMarginLeft;
+
       const transform = `translate3d(${screenX.toFixed(1)}px, ${screenY.toFixed(1)}px, 0)`;
       if (r.domEl.style.transform !== transform) r.domEl.style.transform = transform;
 
-      const width = `${scaledPx}px`;
+      const width = `${scaledPx.toFixed(1)}px`;
       if (r.imgEl.style.width !== width) r.imgEl.style.width = width;
       if (r.imgEl.style.height !== width) r.imgEl.style.height = width;
 
@@ -564,7 +571,6 @@ export function createRacerRoster(state, dom, renderer) {
         selectOshi(racer.id);
       });
 
-      /* 枠番リボン＆推しステータスヘッダー */
       const ribbonRow = document.createElement('div');
       ribbonRow.className = 'roster-card-ribbon flex items-center justify-between gap-2';
 
@@ -587,7 +593,6 @@ export function createRacerRoster(state, dom, renderer) {
         ribbonRow.appendChild(previewTag);
       }
 
-      /* 上段：アイコン＋名前＋バッジ群 */
       const topRow = document.createElement('div');
       topRow.className = 'roster-card-head flex items-center gap-2.5';
 
@@ -673,7 +678,6 @@ export function createRacerRoster(state, dom, renderer) {
       topRow.appendChild(thumbWrap);
       topRow.appendChild(infoCol);
 
-      /* 中段：特技・セリフ札 */
       const midRow = document.createElement('div');
       midRow.className = 'flex flex-col gap-1.5';
 
@@ -693,7 +697,6 @@ export function createRacerRoster(state, dom, renderer) {
       midRow.appendChild(skillBox);
       midRow.appendChild(mottoBox);
 
-      /* 下段：推しボタン */
       const oshiBtn = document.createElement('button');
       oshiBtn.type = 'button';
       oshiBtn.className =
