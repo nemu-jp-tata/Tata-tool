@@ -272,23 +272,23 @@ export function createRaceEngine(
       const t = insp.elapsed / Math.max(0.01, insp.duration);
 
       // 1. 素早くズームアップしつつ下へ即接続 (0.00〜0.05)
-      // 2. 下へ一定速度でゆっくり移動 (0.05〜0.46)
-      // 3. 上へ一定速度でゆっくり移動 (0.46〜0.88)
-      // 4. 素早くズームアウト (0.88〜1.00)
+      // 2. 下へ移動 (0.05〜0.42)
+      // 3. 上へ移動 (0.42〜0.84)
+      // 4. 素早くズームアウト (0.84〜1.00)
       if (t < 0.05) {
         const p = easeOutCubic(t / 0.05);
         insp.zoom = 1.0 + p * 1.15;
         insp.focusLaneRatio = 0.50 + p * 0.03;
-      } else if (t < 0.46) {
-        const p = (t - 0.05) / 0.41;
+      } else if (t < 0.42) {
+        const p = (t - 0.05) / 0.37;
         insp.zoom = 2.15;
         insp.focusLaneRatio = 0.53 + p * 0.31;
-      } else if (t < 0.88) {
-        const p = (t - 0.46) / 0.42;
+      } else if (t < 0.84) {
+        const p = (t - 0.42) / 0.42;
         insp.zoom = 2.15;
         insp.focusLaneRatio = 0.84 - p * 0.68;
       } else {
-        const p = easeInCubic((t - 0.88) / 0.12);
+        const p = easeInCubic((t - 0.84) / 0.16);
         insp.zoom = 2.15 - p * 1.15;
         insp.focusLaneRatio = 0.16 + p * 0.34;
       }
