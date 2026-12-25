@@ -8,18 +8,21 @@ const ELEMENT_ADVANTAGE = Object.freeze({
   雷: '水'
 });
 
-function easeInOutQuad(x) {
-  return x < 0.5
-    ? 2 * x * x
-    : 1 - Math.pow(-2 * x + 2, 2) / 2;
-}
-
-function easeOutCubic(x) {
-  return 1 - Math.pow(1 - x, 3);
-}
-
-function easeInCubic(x) {
-  return x * x * x;
+function smoothEdge(x, edge = 0.12) {
+  // 端だけごくわずかに丸めつつ、中央はほぼ等速で止まらず繋ぐ
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  if (edge <= 0) return x;
+  const k = Math.min(0.45, edge);
+  if (x < k) {
+    const t = x / k;
+    return (t * t) * (k * 0.5);
+  }
+  if (x > 1 - k) {
+    const t = (1 - x) / k;
+    return 1 - (t * t) * (k * 0.5);
+  }
+  return k * 0.5 + (x - k);
 }
 
 function getElementMatchup(attackerElement, defenderElement) {
@@ -281,27 +284,31 @@ export function createRaceEngine(
       insp.elapsed = Math.min(insp.duration, insp.elapsed + dt);
       const t = insp.elapsed / Math.max(0.01, insp.duration);
 
-      // 全体時間は変えず、ズームインだけ少しゆっくり（0.00〜0.14）にする
-      // 1. ズームイン (0.00〜0.14)
-      // 2. 下へ移動 (0.14〜0.48)
-      // 3. 上へ移動 (0.48〜0.85)
-      // 4. ズームアウト (0.85〜1.00)
-      if (t < 0.14) {
-        const p = easeInOutQuad(t / 0.14);
+      // 止まらず連続する流れ：
+      // 1. ゆっくりズームイン (0.00〜0.18)
+      // 2. そのまま下へ移動 (0.18〜0.49)
+      // 3. 下端からそのまま上へ移動 (0.49〜0.80)
+      // 4. 上端からそのままズームアウト (0.80〜0.94)
+      // 5. 少し待ち時間 (0.94〜1.00) -> スタート
+      if (t < 0.18) {
+        const p = smoothEdge(t / 0.18, 0.12);
         insp.zoom = 1.0 + p * 1.15;
         insp.focusLaneRatio = 0.50 + p * 0.03;
-      } else if (t < 0.48) {
-        const p = easeOutCubic((t - 0.14) / 0.34);
+      } else if (t < 0.49) {
+        const p = smoothEdge((t - 0.18) / 0.31, 0.08);
         insp.zoom = 2.15;
         insp.focusLaneRatio = 0.53 + p * 0.31;
-      } else if (t < 0.85) {
-        const p = easeInOutQuad((t - 0.48) / 0.37);
+      } else if (t < 0.80) {
+        const p = smoothEdge((t - 0.49) / 0.31, 0.08);
         insp.zoom = 2.15;
         insp.focusLaneRatio = 0.84 - p * 0.68;
-      } else {
-        const p = easeInCubic((t - 0.85) / 0.15);
+      } else if (t < 0.94) {
+        const p = smoothEdge((t - 0.80) / 0.14, 0.12);
         insp.zoom = 2.15 - p * 1.15;
         insp.focusLaneRatio = 0.16 + p * 0.34;
+      } else {
+        insp.zoom = 1.0;
+        insp.focusLaneRatio = 0.50;
       }
       return;
     }
