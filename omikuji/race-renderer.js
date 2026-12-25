@@ -305,32 +305,36 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       ctx.rect(0, trackTop, w, Math.max(0, canvasBottom - trackTop));
       ctx.clip();
 
+      const trimPx = img.naturalWidth > 8 ? 2 : 0;
+      const srcX = trimPx;
+      const srcW = Math.max(1, img.naturalWidth - trimPx * 2);
+      const srcH = img.naturalHeight;
+
       const grassScale = 1.30;
       const tileHeight = Math.max(1, Math.round(trackHeight * grassScale));
-      const tileWidth = Math.max(1, Math.round(tileHeight * (img.naturalWidth / img.naturalHeight)));
+      const tileWidth = Math.max(1, Math.round(tileHeight * (srcW / srcH)));
       const grassY = Math.round(trackTop - (tileHeight - trackHeight) * 0.72);
 
       if (tileWidth > 0) {
         const scale = w / getViewMeters();
         const scrollOffset = Math.floor(positiveModulo((Number(state.cameraX) || 0) * scale, tileWidth));
-        const overlapPx = 1;
 
         if (w < 640) {
           const extensionHeight = 14;
-          const sourceStripHeight = Math.max(1, Math.floor(img.naturalHeight * 0.12));
+          const sourceStripHeight = Math.max(1, Math.floor(srcH * 0.12));
           const grassBottom = grassY + tileHeight;
           for (let x = -scrollOffset; x < w + tileWidth; x += tileWidth) {
-            const rx = Math.floor(x);
+            const rx = Math.round(x);
             drawCrispImage(
               ctx,
               img,
-              0,
-              img.naturalHeight - sourceStripHeight,
-              img.naturalWidth,
+              srcX,
+              srcH - sourceStripHeight,
+              srcW,
               sourceStripHeight,
               rx,
               grassBottom,
-              tileWidth + overlapPx,
+              tileWidth,
               extensionHeight,
               'contrast(1.06) saturate(1.06)'
             );
@@ -338,17 +342,17 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
         }
 
         for (let x = -scrollOffset; x < w + tileWidth; x += tileWidth) {
-          const rx = Math.floor(x);
+          const rx = Math.round(x);
           drawCrispImage(
             ctx,
             img,
-            undefined,
-            undefined,
-            undefined,
-            undefined,
+            srcX,
+            0,
+            srcW,
+            srcH,
             rx,
             grassY,
-            tileWidth + overlapPx,
+            tileWidth,
             tileHeight,
             'contrast(1.06) saturate(1.06)'
           );
