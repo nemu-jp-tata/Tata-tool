@@ -284,26 +284,26 @@ export function createRaceEngine(
       insp.elapsed = Math.min(insp.duration, insp.elapsed + dt);
       const t = insp.elapsed / Math.max(0.01, insp.duration);
 
-      // 止まらず連続する流れ（ズームインとズームアウトは同じ長さ、余剰分を待機へ）：
-      // 1. ズームイン (0.00〜0.14)
-      // 2. そのまま下へ移動 (0.14〜0.47)
-      // 3. 下端からそのまま上へ移動 (0.47〜0.76)
-      // 4. 上端からそのままズームアウト (0.76〜0.90)
-      // 5. 待機時間 (0.90〜1.00) -> スタート
-      if (t < 0.14) {
-        const p = smoothEdge(t / 0.14, 0.12);
+      // 止まらず連続する流れ（ズームイン・ズームアウトは各0.13、余剰分を待機へ加算）：
+      // 1. ズームイン (0.00〜0.13)
+      // 2. そのまま下へ移動 (0.13〜0.465)
+      // 3. 下端からそのまま上へ移動 (0.465〜0.75)
+      // 4. 上端からそのままズームアウト (0.75〜0.88)
+      // 5. 待機時間 (0.88〜1.00) -> スタート
+      if (t < 0.13) {
+        const p = smoothEdge(t / 0.13, 0.12);
         insp.zoom = 1.0 + p * 1.15;
         insp.focusLaneRatio = 0.50 + p * 0.03;
-      } else if (t < 0.47) {
-        const p = smoothEdge((t - 0.14) / 0.33, 0.08);
+      } else if (t < 0.465) {
+        const p = smoothEdge((t - 0.13) / 0.335, 0.08);
         insp.zoom = 2.15;
         insp.focusLaneRatio = 0.53 + p * 0.31;
-      } else if (t < 0.76) {
-        const p = smoothEdge((t - 0.47) / 0.29, 0.08);
+      } else if (t < 0.75) {
+        const p = smoothEdge((t - 0.465) / 0.285, 0.08);
         insp.zoom = 2.15;
         insp.focusLaneRatio = 0.84 - p * 0.68;
-      } else if (t < 0.90) {
-        const p = smoothEdge((t - 0.76) / 0.14, 0.12);
+      } else if (t < 0.88) {
+        const p = smoothEdge((t - 0.75) / 0.13, 0.12);
         insp.zoom = 2.15 - p * 1.15;
         insp.focusLaneRatio = 0.16 + p * 0.34;
       } else {
