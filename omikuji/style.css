@@ -406,7 +406,8 @@ img { max-width: 100%; }
   position: relative;
   overflow: hidden;
   background:
-    linear-gradient(180deg, rgba(254, 243, 199, 0.55) 0%, rgba(255, 253, 247, 0.98) 28%, rgba(255, 241, 242, 0.65) 100%) !important;
+    radial-gradient(circle at 92% 4%, rgba(251, 146, 60, 0.14), transparent 22rem),
+    linear-gradient(180deg, rgba(254, 243, 199, 0.65) 0%, rgba(255, 253, 247, 0.99) 24%, rgba(255, 241, 242, 0.72) 100%) !important;
   border: 3px solid var(--pop-ink) !important;
 }
 
@@ -414,20 +415,25 @@ img { max-width: 100%; }
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
-  height: 5px;
-  background: linear-gradient(90deg, #e11d48, #facc15, #fb923c, #e11d48);
-  border-bottom: 1.5px solid var(--pop-ink);
+  height: 6px;
+  background: linear-gradient(90deg, #9f1239, #e11d48, #facc15, #fb923c, #9f1239);
+  border-bottom: 2px solid var(--pop-ink);
 }
 
-.roster-panel h2 { color: #34352f !important; }
+.roster-panel h2 { color: #2c1810 !important; }
 
 .roster-panel > div:first-child {
-  border-bottom: 2px solid var(--pop-ink) !important;
-  border-image: none !important;
+  position: relative;
+  padding: 12px 14px !important;
+  margin-bottom: 14px !important;
+  background: linear-gradient(90deg, #fff7ed 0%, #fef3c7 52%, #ffe4e6 100%);
+  border: 2px solid var(--pop-ink) !important;
+  border-radius: 15px;
+  box-shadow: 2px 2px 0 var(--pop-ink);
 }
 
 #ruleDescriptionText {
-  color: #6b665c !important;
+  color: #5c4632 !important;
   line-height: 1.65;
 }
 
@@ -435,32 +441,143 @@ img { max-width: 100%; }
   color: var(--pop-red) !important;
 }
 
-#racerListGrid { align-items: stretch; }
+#racerListGrid {
+  align-items: stretch;
+  gap: 14px !important;
+}
 
+/* 出走タタカード：祭札／おみくじ風レイアウト進化 */
 #racerListGrid > * {
-  border-radius: 16px !important;
-  border: 2px solid var(--pop-ink) !important;
-  background: linear-gradient(180deg, #fffdf9 0%, #faf4e8 100%) !important;
-  box-shadow: 3px 3px 0 var(--pop-ink) !important;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 13px !important;
+  border-radius: 18px !important;
+  border: 2.5px solid var(--pop-ink) !important;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(254, 240, 138, 0.35), transparent 9rem),
+    linear-gradient(180deg, #fffdf9 0%, #faf2e3 100%) !important;
+  box-shadow: 4px 4px 0 var(--pop-ink) !important;
   overflow: hidden;
   transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
 }
 
-#racerListGrid > *:hover {
-  transform: translateY(-2px);
-  border-color: var(--pop-ink) !important;
-  box-shadow: 4px 5px 0 var(--pop-ink) !important;
+#racerListGrid > *::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 7px;
+  background: linear-gradient(90deg, #881337 0%, #e11d48 55%, #f59e0b 100%);
+  border-bottom: 1.5px solid var(--pop-ink);
 }
 
+#racerListGrid > *:hover {
+  transform: translateY(-3px);
+  border-color: var(--pop-ink) !important;
+  box-shadow: 5px 7px 0 var(--pop-ink) !important;
+}
+
+/* 推し選択中のカード */
 #racerListGrid > *.ring-4 {
   border-color: var(--pop-ink) !important;
-  background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%) !important;
-  box-shadow: 0 0 0 3px #facc15, 4px 4px 0 var(--pop-ink) !important;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(250, 204, 21, 0.42), transparent 12rem),
+    linear-gradient(180deg, #fffbeb 0%, #fef08a 45%, #fde68a 100%) !important;
+  box-shadow: 0 0 0 3px #f43f5e, 5px 6px 0 var(--pop-ink) !important;
 }
 
-#racerListGrid button {
-  border: 2px solid var(--pop-ink) !important;
+#racerListGrid > *.ring-4::before {
+  height: 9px;
+  background: linear-gradient(90deg, #e11d48, #facc15, #f97316, #e11d48);
+}
+
+#racerListGrid > *.ring-4::after {
+  content: "★ 推し出走中";
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 2px 9px;
+  font-size: 11px;
+  font-weight: 900;
+  color: #fffbeb;
+  background: #e11d48;
+  border: 1.5px solid var(--pop-ink);
+  border-radius: 999px;
+  box-shadow: 1.5px 1.5px 0 var(--pop-ink);
+  pointer-events: none;
+}
+
+/* カード上段（アイコン＋枠番帯） */
+#racerListGrid > * > div:first-child {
+  margin-top: 4px;
+  padding: 8px 10px;
+  background: rgba(255, 253, 247, 0.85);
+  border: 1.5px solid rgba(44, 24, 16, 0.25);
+  border-radius: 13px;
+}
+
+/* アイコン枠の立体化 */
+#racerListGrid > * img {
+  border-radius: 11px;
+  background: linear-gradient(180deg, #fff7ed 0%, #ffedd5 100%);
+  box-shadow: 2px 2px 0 var(--pop-ink);
+}
+
+/* 枠番（#1枠〜）をピル化 */
+#racerListGrid > * > div:first-child > span:last-child,
+#racerListGrid > * > div:first-child > div:last-child {
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 900;
+  color: #fffbeb;
+  background: #2c1810;
+  border-radius: 999px;
+  letter-spacing: .04em;
+}
+
+/* 特技・セリフ行の装飾 */
+#racerListGrid > * [class*="border-amber"],
+#racerListGrid > * [class*="bg-amber-50"] {
+  border-left: 4px solid #f59e0b !important;
   border-radius: 10px !important;
+  box-shadow: 1.5px 1.5px 0 rgba(44, 24, 16, 0.14);
+}
+
+#racerListGrid > * [class*="border-rose"],
+#racerListGrid > * [class*="bg-rose-50"] {
+  border-left: 4px solid #e11d48 !important;
+  border-radius: 10px !important;
+  box-shadow: 1.5px 1.5px 0 rgba(44, 24, 16, 0.14);
+}
+
+/* 推し選択ボタン */
+#racerListGrid button {
+  width: 100%;
+  margin-top: auto;
+  padding: 9px 12px !important;
+  font-weight: 900 !important;
+  background: linear-gradient(180deg, #fffdf7 0%, #fef3c7 100%) !important;
+  color: #2c1810 !important;
+  border: 2px solid var(--pop-ink) !important;
+  border-radius: 12px !important;
+  box-shadow: 2.5px 2.5px 0 var(--pop-ink) !important;
+  transition: transform .14s ease, box-shadow .14s ease, background .14s ease;
+}
+
+#racerListGrid button:hover {
+  background: linear-gradient(180deg, #fef08a 0%, #fde047 100%) !important;
+  transform: translateY(-1px);
+}
+
+#racerListGrid button:active {
+  transform: translateY(1px);
+  box-shadow: 1px 1px 0 var(--pop-ink) !important;
+}
+
+#racerListGrid > *.ring-4 button {
+  background: linear-gradient(180deg, #f43f5e 0%, #e11d48 100%) !important;
+  color: #fffbeb !important;
 }
 
 /* Omikuji modal */
@@ -845,7 +962,12 @@ img { max-width: 100%; }
 
   .roster-panel { padding: 13px !important; }
 
-  #racerListGrid { gap: 10px !important; }
+  #racerListGrid { gap: 11px !important; }
+
+  #racerListGrid > * {
+    padding: 11px !important;
+    border-radius: 16px !important;
+  }
 
   #omikujiModal {
     align-items: flex-start !important;
