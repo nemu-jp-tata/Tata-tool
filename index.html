@@ -2,669 +2,408 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>モンスターサバイバル 新年タタおみくじ大レース</title>
-  <!-- Favicon -->
-  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png">
-  <link rel="icon" type="image/png" sizes="192x192" href="./assets/android-chrome-192x192.png">
-  <link rel="icon" type="image/png" sizes="512x512" href="./assets/android-chrome-512x512.png">
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: M PLUS Rounded 1c & M PLUS 2 & Dela Gothic One & Noto Serif JP -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+2:wght@700;800;900&family=M+PLUS+Rounded+1c:wght@700;800;900&family=Noto+Serif+JP:wght@700;900&display=swap" rel="stylesheet">
-  <!-- 外部CSS -->
-  <link rel="stylesheet" href="./style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>タタ配置ツール</title>
+  <link rel="stylesheet" href="./style.css?v=20261223b">
+  <link rel="stylesheet" href="./refshots.css?v=20261223b">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 </head>
-<body class="min-h-screen flex flex-col oshogatsu-bg">
+<body>
 
-  <!-- トップヘッダー -->
-  <header class="site-header relative bg-gradient-to-br from-[#9f1239] via-[#b45309] to-[#881337] border-b-4 border-[#2c1810] px-3.5 py-3 shadow-lg sticky top-0 z-30">
-    <div class="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-amber-200/80 to-transparent"></div>
+<div class="container" id="appContainer">
 
-    <div class="max-w-6xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-2.5">
-  <!-- タイトル群（左アイコンなし・中央ででかでか表示） -->
-  <div class="min-w-0 flex-1 flex flex-col items-center text-center">
-    <div class="inline-flex items-center justify-center gap-1.5 bg-[#2c1810]/90 text-amber-200 text-xs sm:text-sm font-extrabold px-3.5 py-1 rounded-full border border-amber-300/60 shadow-[0_2px_0_rgba(44,24,16,0.6)] mb-1.5">
-      <img src="./assets/emoji_kadomatsu.webp" alt="🎍" loading="eager" decoding="sync" class="emoji-asset-img w-6 h-6 sm:w-7 sm:h-7 -my-1 shrink-0 object-contain">
-      <span class="tracking-wide whitespace-nowrap">謹賀新年・モンサバ開運祭</span>
-      <img src="./assets/emoji_kadomatsu.webp" alt="🎍" loading="eager" decoding="sync" class="emoji-asset-img w-6 h-6 sm:w-7 sm:h-7 -my-1 shrink-0 object-contain">
+  <div class="left-column">
+    <div class="title-container">
+      <input
+        type="text"
+        class="app-title-input"
+        id="appTitleInput"
+        value="タタ配置ツール"
+        placeholder="タイトルを入力..."
+        maxlength="20"
+        enterkeyhint="done">
     </div>
 
-    <h1 class="hero-title-logo font-pop-title text-2xl sm:text-3xl md:text-4xl text-amber-50 leading-[1.18] tracking-wide [text-wrap:balance] w-full text-center">
-      モンスターサバイバル<br class="sm:hidden"> 新年タタおみくじ大レース
-    </h1>
+    <div class="header-tools">
+      <div class="header-row">
+        <a href="./tierlist.html" class="btn btn-back">← ティア表メーカーへ</a>
+
+        <div class="header-actions">
+          <button
+            class="help-btn"
+            id="helpOpenBtn"
+            type="button"
+            aria-label="使い方を開く">
+            ？ 使い方
+          </button>
+
+          <button
+            class="menu-btn"
+            id="menuOpenBtn"
+            type="button"
+            aria-label="メニューを開く">
+            <span></span>
+            <span></span>
+            <span></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="header-row">
+        <div class="header-tool-buttons">
+          <button type="button" class="btn" id="clearBtn">盤面クリア</button>
+          <button type="button" class="btn btn-save" id="saveBtn">画像保存</button>
+        </div>
+        <span class="selected-status">選択中: <strong id="selectedName">なし</strong></span>
+      </div>
+    </div>
+
+    <div class="player-switch-container" id="playerSwitchContainer">
+      <button type="button" class="player-btn p1 active" id="btn1P">1P 視点</button>
+      <button type="button" class="player-btn p2" id="btn2P">2P 視点</button>
+      <div class="trash-zone" id="trashZone" aria-label="ゴミ箱（ドラッグして削除）" title="ここにドラッグして削除">
+        <span>🗑 削除</span>
+      </div>
+    </div>
+
+    <div class="board-frame" id="boardFrame">
+      <div class="board-notice" id="boardNotice" style="display: none;">こちらからゾンビが来ます ▼</div>
+      <div id="mainGrid"></div>
+
+      <!-- プロトコル(〇)＋チップセット(□□□) 1行バー（1P [隙間] 2P） -->
+      <div class="loadout-bar" id="loadoutBar" style="display: none;">
+        <div class="loadout-group p1-group">
+          <button type="button" class="protocol-slot p1-slot" id="protocolSlot1P" data-player="1P" aria-label="1P プロトコル"></button>
+          <button type="button" class="chipset-slot p1-slot" data-player="1P" data-slot-index="0" aria-label="1P チップ 1枠目"></button>
+          <button type="button" class="chipset-slot p1-slot" data-player="1P" data-slot-index="1" aria-label="1P チップ 2枠目"></button>
+          <button type="button" class="chipset-slot p1-slot" data-player="1P" data-slot-index="2" aria-label="1P チップ 3枠目"></button>
+        </div>
+
+        <div class="loadout-gap" aria-hidden="true"></div>
+
+        <div class="loadout-group p2-group">
+          <button type="button" class="protocol-slot p2-slot" id="protocolSlot2P" data-player="2P" aria-label="2P プロトコル"></button>
+          <button type="button" class="chipset-slot p2-slot" data-player="2P" data-slot-index="0" aria-label="2P チップ 1枠目"></button>
+          <button type="button" class="chipset-slot p2-slot" data-player="2P" data-slot-index="1" aria-label="2P チップ 2枠目"></button>
+          <button type="button" class="chipset-slot p2-slot" data-player="2P" data-slot-index="2" aria-label="2P チップ 3枠目"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ノーマル・道場用のゴミ箱エリア（1P/2Pバーが出ないステージ用） -->
+    <div class="stage-trash-bar" id="stageTrashBar">
+      <div class="trash-zone standalone-trash" id="standaloneTrashZone" aria-label="ゴミ箱（ドラッグして削除）">
+        <span>🗑 ドラッグして削除</span>
+      </div>
+    </div>
   </div>
 
+  <div class="monster-frame" id="monsterFrame">
+    <!-- タタ選択 / 参考スクショ 切り替えタブ -->
+    <div class="panel-tab-bar" role="tablist" aria-label="パレット切り替え">
+      <button
+        type="button"
+        class="panel-tab-btn active"
+        id="tabTataBtn"
+        role="tab"
+        aria-selected="true"
+        aria-controls="monsterGrid">
+        タタ選択
+      </button>
+      <button
+        type="button"
+        class="panel-tab-btn"
+        id="tabRefBtn"
+        role="tab"
+        aria-selected="false"
+        aria-controls="refShotPanel">
+        <span>参考スクショ</span>
+        <span class="panel-tab-count" id="refShotCountBadge">0</span>
+      </button>
+    </div>
 
-      <!-- 右：操作ボタン群 -->
-      <div class="flex items-center justify-center md:justify-end gap-2 shrink-0">
-        <button id="btnHowToPlay" type="button" class="btn-monsaba-sm bg-gradient-to-b from-white to-amber-100 hover:from-amber-50 hover:to-amber-200 text-[#2c1810] font-extrabold px-3 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-[0_2px_0_#2c1810]" title="遊び方">
-          <span class="leading-none select-none" aria-hidden="true">📖</span>
-          <span class="whitespace-nowrap">遊び方</span>
+    <div class="monster-toolbar">
+      <span class="monster-title">タタ選択</span>
+      <div class="tier-bulk-bar" id="tierBulkBar" role="group" aria-label="進化段階一括切り替え">
+        <button type="button" class="tier-bulk-btn active" data-tier="1">T1</button>
+        <button type="button" class="tier-bulk-btn" data-tier="2">T2</button>
+        <button type="button" class="tier-bulk-btn" data-tier="3">T3</button>
+        <button type="button" class="tier-bulk-btn" data-tier="4">T4</button>
+      </div>
+    </div>
+
+    <div class="monster-grid-wrapper">
+      <div class="monster-grid" id="monsterGrid"></div>
+      <div class="scroll-lane" id="scrollLane" aria-label="スクロールバー" title="上下になぞって移動">
+        <div class="scroll-lane-thumb" id="scrollLaneThumb"></div>
+      </div>
+    </div>
+
+    <!-- 参考スクショ一時保管パネル -->
+    <div class="ref-shot-panel" id="refShotPanel" role="tabpanel" aria-labelledby="tabRefBtn" hidden>
+      <input type="file" id="refShotInput" accept="image/*" multiple hidden>
+
+      <div class="ref-shot-toolbar">
+        <span class="ref-shot-count-text" id="refShotCountText">保管中: 0 / 8枚</span>
+        <div class="ref-shot-toolbar-actions">
+          <button type="button" class="ref-btn ref-btn-primary" id="refShotAddBtn">＋ 追加</button>
+          <button type="button" class="ref-btn ref-btn-danger" id="refShotClearAllBtn" disabled>全削除</button>
+        </div>
+      </div>
+
+      <div class="ref-shot-empty" id="refShotEmpty">
+        <div class="ref-shot-empty-icon" aria-hidden="true">🖼</div>
+        <div class="ref-shot-empty-title">スクリーンショットを一時保管</div>
+        <div class="ref-shot-empty-note">
+          最大8枚まで端末のブラウザ内に保存します（サーバー送信なし）。<br>
+          複数枚まとめて選択・PCでは貼り付け（Ctrl+V）やドロップもできます。
+        </div>
+        <button type="button" class="ref-btn ref-btn-primary ref-empty-add-btn" id="refShotEmptyAddBtn">
+          ＋ 画像を選ぶ
         </button>
-
-        <button id="btnSoundToggle" type="button" class="btn-monsaba-sm bg-gradient-to-b from-amber-300 to-amber-400 hover:from-amber-200 hover:to-amber-300 text-[#2c1810] font-extrabold px-3 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-[0_2px_0_#2c1810]" title="効果音 ON/OFF">
-          <span id="soundIcon" class="leading-none select-none text-base" aria-hidden="true">🔊</span>
-          <span class="hidden md:inline whitespace-nowrap" id="soundText">お囃子ON</span>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- メインコンテンツ -->
-  <main class="site-main flex-1 max-w-6xl w-full mx-auto p-2.5 sm:p-4 flex flex-col gap-3.5">
-
-    <!-- 1. レースフィールドセクション -->
-    <section class="race-panel monsaba-panel p-2.5 sm:p-3.5 flex flex-col gap-2.5 relative">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-gradient-to-r from-rose-100 via-amber-100 to-rose-100 px-3 py-2 rounded-xl border-2 border-[#2c1810]">
-        <div class="flex items-center gap-2 text-xs sm:text-sm font-extrabold min-w-0">
-          <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-600 border border-[#2c1810] animate-ping shrink-0"></span>
-          <span class="text-rose-700 inline-flex items-center gap-1.5 min-w-0" id="raceStatusLabel">
-            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" loading="eager" decoding="sync" class="emoji-asset-img w-6 h-6 sm:w-7 sm:h-7 -my-1 object-contain shrink-0">
-            <span id="raceStatusText" class="truncate">新春出走スタンバイOK！</span>
-          </span>
-          <span class="text-[#2c1810] hidden md:inline-flex items-center gap-1.5" id="raceCommentary">
-            <img src="./assets/emoji_torii.webp" alt="⛩️" loading="eager" decoding="sync" class="emoji-asset-img w-6 h-6 sm:w-7 sm:h-7 object-contain">
-            <span id="raceCommentaryText">初日の出の開運神社ゲートを目指してタタたちが大激走！</span>
-          </span>
-        </div>
-        <div class="flex items-center justify-between sm:justify-end gap-2 text-xs sm:text-sm font-extrabold flex-wrap">
-          <span id="streakBadge" class="bg-gradient-to-b from-amber-300 via-yellow-300 to-orange-400 text-[#2c1810] border-2 border-[#2c1810] shadow-[0_3px_0_#2c1810] px-3 py-1 rounded-full inline-flex items-center gap-1.5">
-            <span class="font-pop-title text-sm sm:text-base text-white text-stroke-dark tracking-wider leading-none whitespace-nowrap">
-              🔥 <span id="streakCurrent" class="text-base sm:text-lg text-white">0</span>連勝
-            </span>
-            <span class="text-[11px] font-extrabold text-[#2c1810] bg-white/85 border border-[#2c1810]/40 px-1.5 py-0.5 rounded-full leading-none whitespace-nowrap">
-              最高 <span id="streakBest">0</span>
-            </span>
-          </span>
-          <div class="flex items-center gap-1.5">
-            <button id="btnResetStreak" type="button" class="bg-white/95 hover:bg-rose-100 text-[#2c1810] border-2 border-[#2c1810] px-2.5 py-1 rounded-full text-[11px] font-extrabold whitespace-nowrap">
-              連勝リセット
-            </button>
-            <span class="bg-[#2c1810] text-amber-300 px-2.5 py-1 rounded-full whitespace-nowrap" id="distanceDisplay">
-              0 / 1000m
-            </span>
-          </div>
-        </div>
       </div>
 
-      <!-- ライブ順位＆進捗ミニマップ -->
-      <div class="relative w-full h-12 bg-rose-950 rounded-xl border-2 border-[#2c1810] px-4 flex items-center shadow-inner" id="minimapContainer">
-        <div class="w-full h-2.5 bg-amber-950/90 rounded-full relative" id="minimapTrack">
-          <span class="absolute -left-4 -top-5 inline-flex z-10">
-            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" loading="eager" decoding="sync" class="emoji-asset-img w-10 h-10 sm:w-12 sm:h-12 object-contain">
-          </span>
-          <span class="absolute -right-3.5 -top-4 inline-flex z-10">
-            <img src="./assets/emoji_torii.webp" alt="⛩️" loading="eager" decoding="sync" class="emoji-asset-img w-8 h-8 sm:w-9 sm:h-9 object-contain">
-          </span>
-        </div>
-      </div>
-
-      <!-- メインレースビューポート -->
-      <div id="raceViewport" class="relative w-full h-[330px] sm:h-[400px] md:h-[440px] rounded-2xl overflow-hidden border-[3px] border-[#2c1810] bg-amber-100 shadow-inner">
-        <canvas id="raceCanvas" class="w-full h-full block"></canvas>
-        <div id="racerDomLayer" class="pointer-events-none absolute inset-0 overflow-hidden z-10"></div>
-
-        <!-- よーいドン！＆一発逆転専用カットインバナー -->
-        <div id="overlayBanner" class="pointer-events-none absolute inset-0 flex items-center justify-center z-20 hidden">
-          <div id="overlayText" class="font-pop-title text-2xl sm:text-4xl text-amber-300 text-stroke-dark px-6 sm:px-8 py-3 bg-rose-900/95 rounded-3xl border-4 border-amber-400 shadow-2xl transform transition-transform text-center inline-flex items-center gap-2.5">
-            よーい…
-          </div>
+      <div class="ref-shot-main" id="refShotMain" hidden>
+        <div class="ref-shot-stage" id="refShotStage">
+          <img id="refShotPreviewImg" class="ref-shot-preview-img" alt="参考スクリーンショット" draggable="false">
+          <button type="button" class="ref-stage-nav ref-stage-prev" id="refShotPrevBtn" aria-label="前の画像">‹</button>
+          <button type="button" class="ref-stage-nav ref-stage-next" id="refShotNextBtn" aria-label="次の画像">›</button>
+          <span class="ref-stage-index" id="refShotIndexBadge">1 / 1</span>
+          <button type="button" class="ref-stage-expand" id="refShotExpandBtn" aria-label="全画面で拡大表示">🔍 拡大</button>
         </div>
 
-        <!-- 写真判定スローモーションバッジ -->
-        <div id="photoFinishBadge" class="hidden absolute top-2.5 right-2.5 bg-rose-600 border-2 border-[#2c1810] text-white font-extrabold text-xs px-3 py-1 rounded-full shadow-md animate-bounce z-20">
-          ゴール直前！スロー判定中！
-        </div>
-      </div>
-
-      <!-- 操作コントロールバー -->
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-        <div class="flex items-center gap-2 flex-wrap w-full sm:w-auto">
-          <button id="btnStartRace" type="button" class="btn-monsaba w-full sm:w-auto bg-gradient-to-b from-rose-500 to-rose-600 text-white font-pop-title px-5 py-2.5 rounded-2xl text-sm sm:text-base flex items-center justify-center gap-2">
-            <img src="./assets/emoji_taiko.webp" alt="🥁" loading="eager" decoding="sync" class="emoji-asset-img w-7 h-7 sm:w-8 sm:h-8 object-contain">
-            <span id="btnStartText">新春おみくじレース開始！</span>
-          </button>
-
-          <button id="btnShowLastResult" type="button" class="hidden btn-monsaba bg-gradient-to-b from-emerald-400 to-emerald-500 text-[#2c1810] font-extrabold px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm inline-flex items-center gap-1">
-            <img src="./assets/emoji_scroll.webp" alt="📜" loading="eager" decoding="sync" class="emoji-asset-img w-4 h-4 object-contain">
-            <span>おみくじ結果を見る</span>
-          </button>
-        </div>
-
-        <div class="flex items-center gap-2 flex-wrap">
-          <button id="btnLockOshi" type="button" aria-pressed="true" class="btn-monsaba-sm bg-amber-300 hover:bg-amber-200 text-[#2c1810] font-extrabold px-3 py-1.5 rounded-xl text-xs sm:text-sm inline-flex items-center gap-1.5 shadow-[0_2px_0_#2c1810]">
-            <img src="./assets/emoji_star.webp" alt="⭐" loading="eager" decoding="sync" class="emoji-asset-img w-4 h-4 object-contain">
-            <span id="lockOshiText">推し固定: ON</span>
-          </button>
-
-          <button id="btnRandomizeFortunes" type="button" class="btn-monsaba-sm bg-purple-400 hover:bg-purple-300 text-[#2c1810] font-extrabold px-3 py-1.5 rounded-xl text-xs sm:text-sm inline-flex items-center gap-1.5 shadow-[0_2px_0_#2c1810]">
-            <img src="./assets/emoji_dice.webp" alt="🎲" loading="eager" decoding="sync" class="emoji-asset-img w-4 h-4 object-contain">
-            <span>運勢シャッフル</span>
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- 2. 出走タタ選択パネル -->
-    <section class="roster-panel monsaba-panel p-3 sm:p-4">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b-2 border-dashed border-[#2c1810]/30">
-        <div>
-          <h2 class="font-pop-title text-base sm:text-lg text-[#2c1810] flex items-center gap-2">
-            <img src="./assets/emoji_paw.webp" alt="🐾" loading="eager" decoding="sync" class="emoji-asset-img w-5 h-5 object-contain">
-            <span>出走タタ一覧 ＆ 推し選択</span>
-          </h2>
-          <p class="text-xs sm:text-sm font-bold text-amber-900 mt-0.5" id="ruleDescriptionText">
-            「推しタタ」に選んだ子の<span class="text-rose-600 underline decoration-2">ゴール順位</span>で今年の運勢が決まるよ！連勝中は推しタタの調子が固定されます。
-          </p>
-        </div>
-      </div>
-
-      <div id="racerListGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
-    </section>
-
-  </main>
-
-  <!-- 遊び方説明モーダル -->
-  <div id="howToPlayModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-3 overflow-y-auto">
-    <div class="max-w-lg w-full my-auto">
-      <div class="monsaba-panel rounded-3xl p-4 sm:p-6 bg-[#fffdf7] border-[3px] border-[#2c1810] space-y-3">
-        <div class="flex items-center justify-between gap-2 border-b-2 border-dashed border-[#2c1810]/30 pb-2.5">
-          <h2 class="font-pop-title text-lg sm:text-xl text-[#2c1810] flex items-center gap-2">
-            <span aria-hidden="true">📖</span>
-            <span>遊び方ガイド</span>
-          </h2>
-          <button id="btnCloseHowToPlayTop" type="button" class="bg-slate-200 hover:bg-slate-300 text-[#2c1810] border-2 border-[#2c1810] rounded-xl px-2.5 py-1 text-xs font-extrabold">
-            閉じる
-          </button>
-        </div>
-
-        <ol class="space-y-2.5 text-xs sm:text-sm font-bold text-[#2c1810] list-decimal list-inside">
-          <li>
-            <span class="text-rose-700 font-extrabold">推しタタを選ぶ：</span>
-            一覧から応援したいタタを選択します。「推し固定: ON」ならシャッフル後も推しが維持されます。
-          </li>
-          <li>
-            <span class="text-rose-700 font-extrabold">レース開始＆おみくじ判定：</span>
-            ゴール順位に応じて今年の運勢が決まります。終盤には一発逆転ドラマが起きることもあります。
-          </li>
-          <li>
-            <span class="text-rose-700 font-extrabold">連勝チャレンジと調子：</span>
-            1位ゴールで連勝が伸び、連勝中は推しタタの調子が固定されたまま対戦相手と調子が入れ替わります。
-          </li>
-          <li>
-            <span class="text-rose-700 font-extrabold">結果のシェア：</span>
-            結果モーダルの「結果をコピーしてシェア」で画像をクリップボードへコピーします（非対応環境では画像ダウンロードをご利用ください）。
-          </li>
-        </ol>
-
-        <div class="bg-amber-100 border-2 border-[#2c1810] rounded-2xl p-2.5 text-[11px] sm:text-xs font-extrabold text-amber-950">
-          💡 効果音ボタン（🔊 / 🔇）でいつでもお囃子・効果音のON/OFFを切り替えられます。
-        </div>
-
-        <div class="flex justify-end pt-1">
-          <button id="btnCloseHowToPlayBottom" type="button" class="btn-monsaba bg-rose-500 text-white font-extrabold py-2 px-5 rounded-2xl text-xs sm:text-sm">
-            わかった！
-          </button>
-        </div>
+        <div class="ref-shot-thumbs" id="refShotThumbs" aria-label="保存したスクリーンショット一覧"></div>
       </div>
     </div>
   </div>
+</div>
 
-  <!-- 3. お正月・開運おみくじ結果モーダル -->
-  <div id="omikujiModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-3 overflow-y-auto">
-    <div class="max-w-lg w-full my-auto" data-omikuji-panel>
-      <div class="omikuji-card-wrap rounded-3xl p-4 sm:p-6 relative overflow-hidden">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
-          <div class="w-full sm:w-auto bg-rose-600 text-white border-[3px] border-[#2c1810] px-4 py-2 rounded-2xl sm:rounded-full shadow-[0_4px_0_#2c1810] flex items-center justify-center gap-2">
-            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" loading="eager" decoding="sync" class="emoji-asset-img w-7 h-7 sm:w-8 sm:h-8 shrink-0 object-contain">
-            <span class="font-pop-title text-base sm:text-xl tracking-wide leading-tight whitespace-nowrap">
-              謹賀新年・新春おみくじ大レース
-            </span>
-            <img src="./assets/emoji_kadomatsu.webp" alt="🎍" loading="eager" decoding="sync" class="emoji-asset-img w-7 h-7 sm:w-8 sm:h-8 shrink-0 object-contain">
-          </div>
-          <span id="resultRarityBadge" class="self-start sm:self-center bg-amber-400 text-[#2c1810] border-2 border-[#2c1810] text-xs sm:text-sm font-pop-title px-3 py-1 rounded-full shrink-0">
-            ✦ SSR 初夢覚醒運！ ✦
-          </span>
-        </div>
+<!-- 設置済みタタ編集用 小型モーダル -->
+<div class="cell-edit-popover" id="cellEditPopover" aria-hidden="true">
+  <div class="cell-edit-card" role="dialog" aria-label="配置タタの編集">
+    <div class="cell-edit-header">
+      <span class="cell-edit-name" id="cellEditName">タタ編集</span>
+      <button type="button" class="cell-edit-close" id="cellEditClose" aria-label="閉じる">×</button>
+    </div>
 
-        <div id="resultMainCard" class="bg-white border-[3px] border-[#2c1810] rounded-2xl p-3 mb-3 flex items-center gap-3.5 shadow-[0_4px_0_#2c1810]">
-          <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-b from-rose-100 via-amber-100 to-sky-100 border-2 border-[#2c1810] flex items-center justify-center shrink-0 overflow-hidden p-1">
-            <img id="resultTataGif" src="" alt="当選タタ" decoding="async" class="w-full h-full object-contain">
-          </div>
-          <div class="flex-1 min-w-0">
-            <p class="text-xs sm:text-sm font-extrabold text-rose-600 leading-snug" id="resultTriggerReason">
-              推しタタ「フルッグ」が 1位 でゴール！
-            </p>
-            <div class="font-pop-title text-3xl sm:text-5xl text-amber-400 text-stroke-dark tracking-wider mt-1" id="resultFortuneTitle">
-              超大吉
+    <div class="cell-edit-block" id="cellTierBlock">
+      <div class="cell-edit-label">進化度</div>
+      <div class="cell-tier-tabs" id="cellTierTabs" role="tablist"></div>
+    </div>
+
+    <div class="cell-edit-block" id="cellLevelBlock">
+      <div class="cell-edit-label">レベル</div>
+      <div class="cell-level-grid" id="cellLevelGrid"></div>
+    </div>
+
+    <div class="cell-edit-actions">
+      <button type="button" class="cell-remove-btn" id="cellRemoveBtn">🗑 このマスから外す</button>
+    </div>
+  </div>
+</div>
+
+<!-- 参考スクショ全画面ビューア -->
+<div class="ref-shot-viewer" id="refShotViewer" aria-hidden="true">
+  <div class="ref-viewer-header">
+    <span class="ref-viewer-title" id="refShotViewerTitle">参考スクショ</span>
+    <div class="ref-viewer-zoom-controls" role="group" aria-label="拡大縮小">
+      <button type="button" class="ref-viewer-btn" id="refShotZoomOutBtn" aria-label="縮小">－</button>
+      <button type="button" class="ref-viewer-btn ref-viewer-zoom-reset" id="refShotZoomResetBtn">フィット</button>
+      <button type="button" class="ref-viewer-btn" id="refShotZoomInBtn" aria-label="拡大">＋</button>
+    </div>
+    <button type="button" class="ref-viewer-close" id="refShotViewerCloseBtn" aria-label="閉じる">×</button>
+  </div>
+
+  <div class="ref-viewer-body" id="refShotViewerBody">
+    <img id="refShotViewerImg" class="ref-viewer-img" alt="拡大スクリーンショット" draggable="false">
+  </div>
+
+  <div class="ref-viewer-footer">
+    <button type="button" class="ref-viewer-btn" id="refShotViewerPrevBtn">‹ 前へ</button>
+    <button type="button" class="ref-viewer-btn ref-viewer-delete" id="refShotViewerDeleteBtn">🗑 削除</button>
+    <button type="button" class="ref-viewer-btn" id="refShotViewerNextBtn">次へ ›</button>
+  </div>
+</div>
+
+<!-- チップ・プロトコル選択モーダル -->
+<div class="picker-overlay" id="pickerOverlay" aria-hidden="true">
+  <section class="picker-dialog" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+    <div class="picker-header">
+      <div>
+        <div class="picker-eyebrow" id="pickerEyebrow">1P</div>
+        <div class="picker-title" id="pickerTitle">チップを選択</div>
+      </div>
+
+      <button type="button" class="picker-close-btn" id="pickerCloseBtn" aria-label="閉じる">×</button>
+    </div>
+
+    <div class="picker-toolbar">
+      <span class="picker-hint" id="pickerHint">タップすると即反映されます</span>
+      <button type="button" class="picker-clear-slot-btn" id="pickerClearSlotBtn">枠を空にする</button>
+    </div>
+
+    <div class="picker-grid" id="pickerGrid"></div>
+  </section>
+</div>
+
+<!-- 操作説明ウィンドウ -->
+<div class="help-overlay" id="helpOverlay" aria-hidden="true">
+  <section class="help-dialog" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="help-header">
+      <div>
+        <div class="help-eyebrow">HOW TO USE</div>
+        <div class="help-title" id="helpTitle">タタ配置ツールの使い方</div>
+      </div>
+
+      <button type="button" class="help-close-btn" id="helpCloseBtn" aria-label="閉じる">×</button>
+    </div>
+
+    <div class="help-content">
+      <p class="help-intro">
+        タタ配置ツールの基本操作を説明します。
+        タタを配置・編集して、自分だけの編成を作成しましょう。
+      </p>
+
+      <section class="help-section">
+        <div class="help-section-title">基本操作</div>
+
+        <div class="help-step">
+          <div class="help-number">1</div>
+          <div class="help-step-body">
+            <div class="help-step-title">一覧のスクロールと T1〜T4 一括切替</div>
+            <div class="help-step-text">
+              スマホでは右側のスクロールバーを上下になぞって一覧を移動できます（指を下に動かすと一覧は上へ進みます）。
+              上部のT1〜T4ボタンで進化段階を一括切り替えできます（該当段階がない種族は非表示）。
             </div>
           </div>
         </div>
 
-        <div class="bg-purple-50 border-2 border-purple-400 rounded-2xl p-3 mb-3 text-center" id="resultPoem">
-          <div class="text-[11px] font-extrabold text-purple-700 mb-0.5">クレイジー博士のポエム</div>
-          <p class="font-extrabold text-sm sm:text-base text-purple-950">
-            初日の出とT4覚醒の光で、最高の一年が開幕！
-          </p>
-        </div>
-
-        <div id="resultLuckyCard" class="grid grid-cols-2 gap-2.5 mb-3 text-xs sm:text-sm">
-          <div class="bg-amber-100 border-2 border-[#2c1810] rounded-2xl p-2.5 flex items-center gap-2.5">
-            <span class="inline-flex items-center justify-center w-10 h-10 shrink-0" id="resultElementIcon"></span>
-            <div class="min-w-0 flex-1">
-              <div class="text-[11px] font-extrabold text-amber-900">ラッキー属性・スキル</div>
-              <div class="font-extrabold text-[#2c1810] leading-snug break-words" id="resultLuckySkill">草属性 / ドラゴンフルーツ弾</div>
-            </div>
-          </div>
-          <div class="bg-rose-100 border-2 border-[#2c1810] rounded-2xl p-2.5 flex items-center gap-2.5">
-            <span class="inline-flex items-center justify-center w-10 h-10 shrink-0" id="resultItemIcon"></span>
-            <div class="min-w-0 flex-1">
-              <div class="text-[11px] font-extrabold text-rose-900">開運お正月アイテム</div>
-              <div class="font-extrabold text-[#2c1810] leading-snug break-words" id="resultLuckyItem">黄金の開運門松</div>
+        <div class="help-step">
+          <div class="help-number">2</div>
+          <div class="help-step-body">
+            <div class="help-step-title">盤面に配置する</div>
+            <div class="help-step-text">
+              タタ一覧から盤面へ直接ドラッグするとすぐ移動して配置できます。
+              タップで選択してから空きマスをタップしても配置できます。「自由枠」も配置できます。
             </div>
           </div>
         </div>
 
-        <div id="resultItemCard" class="bg-white border-2 border-[#2c1810] rounded-2xl p-3 space-y-1.5 text-xs sm:text-sm font-bold mb-3">
-          <div class="flex items-start gap-2">
-            <span class="bg-rose-500 text-white text-[11px] font-extrabold px-2 py-0.5 rounded-md border border-[#2c1810] shrink-0">ゾンビラッシュ運</span>
-            <span class="text-[#2c1810]" id="resultZombieRush">ゾンビラッシュ無双！大群も一気になぎ倒す！</span>
-          </div>
-          <div class="flex items-start gap-2">
-            <span class="bg-amber-400 text-[#2c1810] text-[11px] font-extrabold px-2 py-0.5 rounded-md border border-[#2c1810] shrink-0">金運・お年玉</span>
-            <span class="text-[#2c1810]" id="resultMoney">ゴールド大漁！お年玉や臨時収入の予感！</span>
-          </div>
-          <div class="flex items-start gap-2">
-            <span class="bg-sky-400 text-[#2c1810] text-[11px] font-extrabold px-2 py-0.5 rounded-md border border-[#2c1810] shrink-0">仕事・学業</span>
-            <span class="text-[#2c1810]" id="resultWork">範囲スキル級に努力の成果が一気に広がる！</span>
-          </div>
-          <div class="flex items-start gap-2">
-            <span class="bg-pink-400 text-[#2c1810] text-[11px] font-extrabold px-2 py-0.5 rounded-md border border-[#2c1810] shrink-0">対人・恋愛</span>
-            <span class="text-[#2c1810]" id="resultLove">プラビの応援ダンス並みにご縁と人気が集まる！</span>
+        <div class="help-step">
+          <div class="help-number">3</div>
+          <div class="help-step-body">
+            <div class="help-step-title">設置済みタタの編集・削除</div>
+            <div class="help-step-text">
+              盤面のタタをタップすると小さな編集窓が開き、進化度・レベル（Lv.1〜Lv.8）の変更や「このマスから外す」ができます。
+              タタをドラッグ移動させると編集窓は自動で閉じます。
+            </div>
           </div>
         </div>
 
-        <div class="flex flex-col items-center gap-1.5 mb-3">
-          <span id="modalStreakTitleBadge" class="inline-block bg-gradient-to-b from-amber-200 to-amber-400 border-2 border-[#2c1810] shadow-[0_2px_0_#2c1810] rounded-full px-4 py-1 font-pop-title text-xs sm:text-sm text-rose-700 tracking-wider">
-            🎍 仕切り直しの参拝
-          </span>
-          <div id="modalStreakBanner" class="w-full bg-amber-200 border-2 border-[#2c1810] shadow-[0_3px_0_#2c1810] rounded-xl px-3 py-2 text-center text-xs sm:text-sm font-extrabold text-[#2c1810]">
-            🎍 仕切り直しの参拝（最高 0連勝）
+        <div class="help-step">
+          <div class="help-number">4</div>
+          <div class="help-step-body">
+            <div class="help-step-title">移動・削除する</div>
+            <div class="help-step-text">
+              盤面のタタや自由枠をドラッグすると別のマスへ移動・入れ替えできます。
+              ゴミ箱エリアへドラッグ＆ドロップするか、編集窓のボタンで削除できます。
+            </div>
           </div>
         </div>
 
-        <div class="bg-amber-100/80 border-2 border-[#2c1810] rounded-xl p-2 mb-4">
-          <div class="text-[11px] font-extrabold text-[#2c1810] mb-1">新春レース最終順位</div>
-          <div id="resultRankingList" class="flex flex-wrap gap-1.5 text-xs font-extrabold"></div>
+        <div class="help-step">
+          <div class="help-number">5</div>
+          <div class="help-step-body">
+            <div class="help-step-title">参考スクショの一時保管</div>
+            <div class="help-step-text">
+              「参考スクショ」タブに画像を最大8枚まで一時保管できます（端末のブラウザ内に保存）。
+              タタ選択タブと切り替えながら編成を組め、画像をタップすると全画面で拡大確認できます。
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="help-section">
+        <div class="help-section-title">ステージについて</div>
+
+        <div class="help-step">
+          <div class="help-number">5×5</div>
+          <div class="help-step-body">
+            <div class="help-step-title">ノーマルステージ</div>
+            <div class="help-step-text">
+              5×5の盤面です。タタは最大15体まで配置できます。
+            </div>
+          </div>
         </div>
 
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2">
-          <button id="btnCopyShare" type="button" class="btn-monsaba w-full sm:flex-1 min-w-0 bg-sky-400 text-[#2c1810] font-extrabold py-2.5 px-3 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-1.5">
-            <img src="./assets/emoji_scroll.webp" alt="📜" loading="eager" decoding="sync" class="emoji-asset-img w-4 h-4 shrink-0 object-contain">
-            <span class="leading-snug text-center">結果をコピーしてシェア</span>
-          </button>
-
-          <button id="btnRaceAgain" type="button" class="btn-monsaba w-full sm:flex-1 min-w-0 bg-rose-500 text-white font-extrabold py-2.5 px-3 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-1.5 whitespace-nowrap">
-            <img src="./assets/emoji_reset.webp" alt="🔄" loading="eager" decoding="sync" class="emoji-asset-img w-4 h-4 shrink-0 object-contain">
-            <span id="btnRaceAgainText" class="whitespace-nowrap">もう一回レースする</span>
-          </button>
-
-          <button id="btnCloseModal" type="button" class="btn-monsaba w-full sm:w-auto shrink-0 bg-slate-200 text-[#2c1810] font-extrabold py-2.5 px-4 rounded-2xl text-xs sm:text-sm whitespace-nowrap">
-            閉じる
-          </button>
+        <div class="help-step">
+          <div class="help-number">6×6</div>
+          <div class="help-step-body">
+            <div class="help-step-title">ゾンビラッシュ</div>
+            <div class="help-step-text">
+              6×6の盤面です。1P・2Pそれぞれ最大15体まで配置できます。
+              プロトコル（〇）とチップ（□）はタップでモーダル選択できます。
+            </div>
+          </div>
         </div>
+
+        <div class="help-step">
+          <div class="help-number">3×4</div>
+          <div class="help-step-body">
+            <div class="help-step-title">道場</div>
+            <div class="help-step-text">
+              3×4の盤面です。タタは最大12体まで配置できます。
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="help-note">
+        タタ選択中に盤面以外をタップすると選択が解除されます（参考スクショタブへの切り替え時は選択を保持します）。
+        盤面の外でドラッグを離した場合や操作が中断された場合は元の位置に戻ります。
       </div>
     </div>
+
+    <div class="help-footer">タタ配置ツール</div>
+  </section>
+</div>
+
+<div id="dragGhost" class="drag-ghost"></div>
+<div id="toastMessage" class="toast-message" role="status" aria-live="polite"></div>
+
+<div class="drawer-overlay" id="drawerOverlay">
+  <div class="drawer-menu" id="drawerMenu">
+    <div>
+      <div class="drawer-title">ステージ選択</div>
+      <div class="theme-switch-panel">
+        <div class="theme-switch-label">表示モード</div>
+
+        <div class="theme-switch-buttons">
+          <button type="button" id="themeDarkBtn" class="theme-option active" aria-pressed="true">🌙 ダーク</button>
+          <button type="button" id="themeLightBtn" class="theme-option" aria-pressed="false">☀ ホワイト</button>
+        </div>
+
+        <div class="theme-switch-note">お好みの表示モードを選択できます</div>
+      </div>
+
+      <div class="drawer-item active" id="normalStageBtn">ノーマルステージ (5×5)</div>
+      <div class="drawer-item" id="zombieStageBtn">ゾンビラッシュ (6×6)</div>
+      <div class="drawer-item" id="dojoStageBtn">道場 (3×4)</div>
+
+      <div class="drawer-help-box">
+        <div class="drawer-help-title">操作ガイド</div>
+        詳しい操作方法は、画面上部の「？ 使い方」から確認できます。
+      </div>
+    </div>
+
+    <div class="drawer-footer">by nemu</div>
   </div>
-<footer class="site-footer">
-  <div class="max-w-6xl mx-auto flex flex-col items-center gap-1.5 text-xs sm:text-sm">
-    <p class="font-bold text-amber-200 tracking-wide">
-      モンスターサバイバル 新年タタおみくじ大レース
-    </p>
-    <p class="text-white/85 text-[11px] sm:text-xs">
-      ※本サイトはファンによる非公式のおみくじミニゲームです。
-    </p>
-    <p class="text-white/75 text-[11px] mt-1">
-      Created by nemu
-    </p>
-  </div>
-</footer>
-  <!-- トースト通知 -->
-  <div id="toastMsg" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-[#2c1810] text-amber-300 border-2 border-amber-400 font-extrabold px-5 py-2.5 rounded-full shadow-2xl text-xs sm:text-sm z-50 hidden">
-    通知メッセージ
-  </div>
+</div>
 
-  <script>
-    window.addEventListener('error', (event) => {
-      const target = event.target;
-      if (!(target instanceof HTMLImageElement)) return;
-      if (target.id === 'resultTataGif') return;
-      if (target.dataset.fallbackApplied === '1') return;
-      target.dataset.fallbackApplied = '1';
+<script src="monsters.js"></script>
+<script src="chipset.js"></script>
+<script src="protocolset.js"></script>
+<script src="app.js?v=20261223b"></script>
 
-      const fallbackText = (target.alt || '').trim();
-      if (!fallbackText) return;
-
-      const span = document.createElement('span');
-      span.className = 'leading-none select-none shrink-0';
-      span.setAttribute('aria-hidden', 'true');
-      span.textContent = fallbackText;
-      target.replaceWith(span);
-    }, true);
-  </script>
-
-  <script type="module">
-    import { FIXED_RACER_COUNT } from './racers-data.js';
-    import { SoundEngine } from './sound-engine.js';
-    import { showToast } from './ui-helpers.js';
-    import { createCanvasRenderer } from './race-renderer.js';
-    import { createCutinController } from './cutin-controller.js';
-    import { createRacerRoster } from './racer-roster.js';
-    import { createRaceEngine } from './race-engine.js';
-    import { createOmikujiModal } from './omikuji-modal.js';
-
-    const sound = new SoundEngine();
-
-    const STREAK_STORAGE_KEY = 'monsaba_omikuji_streak_v1';
-
-    function loadInitialStreak() {
-      try {
-        const raw = window.localStorage?.getItem(STREAK_STORAGE_KEY);
-        if (!raw) return { current: 0, best: 0 };
-        const parsed = JSON.parse(raw);
-        const current = Math.max(0, Math.floor(Number(parsed?.current) || 0));
-        const best = Math.max(current, Math.floor(Number(parsed?.best) || 0));
-        return { current, best };
-      } catch {
-        return { current: 0, best: 0 };
-      }
-    }
-
-    const STATE = {
-      racers: [],
-      racerCount: FIXED_RACER_COUNT,
-      selectedOshiId: 'furuggu',
-      lockOshi: true,
-      prioritizeOshiFirst: false,
-      oshiChallengeCondition: null,
-      forceRerollOshiCondition: false,
-      streak: loadInitialStreak(),
-      status: 'IDLE',
-      trackLength: 1000,
-      cameraX: 0,
-      racersFinishedCount: 0,
-      finishOrder: [],
-      obstacles: [],
-      particles: [],
-      sakuraPetals: [],
-      floatingTexts: [],
-      clouds: [],
-      lastTimestamp: 0,
-      slowMoFactor: 1.0,
-      lastResultData: null,
-      commentaryCooldown: 0,
-      dramaTriggered: false,
-      guaranteedWinnerId: null,
-      cutinTimer: null,
-      hideBannerTimer: null,
-      midCutinPaused: false,
-      countdownTimers: []
-    };
-
-    const canvas = document.getElementById('raceCanvas');
-    const ctx = canvas ? canvas.getContext('2d') : null;
-    if (!canvas || !ctx) {
-      console.error('レース用Canvasを初期化できませんでした。');
-    }
-
-    let viewWidth = 0;
-    let viewHeight = 0;
-    let rafId = null;
-    let isInitialized = false;
-
-    const DOM = {
-      racerDomLayer: document.getElementById('racerDomLayer'),
-      racerListGrid: document.getElementById('racerListGrid'),
-      minimapTrack: document.getElementById('minimapTrack'),
-      raceStatusLabel: document.getElementById('raceStatusLabel'),
-      raceCommentary: document.getElementById('raceCommentary'),
-      distanceDisplay: document.getElementById('distanceDisplay'),
-      overlayBanner: document.getElementById('overlayBanner'),
-      overlayText: document.getElementById('overlayText'),
-      photoFinishBadge: document.getElementById('photoFinishBadge'),
-      getView: () => ({ viewWidth, viewHeight })
-    };
-
-    function syncStreakDisplay(streak = STATE.streak) {
-      const current = Math.max(0, Math.floor(Number(streak?.current) || 0));
-      const best = Math.max(current, Math.floor(Number(streak?.best) || 0));
-
-      const curEl = document.getElementById('streakCurrent');
-      const bestEl = document.getElementById('streakBest');
-      if (curEl) curEl.textContent = String(current);
-      if (bestEl) bestEl.textContent = String(best);
-
-      const shuffleBtn = document.getElementById('btnRandomizeFortunes');
-      if (shuffleBtn) {
-        const locked = current > 0;
-        shuffleBtn.disabled = locked;
-        shuffleBtn.classList.toggle('opacity-50', locked);
-        shuffleBtn.classList.toggle('cursor-not-allowed', locked);
-        shuffleBtn.title = locked
-          ? '連勝中は公平性のため運勢シャッフルできません'
-          : '推しタタを先頭に配置し、対戦相手・調子・運勢をシャッフルします';
-      }
-    }
-
-    const renderer = createCanvasRenderer(canvas, ctx, STATE, DOM.getView);
-    const cutin = createCutinController(STATE, DOM, sound);
-    const roster = createRacerRoster(STATE, DOM, renderer);
-    let engine = null;
-    const modal = createOmikujiModal(STATE, sound, {
-      onStreakUpdated: (streak, outcome) => {
-        syncStreakDisplay(streak);
-        if (outcome?.isNewBest) {
-          showToast(`自己ベスト更新！${streak.current}連勝達成！`);
-        }
-      },
-      onStartNextRace: () => {
-        STATE.prioritizeOshiFirst = false;
-        setOmikujiModalVisible(false);
-        roster.initRacers(() => {
-          engine.resetRacePositions();
-          engine.startRaceSequence();
-        });
-      }
-    });
-    engine = createRaceEngine(STATE, DOM, renderer, cutin, roster, sound, modal.openOmikujiResultModal);
-
-    function syncLockOshiButton() {
-      const btn = document.getElementById('btnLockOshi');
-      const label = document.getElementById('lockOshiText');
-      if (!btn || !label) return;
-
-      const locked = Boolean(STATE.lockOshi);
-
-      btn.disabled = false;
-      btn.setAttribute('aria-pressed', String(locked));
-      btn.classList.remove('opacity-50', 'cursor-not-allowed');
-      btn.classList.toggle('bg-amber-300', locked);
-      btn.classList.toggle('hover:bg-amber-200', locked);
-      btn.classList.toggle('bg-white', !locked);
-      btn.classList.toggle('hover:bg-slate-100', !locked);
-
-      label.textContent = locked ? '推し固定: ON' : '推し固定: OFF';
-    }
-
-    function syncSoundButton(isOn) {
-      const iconEl = document.getElementById('soundIcon');
-      const textEl = document.getElementById('soundText');
-      if (iconEl) iconEl.textContent = isOn ? '🔊' : '🔇';
-      if (textEl) textEl.textContent = isOn ? 'お囃子ON' : 'お囃子OFF';
-    }
-
-    function setHowToPlayModalVisible(visible) {
-      const el = document.getElementById('howToPlayModal');
-      if (!el) return;
-      if (visible) {
-        el.scrollTop = 0;
-        el.classList.remove('hidden');
-        el.classList.add('flex');
-      } else {
-        el.classList.add('hidden');
-        el.classList.remove('flex');
-      }
-    }
-
-    function setOmikujiModalVisible(visible) {
-      const el = document.getElementById('omikujiModal');
-      if (!el) return;
-      if (visible) {
-        el.scrollTop = 0;
-        el.classList.remove('hidden');
-        el.classList.add('flex');
-      } else {
-        el.classList.add('hidden');
-        el.classList.remove('flex');
-      }
-    }
-
-    function applyHighQualityCanvasSmoothing() {
-      if (!ctx) return;
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-    }
-
-    function resizeCanvas() {
-      if (!canvas || !ctx || !canvas.parentElement) return;
-      const rect = canvas.parentElement.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 3);
-
-      viewWidth = Math.max(1, Math.round(rect.width));
-      viewHeight = Math.max(1, Math.round(rect.height));
-
-      canvas.width = Math.round(viewWidth * dpr);
-      canvas.height = Math.round(viewHeight * dpr);
-
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      applyHighQualityCanvasSmoothing();
-
-      roster.syncRacerDomPositions();
-    }
-
-    function renderLoop(timestamp) {
-      if (!STATE.lastTimestamp) STATE.lastTimestamp = timestamp;
-      const dt = Math.min(0.05, (timestamp - STATE.lastTimestamp) / 1000);
-      STATE.lastTimestamp = timestamp;
-
-      applyHighQualityCanvasSmoothing();
-      engine.updateRace(dt);
-      renderer.drawScene(dt);
-      roster.syncRacerDomPositions();
-
-      rafId = requestAnimationFrame(renderLoop);
-    }
-
-    function bindEvent(id, eventName, handler) {
-      const el = document.getElementById(id);
-      if (el) el.addEventListener(eventName, handler);
-    }
-
-    window.addEventListener('resize', resizeCanvas);
-
-    bindEvent('btnHowToPlay', 'click', () => setHowToPlayModalVisible(true));
-    bindEvent('btnCloseHowToPlayTop', 'click', () => setHowToPlayModalVisible(false));
-    bindEvent('btnCloseHowToPlayBottom', 'click', () => setHowToPlayModalVisible(false));
-
-    bindEvent('btnStartRace', 'click', engine.startRaceSequence);
-    bindEvent('btnResetStreak', 'click', () => {
-      STATE.prioritizeOshiFirst = false;
-      modal.resetStreak();
-      roster.initRacers(engine.resetRacePositions);
-      showToast('連勝チャレンジをリセットし、推しタタの調子も再抽選しました');
-    });
-    bindEvent('btnShowLastResult', 'click', () => {
-      if (!STATE.lastResultData) return;
-      setOmikujiModalVisible(true);
-    });
-
-    bindEvent('btnLockOshi', 'click', () => {
-      const nextLocked = !roster.isOshiLocked();
-      roster.setOshiLocked(nextLocked);
-      syncLockOshiButton();
-      showToast(nextLocked ? 'シャッフル時に推しタタを固定します！' : '推しタタの固定を解除しました');
-    });
-
-    bindEvent('btnRandomizeFortunes', 'click', () => {
-      if ((STATE.streak?.current || 0) > 0) {
-        showToast('連勝中は公平性のため運勢シャッフルできません！');
-        return;
-      }
-      STATE.oshiChallengeCondition = null;
-      STATE.forceRerollOshiCondition = true;
-      STATE.prioritizeOshiFirst = true;
-      roster.initRacers(engine.resetRacePositions);
-      showToast('推しタタを先頭に配置し、対戦相手・調子・運勢をシャッフルしました！');
-    });
-
-    bindEvent('btnSoundToggle', 'click', () => {
-      const isOn = sound.toggle();
-      syncSoundButton(isOn);
-      if (isOn) sound.playBoost();
-    });
-
-    bindEvent('btnCloseModal', 'click', () => {
-      const isStreakActive = (STATE.streak?.current || 0) > 0;
-      setOmikujiModalVisible(false);
-
-      if (isStreakActive) {
-        STATE.prioritizeOshiFirst = false;
-        roster.initRacers(engine.resetRacePositions);
-        showToast('連勝を維持したままスタート地点に戻しました！');
-      }
-    });
-
-    bindEvent('btnRaceAgain', 'click', () => {
-      const isStreakActive = (STATE.streak?.current || 0) > 0;
-      STATE.prioritizeOshiFirst = false;
-      setOmikujiModalVisible(false);
-
-      if (isStreakActive) {
-        roster.initRacers(() => {
-          engine.resetRacePositions();
-          engine.startRaceSequence();
-        });
-        showToast(`🔥 ${STATE.streak.current}連勝のまま次へ！そのままレーススタートします！`);
-        return;
-      }
-
-      roster.initRacers(engine.resetRacePositions);
-      showToast('対戦相手・調子・運勢を更新して出走待機にしました！');
-    });
-
-    bindEvent('btnCopyShare', 'click', modal.shareCurrentResult);
-
-    function initApp() {
-      if (isInitialized) return;
-      isInitialized = true;
-      resizeCanvas();
-      syncLockOshiButton();
-      syncSoundButton(true);
-      syncStreakDisplay(modal.getStreakState());
-      roster.initRacers(engine.resetRacePositions);
-      if (rafId === null) {
-        rafId = requestAnimationFrame(renderLoop);
-      }
-    }
-
-    if (document.readyState === 'complete') {
-      initApp();
-    } else {
-      window.addEventListener('load', initApp, { once: true });
-    }
-  </script>
 </body>
 </html>
