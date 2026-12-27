@@ -792,6 +792,10 @@ img { max-width: 100%; }
   filter: contrast(1.03);
 }
 
+.tata-sprite-img[data-shielded="true"] {
+  filter: contrast(1.06) drop-shadow(0 0 6px rgba(52, 211, 153, 0.9));
+}
+
 .emoji-asset-img {
   display: block;
   max-width: none;
@@ -822,6 +826,17 @@ img { max-width: 100%; }
 
 .state-frozen {
   filter: hue-rotate(170deg) saturate(1.5) brightness(1.1);
+}
+
+@keyframes mochi-stretch {
+  0%, 100% { scale: 1 1; }
+  45% { scale: 0.88 1.12; }
+  75% { scale: 1.08 0.92; }
+}
+
+.state-mochi {
+  filter: saturate(1.25) brightness(1.04);
+  animation: mochi-stretch .55s infinite ease-in-out;
 }
 
 .blend-remove-black {
