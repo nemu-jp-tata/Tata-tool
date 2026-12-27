@@ -75,6 +75,10 @@ function cleanPoemText(text) {
   return out;
 }
 
+function formatBadgeWithLargeEmoji(emoji, label) {
+  return `<span class="text-lg sm:text-xl align-middle mr-1">${emoji}</span><span>${label}</span>`;
+}
+
 function resolveStreakTier(streakCount) {
   const count = Math.max(0, Math.floor(Number(streakCount) || 0));
 
@@ -83,6 +87,8 @@ function resolveStreakTier(streakCount) {
       key: 'legend',
       count,
       title: '伝説の開運神',
+      emoji: '👑',
+      label: `${count}連勝・伝説の開運神`,
       badgeText: `👑 ${count}連勝・伝説の開運神`,
       bannerClass:
         'bg-gradient-to-r from-yellow-200 via-amber-300 to-rose-400 text-[#2c1810]',
@@ -99,6 +105,8 @@ function resolveStreakTier(streakCount) {
       key: 'master',
       count,
       title: '破竹の開運マスター',
+      emoji: '🔥',
+      label: `${count}連勝・破竹の開運マスター`,
       badgeText: `🔥 ${count}連勝・破竹の開運マスター`,
       bannerClass:
         'bg-gradient-to-r from-amber-300 via-orange-300 to-rose-300 text-[#2c1810]',
@@ -115,6 +123,8 @@ function resolveStreakTier(streakCount) {
       key: 'starter',
       count,
       title: '幸先の良いスタート',
+      emoji: '✨',
+      label: `${count}連勝・幸先の良いスタート`,
       badgeText: `✨ ${count}連勝・幸先の良いスタート`,
       bannerClass: 'bg-emerald-200 text-[#2c1810]',
       cardDecoClasses: [
@@ -129,6 +139,8 @@ function resolveStreakTier(streakCount) {
     key: 'reset',
     count: 0,
     title: '仕切り直しの参拝',
+    emoji: '🎍',
+    label: '仕切り直しの参拝',
     badgeText: '🎍 仕切り直しの参拝',
     bannerClass: 'bg-amber-200 text-[#2c1810]',
     cardDecoClasses: []
@@ -331,14 +343,14 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     if (titleBadge) {
       titleBadge.className =
         'inline-block bg-gradient-to-b from-amber-200 to-amber-400 border-2 border-[#2c1810] shadow-[0_2px_0_#2c1810] rounded-full px-4 py-1 font-pop-title text-xs sm:text-sm text-rose-700 tracking-wider';
-      titleBadge.textContent = tier.badgeText;
+      titleBadge.innerHTML = formatBadgeWithLargeEmoji(tier.emoji, tier.label);
     }
 
     const raceAgainTextEl = document.getElementById('btnRaceAgainText');
     if (raceAgainTextEl) {
-      raceAgainTextEl.textContent =
+      raceAgainTextEl.innerHTML =
         current > 0
-          ? `🔥 ${current}連勝のまま次へ！`
+          ? `<span class="text-lg align-middle mr-0.5">🔥</span>${current}連勝のまま次へ！`
           : 'もう一回レースする';
     }
 
@@ -363,9 +375,9 @@ export function createOmikujiModal(state, sound, hooks = {}) {
 
     const summaryLine =
       evaluatedCount > 0
-        ? `<div class="font-pop-title text-lg sm:text-2xl text-amber-300 text-stroke-dark tracking-wider drop-shadow-[0_2px_0_#2c1810] leading-tight">${tier.badgeText}</div>` +
+        ? `<div class="font-pop-title text-lg sm:text-2xl text-amber-300 text-stroke-dark tracking-wider drop-shadow-[0_2px_0_#2c1810] leading-tight">${formatBadgeWithLargeEmoji(tier.emoji, tier.label)}</div>` +
           `<div class="text-[11px] sm:text-xs font-extrabold text-[#2c1810] mt-0.5">（最高 ${best}連勝${newBestTag}）</div>`
-        : `<div class="font-pop-title text-sm sm:text-base text-[#2c1810] tracking-wide">${tier.badgeText}（最高 ${best}連勝）</div>`;
+        : `<div class="font-pop-title text-sm sm:text-base text-[#2c1810] tracking-wide">${formatBadgeWithLargeEmoji(tier.emoji, tier.label)}（最高 ${best}連勝）</div>`;
 
     banner.innerHTML =
       summaryLine +
@@ -520,7 +532,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
         'bg-purple-50 border-2 border-purple-400 rounded-2xl p-3 mb-3 text-center';
       poemEl.innerHTML =
         `<div class="inline-flex items-center justify-center gap-1.5 text-[11px] font-extrabold text-purple-700 mb-0.5">` +
-        `<img src="${CRAZY_DOCTOR_ASSET}" alt="🧪" decoding="async" class="w-6 h-6 rounded-full object-cover border border-purple-500 bg-purple-100 shrink-0">` +
+        `<img src="${CRAZY_DOCTOR_ASSET}" alt="🧪" decoding="async" class="w-8 h-8 rounded-full object-cover border border-purple-500 bg-purple-100 shrink-0">` +
         `<span>クレイジー博士のポエム</span>` +
         `</div>` +
         `<p class="font-extrabold text-sm sm:text-base text-purple-950">${cleanPoem}</p>`;
@@ -531,7 +543,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
         elemIconEl,
         target?.elementAsset || 'emoji_grass.webp',
         target?.elementIcon || '🌿',
-        'w-7 h-7'
+        'w-9 h-9'
       );
     }
     if (itemIconEl) {
@@ -539,7 +551,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
         itemIconEl,
         resultData.luckyItemAsset || 'emoji_sparkles.webp',
         resultData.luckyItemIcon || '✨',
-        'w-7 h-7'
+        'w-9 h-9'
       );
     }
 
