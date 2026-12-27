@@ -1,5 +1,4 @@
 // race-engine.js
-
 const ELEMENT_ADVANTAGE = Object.freeze({
   水: '炎',
   炎: '草',
@@ -9,7 +8,6 @@ const ELEMENT_ADVANTAGE = Object.freeze({
 });
 
 function smoothEdge(x, edge = 0.12) {
-  // 端だけごくわずかに丸めつつ、中央はほぼ等速で止まらず繋ぐ
   if (x <= 0) return 0;
   if (x >= 1) return 1;
   if (edge <= 0) return x;
@@ -108,6 +106,7 @@ export function createRaceEngine(
       if (other.id !== winnerId && !other.finished) {
         other.stateEffect = null;
         other.effectTimer = 0;
+        other.shieldCharges = 0;
       }
     }
   }
@@ -204,6 +203,7 @@ export function createRaceEngine(
 
       r.stateEffect = null;
       r.effectTimer = 0;
+      r.shieldCharges = 0;
       r.elementMatchCooldown = 2.2 + Math.random() * 1.8;
 
       r.finished = false;
@@ -284,12 +284,6 @@ export function createRaceEngine(
       insp.elapsed = Math.min(insp.duration, insp.elapsed + dt);
       const t = insp.elapsed / Math.max(0.01, insp.duration);
 
-      // 止まらず連続する流れ（ズームイン・ズームアウトは各0.11、上下の移動速度を揃える）：
-      // 1. ズームイン (0.00〜0.11)
-      // 2. そのまま下へ移動 (0.11〜0.415)
-      // 3. 下端からそのまま上へ移動 (0.415〜0.72)
-      // 4. 上端からそのままズームアウト (0.72〜0.83)
-      // 5. 待機時間 (0.83〜1.00) -> スタート
       if (t < 0.11) {
         const p = smoothEdge(t / 0.11, 0.12);
         insp.zoom = 1.0 + p * 1.15;
@@ -534,32 +528,60 @@ export function createRaceEngine(
         if (obs.triggeredBy.has(r.id) || Math.abs(r.x - obs.x) >= 14) continue;
         obs.triggeredBy.add(r.id);
 
-        if (r.id === state.guaranteedWinnerId && obs.effect !== 'T3_BOOST') {
+        if (obs.effect === 'SHIELD') {
+          if (r.stateEffect === 'FREEZE' || r.stateEffect === 'MOCHI') {
+            r.stateEffect = null;
+            r.effectTimer = 0;
+          }
+          r.shieldCharges = 1;
+          playSound('playBoost');
+          spawnFloatingText(r.x, r.lane, '🧧お守りガード付与！', '#a7f3d0');
+          spawnParticles(r.x, r.lane, '#34d399', 10);
+          continue;
+        }
+
+        let resolvedEffect = obs.effect;
+        let resolvedLabel = obs.label;
+
+        if (obs.effect === 'RANDOM_DARUMA') {
+          const hitBoost = Math.random() < 0.65;
+          resolvedEffect = hitBoost ? 'T3_BOOST' : 'MOCHI';
+          resolvedLabel = hitBoost
+            ? '🏮だるま大当たり！急加速！'
+            : '🏮だるま転がり！お餅減速…';
+        }
+
+        if (r.id === state.guaranteedWinnerId && resolvedEffect !== 'T3_BOOST') {
           spawnFloatingText(r.x, r.lane, '🛡️開運オーラで弾いた！', '#38bdf8');
           continue;
         }
 
         if (
-          (obs.effect === 'FREEZE' || obs.effect === 'MOCHI') &&
-          (r.stateEffect === 'T3_BOOST' || r.stateEffect === 'SUPER_SURGE')
+          (resolvedEffect === 'FREEZE' || resolvedEffect === 'MOCHI') &&
+          ((r.shieldCharges || 0) > 0 || r.stateEffect === 'T3_BOOST' || r.stateEffect === 'SUPER_SURGE')
         ) {
-          spawnFloatingText(r.x, r.lane, '🛡️開運オーラで弾いた！', '#38bdf8');
+          if ((r.shieldCharges || 0) > 0) {
+            r.shieldCharges = 0;
+            spawnFloatingText(r.x, r.lane, '🧧お守りで完全ガード！', '#34d399');
+          } else {
+            spawnFloatingText(r.x, r.lane, '🛡️開運オーラで弾いた！', '#38bdf8');
+          }
         } else {
           const hazardResist = r.conditionMods?.hazardResist ?? 0;
-          const durationScale = obs.effect === 'T3_BOOST' ? 1.0 : Math.max(0.65, 1.0 - hazardResist);
-          r.stateEffect = obs.effect;
-          r.effectTimer = (obs.effect === 'T3_BOOST' ? 1.4 : 1.05) * durationScale;
+          const durationScale = resolvedEffect === 'T3_BOOST' ? 1.0 : Math.max(0.65, 1.0 - hazardResist);
+          r.stateEffect = resolvedEffect;
+          r.effectTimer = (resolvedEffect === 'T3_BOOST' ? 1.4 : 1.05) * durationScale;
 
-          if (obs.effect === 'T3_BOOST') {
+          if (resolvedEffect === 'T3_BOOST') {
             playSound('playBoost');
-            spawnFloatingText(r.x, r.lane, obs.label, '#fde047');
+            spawnFloatingText(r.x, r.lane, resolvedLabel, '#fde047');
             spawnParticles(r.x, r.lane, '#f59e0b', 10);
             if (obs.type === 'ZOMBIE_APPEAR') {
               updateCommentary(`<span>🦁</span><span>コースにゾンビが登場！${escapeHtml(r.name)} が猛ダッシュ！</span>`);
             }
           } else {
             playSound('playTrap');
-            spawnFloatingText(r.x, r.lane, obs.label, '#bae6fd');
+            spawnFloatingText(r.x, r.lane, resolvedLabel, '#bae6fd');
             spawnParticles(r.x, r.lane, '#ffffff', 8);
           }
         }
