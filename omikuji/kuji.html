@@ -46,7 +46,7 @@
         </button>
 
         <button id="btnSoundToggle" type="button" class="btn-monsaba-sm flex-1 md:flex-initial justify-center bg-gradient-to-b from-amber-300 to-amber-400 hover:from-amber-200 hover:to-amber-300 text-[#2c1810] font-extrabold px-3 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-[0_2px_0_#2c1810]" title="効果音 ON/OFF">
-          <span id="soundIcon" class="leading-none select-none text-lg sm:text-xl" aria-hidden="true">🔊</span>
+          <img id="soundIcon" src="./assets/emoji_sound_on.webp" alt="🔊" data-fallback-text="🔊" loading="eager" decoding="sync" class="emoji-asset-img w-5 h-5 sm:w-6 sm:h-6 shrink-0 object-contain">
           <span class="hidden md:inline whitespace-nowrap" id="soundText">お囃子ON</span>
         </button>
       </div>
@@ -200,8 +200,13 @@
           </li>
         </ol>
 
-        <div class="bg-amber-100 border-2 border-[#2c1810] rounded-2xl p-2.5 text-[11px] sm:text-xs font-extrabold text-amber-950">
-          <span class="text-base align-middle">💡</span> 効果音ボタン（<span class="text-base align-middle">🔊</span> / <span class="text-base align-middle">🔇</span>）でいつでもお囃子・効果音のON/OFFを切り替えられます。
+        <div class="bg-amber-100 border-2 border-[#2c1810] rounded-2xl p-2.5 text-[11px] sm:text-xs font-extrabold text-amber-950 flex flex-wrap items-center gap-1.5">
+          <span class="text-base leading-none">💡</span>
+          <span>効果音ボタン（</span>
+          <img src="./assets/emoji_sound_on.webp" alt="🔊" data-fallback-text="🔊" loading="eager" decoding="sync" class="emoji-asset-img w-5 h-5 inline-block object-contain align-middle">
+          <span>/</span>
+          <img src="./assets/emoji_sound_off.webp" alt="🔇" data-fallback-text="🔇" loading="eager" decoding="sync" class="emoji-asset-img w-5 h-5 inline-block object-contain align-middle">
+          <span>）でいつでもお囃子・効果音のON/OFFを切り替えられます。</span>
         </div>
 
         <div class="flex justify-end pt-1">
@@ -345,10 +350,11 @@
       if (target.dataset.fallbackApplied === '1') return;
       target.dataset.fallbackApplied = '1';
 
-      const fallbackText = (target.alt || '').trim();
+      const fallbackText = (target.dataset.fallbackText || target.alt || '').trim();
       if (!fallbackText) return;
 
       const span = document.createElement('span');
+      span.id = target.id || '';
       span.className = 'leading-none select-none shrink-0 text-xl';
       span.setAttribute('aria-hidden', 'true');
       span.textContent = fallbackText;
@@ -503,7 +509,18 @@
     function syncSoundButton(isOn) {
       const iconEl = document.getElementById('soundIcon');
       const textEl = document.getElementById('soundText');
-      if (iconEl) iconEl.textContent = isOn ? '🔊' : '🔇';
+      const nextSrc = isOn ? './assets/emoji_sound_on.webp' : './assets/emoji_sound_off.webp';
+      const nextEmoji = isOn ? '🔊' : '🔇';
+
+      if (iconEl) {
+        if (iconEl.tagName === 'IMG') {
+          iconEl.dataset.fallbackText = nextEmoji;
+          iconEl.alt = nextEmoji;
+          iconEl.src = nextSrc;
+        } else {
+          iconEl.textContent = nextEmoji;
+        }
+      }
       if (textEl) textEl.textContent = isOn ? 'お囃子ON' : 'お囃子OFF';
     }
 
