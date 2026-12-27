@@ -416,37 +416,34 @@ export const FORTUNE_VARIATIONS = {
   }
 };
 
-/**
- * 配列からランダムに1件取得する
- * 配列が空、または不正な場合はfallbackを返す
- */
 export function pickRandomLine(arr, fallback = '') {
   if (!Array.isArray(arr) || arr.length === 0) {
     return fallback;
   }
 
   const random = Math.random();
-
-  // Math.random()は通常0以上1未満だが、
-  // 万が一想定外の値でも範囲外アクセスを防ぐ
   const rawIndex = Math.floor(random * arr.length);
   const index = Math.max(0, Math.min(arr.length - 1, rawIndex));
 
   return arr[index] ?? fallback;
 }
 
-/**
- * 順位に応じたおみくじデータを生成する
- */
-export function generateFortuneForRank(rank) {
+export function normalizeFortuneRank(rank) {
   const numericRank = Number(rank);
-
   const normalizedRank = Number.isFinite(numericRank)
     ? Math.trunc(numericRank)
     : 1;
+  return Math.min(6, Math.max(1, normalizedRank));
+}
 
-  const idx = Math.min(6, Math.max(1, normalizedRank));
+export function getFortuneTitleForRank(rank, fallback = '吉') {
+  const idx = normalizeFortuneRank(rank);
+  const pool = FORTUNE_VARIATIONS[idx] || FORTUNE_VARIATIONS[3];
+  return pickRandomLine(pool?.titles, fallback);
+}
 
+export function generateFortuneForRank(rank) {
+  const idx = normalizeFortuneRank(rank);
   const pool = FORTUNE_VARIATIONS[idx] || FORTUNE_VARIATIONS[3];
 
   const chosenItem = pickRandomLine(COMMON_LUCKY_ITEMS, {
