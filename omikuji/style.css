@@ -88,7 +88,8 @@ img { max-width: 100%; }
   -webkit-text-stroke: 0 !important;
 }
 
-#streakBadge .text-stroke-dark {
+#streakBadge .text-stroke-dark,
+#modalStreakBanner .text-stroke-dark {
   text-shadow: 1.5px 1.5px 0 var(--pop-ink), 0 0 1px var(--pop-ink) !important;
   -webkit-text-stroke: 0 !important;
 }
@@ -584,9 +585,10 @@ img { max-width: 100%; }
 
 #omikujiModal > div {
   width: 100% !important;
-  max-width: 576px !important;
+  max-width: 596px !important;
   max-height: calc(100dvh - 36px) !important;
   overflow-y: auto !important;
+  padding: 10px;
   min-width: 0;
 }
 
@@ -657,6 +659,12 @@ img { max-width: 100%; }
 
 .omikuji-card-wrap .bg-white {
   background: #fffdf8 !important;
+  border: 2px solid var(--pop-ink) !important;
+  box-shadow: var(--shadow-pop-sm) !important;
+}
+
+.omikuji-card-wrap .bg-purple-50 {
+  background: #f5f3ff !important;
   border: 2px solid var(--pop-ink) !important;
   box-shadow: var(--shadow-pop-sm) !important;
 }
