@@ -375,7 +375,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
 
     const summaryLine =
       evaluatedCount > 0
-        ? `<div class="font-pop-title text-lg sm:text-2xl text-amber-300 text-stroke-dark tracking-wider drop-shadow-[0_2px_0_#2c1810] leading-tight">${formatBadgeWithLargeEmoji(tier.emoji, tier.label)}</div>` +
+        ? `<div class="font-pop-title text-lg sm:text-2xl text-[#2c1810] tracking-wider leading-tight">${formatBadgeWithLargeEmoji(tier.emoji, tier.label)}</div>` +
           `<div class="text-[11px] sm:text-xs font-extrabold text-[#2c1810] mt-0.5">（最高 ${best}連勝${newBestTag}）</div>`
         : `<div class="font-pop-title text-sm sm:text-base text-[#2c1810] tracking-wide">${formatBadgeWithLargeEmoji(tier.emoji, tier.label)}（最高 ${best}連勝）</div>`;
 
@@ -529,7 +529,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     if (poemEl) {
       const cleanPoem = cleanPoemText(resultData.poem);
       poemEl.className =
-        'bg-purple-50 border-2 border-purple-400 rounded-2xl p-3 mb-3 text-center';
+        'bg-purple-50 border-2 border-[#2c1810] shadow-[2px_2px_0_#2c1810] rounded-2xl p-3 mb-3 text-center';
       poemEl.innerHTML =
         `<div class="inline-flex items-center justify-center gap-1.5 text-[11px] font-extrabold text-purple-700 mb-0.5">` +
         `<img src="${CRAZY_DOCTOR_ASSET}" alt="🧪" decoding="async" class="w-8 h-8 rounded-full object-cover border border-purple-500 bg-purple-100 shrink-0">` +
