@@ -669,19 +669,39 @@ img { max-width: 100%; }
   box-shadow: var(--shadow-pop-sm) !important;
 }
 
-.omikuji-card-wrap .bg-rose-50 {
+.omikuji-card-wrap .bg-rose-50,
+.omikuji-card-wrap .bg-orange-50 {
   background: #fff7ed !important;
   border: 2px solid var(--pop-ink) !important;
 }
 
+.omikuji-card-wrap .bg-amber-50,
+.omikuji-card-wrap .bg-yellow-50,
 .omikuji-card-wrap .bg-amber-100 {
   background: #fef9c3 !important;
+  border: 2px solid var(--pop-ink) !important;
+}
+
+.omikuji-card-wrap .bg-emerald-50 {
+  background: #ecfdf5 !important;
+  border: 2px solid var(--pop-ink) !important;
+}
+
+.omikuji-card-wrap .bg-sky-50 {
+  background: #f0f9ff !important;
   border: 2px solid var(--pop-ink) !important;
 }
 
 .omikuji-card-wrap .bg-rose-100 {
   background: #ffe4e6 !important;
   border: 2px solid var(--pop-ink) !important;
+}
+
+.omikuji-card-wrap #resultElementIcon,
+.omikuji-card-wrap #resultItemIcon {
+  background: #fef3c7 !important;
+  border: 2px solid var(--pop-ink) !important;
+  border-radius: 12px !important;
 }
 
 .omikuji-card-wrap .border-\[\#2c1810\] {
