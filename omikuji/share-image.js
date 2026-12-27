@@ -778,20 +778,24 @@ export async function generateOmikujiImageBlob(
   ctx.save();
   ctx.font = `76px ${POP_DISPLAY_FONT}`;
   ctx.textAlign = 'left';
-  ctx.shadowColor = 'rgba(44, 24, 16, 0.34)';
-  ctx.shadowBlur = 0;
-  ctx.shadowOffsetX = 4;
-  ctx.shadowOffsetY = 4;
-  ctx.lineWidth = 10;
-  ctx.strokeStyle = '#ffffff';
-  ctx.strokeText(fortuneTitle, textX, Math.round(mainY + 136), contentMaxW);
 
-  ctx.shadowOffsetX = 0;
-  ctx.shadowOffsetY = 0;
-  ctx.lineWidth = 4;
+  // 外側の濃い黒枠（影付き）
+  ctx.shadowColor = 'rgba(44, 24, 16, 0.45)';
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetX = 5;
+  ctx.shadowOffsetY = 6;
+  ctx.lineWidth = 16;
   ctx.strokeStyle = COLORS.ink;
   ctx.strokeText(fortuneTitle, textX, Math.round(mainY + 136), contentMaxW);
 
+  // 内側の白フチ
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 0;
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = '#ffffff';
+  ctx.strokeText(fortuneTitle, textX, Math.round(mainY + 136), contentMaxW);
+
+  // グラデーション塗り
   ctx.fillStyle = getFortuneGradient(ctx, fortuneTitle, textX, mainY + 136, 92);
   ctx.fillText(fortuneTitle, textX, Math.round(mainY + 136), contentMaxW);
   ctx.restore();
