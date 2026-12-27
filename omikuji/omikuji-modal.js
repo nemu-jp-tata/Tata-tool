@@ -414,7 +414,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
       targetRank: rankKey,
       triggerReason,
       rarity: generated.rarity || '✦ 開運おみくじ ✦',
-      title: targetRacer?.assignedFortunePreviewTitle || generated.title || '吉',
+      title: generated.title || targetRacer?.assignedFortunePreviewTitle || '吉',
       poem,
       luckySkill: `${targetRacer?.element || '草'}属性 / ${targetRacer?.skill || ''}`,
       luckyItem,
