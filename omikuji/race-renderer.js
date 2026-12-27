@@ -104,6 +104,23 @@ function drawCrispImage(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh, filterCss = 'c
   ctx.restore();
 }
 
+function getObstacleGlowColor(obs) {
+  if (obs?.type === 'ZOMBIE_APPEAR') return 'rgba(168, 85, 247, 0.42)';
+  switch (obs?.effect) {
+    case 'SHIELD':
+      return 'rgba(52, 211, 153, 0.46)';
+    case 'RANDOM_DARUMA':
+      return 'rgba(251, 146, 60, 0.48)';
+    case 'T3_BOOST':
+      return 'rgba(250, 204, 21, 0.52)';
+    case 'MOCHI':
+      return 'rgba(244, 114, 182, 0.44)';
+    case 'FREEZE':
+    default:
+      return 'rgba(56, 189, 248, 0.45)';
+  }
+}
+
 export function createCanvasRenderer(canvas, ctx, state, getView) {
   const sceneImages = {
     sky: loadSceneImage('sky.webp'),
@@ -474,6 +491,29 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       drawCanvasEmoji('kadomatsu', goalX - 14, trackBottom - kadomatsuSize * 0.45 + kadomatsuOffsetY, kadomatsuSize);
     }
 
+    // 通過フラッシュ（レーン上の短い光の帯）
+    const flashes = Array.isArray(state.trackFlashes) ? state.trackFlashes : [];
+    for (let i = flashes.length - 1; i >= 0; i--) {
+      const fl = flashes[i];
+      if (!fl) { flashes.splice(i, 1); continue; }
+      fl.life -= dt;
+      if (fl.life <= 0) { flashes.splice(i, 1); continue; }
+      const lane = Number(fl.lane);
+      if (!Number.isFinite(lane) || lane < 0 || lane >= laneCount) continue;
+
+      const fx = meterToScreenX(fl.x) + 18;
+      const fy = trackTop + (lane + 0.5) * laneHeight;
+      const alpha = Math.max(0, Math.min(0.65, fl.life / Math.max(0.05, fl.maxLife || 0.35)));
+      const bandW = 56 + (1 - alpha) * 44;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = fl.color || '#fef08a';
+      drawRoundedRect(fx - bandW * 0.5, fy - laneHeight * 0.34, bandW, laneHeight * 0.68, 12);
+      ctx.fill();
+      ctx.restore();
+    }
+
     const obstacles = Array.isArray(state.obstacles) ? state.obstacles : [];
     obstacles.forEach(obs => {
       if (!obs || !Number.isFinite(obs.x)) return;
@@ -487,9 +527,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       const baseOy = trackTop + (lane + 0.55) * laneHeight;
       const oy = isDango ? baseOy + itemSize * 0.24 : baseOy;
 
-      ctx.fillStyle = obs.type === 'ZOMBIE_APPEAR'
-        ? 'rgba(168, 85, 247, 0.38)'
-        : (obs.effect === 'T3_BOOST' ? 'rgba(250, 204, 21, 0.48)' : 'rgba(56, 189, 248, 0.45)');
+      ctx.fillStyle = getObstacleGlowColor(obs);
       ctx.beginPath();
       ctx.ellipse(ox, isDango ? oy + itemSize * 0.34 : oy + itemSize * 0.42, itemSize * (isDango ? 0.48 : 0.62), itemSize * (isDango ? 0.16 : 0.22), 0, 0, Math.PI * 2);
       ctx.fill();
