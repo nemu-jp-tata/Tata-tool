@@ -156,6 +156,7 @@ export function createRacerRoster(state, dom, renderer) {
 
   function generateTrackObjects() {
     state.obstacles = [];
+    state.trackFlashes = [];
 
     const racerCount = Math.max(1, Number(state.racerCount) || 1);
     const obstacleItems = Array.isArray(TRACK_OBSTACLE_ITEMS)
@@ -466,6 +467,11 @@ export function createRacerRoster(state, dom, renderer) {
 
       if (r.domEl.style.display !== 'flex') r.domEl.style.display = 'flex';
 
+      const isBoosting = r.stateEffect === 'T3_BOOST' || r.stateEffect === 'SUPER_SURGE';
+      const isOshi = r.id === state.selectedOshiId;
+      const zIndex = isBoosting ? 30 : (r.finished ? 25 : (isOshi ? 20 : 10 + (r.lane || 0)));
+      if (r.domEl.style.zIndex !== String(zIndex)) r.domEl.style.zIndex = String(zIndex);
+
       const wrapperWidth = Math.max(116, Math.round(scaledPx * 2.1));
       const wrapperWidthPx = `${wrapperWidth}px`;
       const wrapperMarginLeft = `${-Math.round(wrapperWidth / 2)}px`;
@@ -496,8 +502,10 @@ export function createRacerRoster(state, dom, renderer) {
       const flipTransform = r.flipX ? 'scaleX(-1)' : 'scaleX(1)';
       if (r.imgEl.style.transform !== flipTransform) r.imgEl.style.transform = flipTransform;
 
-      const imageClassKey = [!!r.removeBlackBg, r.stateEffect].join('|');
+      const hasShield = (r.shieldCharges || 0) > 0;
+      const imageClassKey = [!!r.removeBlackBg, r.stateEffect, hasShield].join('|');
       if (r._displayCache.imageClassKey !== imageClassKey) {
+        r.imgEl.dataset.shielded = hasShield ? 'true' : 'false';
         r.imgEl.classList.toggle('blend-remove-black', !!r.removeBlackBg);
         r.imgEl.classList.toggle(
           'aura-t3',
@@ -507,6 +515,7 @@ export function createRacerRoster(state, dom, renderer) {
           'state-frozen',
           r.stateEffect === 'FREEZE' || r.stateEffect === 'BRAKE'
         );
+        r.imgEl.classList.toggle('state-mochi', r.stateEffect === 'MOCHI');
         r._displayCache.imageClassKey = imageClassKey;
       }
 
@@ -810,6 +819,7 @@ export function createRacerRoster(state, dom, renderer) {
 
         stateEffect: null,
         effectTimer: 0,
+        shieldCharges: 0,
         elementMatchCooldown: 2.2 + Math.random() * 1.8,
         finished: false,
         finishRank: null,
