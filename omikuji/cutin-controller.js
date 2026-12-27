@@ -246,7 +246,7 @@ export function createCutinController(state, dom, sound) {
       }
 
       showBanner(
-        `${getEmojiImgHtml('emoji_taiko.webp', '🥁', 'w-12 h-12 sm:w-14 sm:h-14')}<span>ドン！！一斉スタート！！</span>`,
+        `${getEmojiImgHtml('emoji_taiko.webp', '🥁', 'w-12 h-12 sm:w-14 sm:h-14')}<span>ドン！！</span>`,
         'default',
         700
       );
