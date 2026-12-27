@@ -587,11 +587,14 @@ export function createRaceEngine(
         }
       }
 
-      if (r.x >= state.trackLength) {
+      if (r.x >= state.trackLength && !r.finished) {
         r.finished = true;
         state.racersFinishedCount++;
         r.finishRank = state.racersFinishedCount;
-        state.finishOrder.push(r);
+        if (!Array.isArray(state.finishOrder)) state.finishOrder = [];
+        if (!state.finishOrder.includes(r)) {
+          state.finishOrder.push(r);
+        }
 
         if (r.finishRank === 1) {
           playSound('playTaiko', 145, 0.4);
