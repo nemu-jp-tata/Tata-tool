@@ -54,6 +54,13 @@ const RANK_FALLBACK_ITEM_VISUALS = {
   6: { asset: 'emoji_torii.webp', icon: '⛩️' }
 };
 
+function normalizePlayerName(raw) {
+  return String(raw ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 12);
+}
+
 function resolveLuckyItemVisual(itemName, rankKey = 1) {
   const name = String(itemName || '');
   for (const rule of LUCKY_ITEM_VISUAL_RULES) {
@@ -203,6 +210,18 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     best: state.streak.best
   };
   let isSharing = false;
+
+  function syncPlayerHeading(nameOverride = null) {
+    const headingEl = document.getElementById('resultPlayerHeading');
+    if (!headingEl) return;
+
+    const cleanName = normalizePlayerName(
+      nameOverride !== null ? nameOverride : state.playerName
+    );
+    headingEl.textContent = cleanName
+      ? `${cleanName}さんの2027年の運勢`
+      : '2027年の運勢';
+  }
 
   function emitStreakUpdate() {
     saveStoredStreak(state.streak);
@@ -394,6 +413,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
       sortedByRank[0];
 
     const rank = targetRacer?.finishRank || 1;
+    const playerName = normalizePlayerName(state.playerName);
     const triggerReason = `推しタタ「${targetRacer?.name || ''}」が ${rank}位 でゴール！`;
 
     const rankKey = Math.min(
@@ -410,6 +430,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     const poem = cleanPoemText(pickRandomLine(pool.poems, '今年も良き一年になりますように！'));
 
     return {
+      playerName,
       targetRacer,
       targetRank: rankKey,
       triggerReason,
@@ -451,7 +472,12 @@ export function createOmikujiModal(state, sound, hooks = {}) {
       evaluatedStreak,
       Math.floor(Number(data?.bestStreak ?? state.streak.best) || 0)
     );
+    const playerName = normalizePlayerName(data?.playerName ?? state.playerName);
+    const headingText = playerName ? `${playerName}さんの2027年の運勢` : '2027年の運勢';
+
     return {
+      playerName,
+      headingText,
       racerName: target?.name || 'タタ',
       spriteSrc: target?.spriteSrc || '',
       flipX: !!target?.flipX,
@@ -482,6 +508,8 @@ export function createOmikujiModal(state, sound, hooks = {}) {
   function openOmikujiResultModal() {
     const resultData = buildResultData();
     state.lastResultData = resultData;
+
+    syncPlayerHeading(resultData.playerName);
 
     const outcome = recordStreakFromResult(resultData);
     resultData.won = outcome.won;
@@ -610,16 +638,24 @@ export function createOmikujiModal(state, sound, hooks = {}) {
 
       if (useWinningSnapshot) {
         const snap = state.lastWinningShareSnapshot;
+        const snapData = {
+          ...snap.data,
+          playerName: normalizePlayerName(state.playerName || snap.data?.playerName)
+        };
         await copyResultImageOrDownload(
-          buildImagePayload(snap.data, snap.target, evaluatedStreak),
+          buildImagePayload(snapData, snap.target, evaluatedStreak),
           snap.finishOrder,
           snap.target?.spriteSrc || ''
         );
       } else {
         const target =
           data.targetRacer || state.racers.find(r => r.id === state.selectedOshiId);
+        const currentData = {
+          ...data,
+          playerName: normalizePlayerName(state.playerName || data?.playerName)
+        };
         await copyResultImageOrDownload(
-          buildImagePayload(data, target),
+          buildImagePayload(currentData, target),
           state.finishOrder,
           target?.spriteSrc || ''
         );
@@ -631,6 +667,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     }
   }
 
+  syncPlayerHeading();
   syncModalStreakBanner();
 
   return {
