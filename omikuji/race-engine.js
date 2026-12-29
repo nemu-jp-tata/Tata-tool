@@ -7,20 +7,31 @@ const ELEMENT_ADVANTAGE = Object.freeze({
   雷: '水'
 });
 
-function smoothEdge(x, edge = 0.12) {
-  if (x <= 0) return 0;
-  if (x >= 1) return 1;
-  if (edge <= 0) return x;
-  const k = Math.min(0.45, edge);
-  if (x < k) {
-    const t = x / k;
-    return (t * t) * (k * 0.5);
-  }
-  if (x > 1 - k) {
-    const t = (1 - x) / k;
-    return 1 - (t * t) * (k * 0.5);
-  }
-  return k * 0.5 + (x - k);
+function clamp01(value) {
+  if (!Number.isFinite(value)) return 0;
+  return Math.max(0, Math.min(1, value));
+}
+
+function smoothstep(edge0, edge1, x) {
+  if (edge1 <= edge0) return x >= edge1 ? 1 : 0;
+  const t = clamp01((x - edge0) / (edge1 - edge0));
+  return t * t * (3 - 2 * t);
+}
+
+function computePreRaceInspect(t) {
+  const clampedT = clamp01(t);
+
+  // 0.00 -> 0.16: ズームイン、0.16 -> 0.80: レーン間を滑らかにパン、0.80 -> 1.00: ズームアウト
+  const zoomIn = smoothstep(0.0, 0.16, clampedT);
+  const zoomOut = smoothstep(0.80, 1.0, clampedT);
+  const zoom = 1.0 + 1.15 * (zoomIn - zoomOut);
+
+  const panDown = smoothstep(0.14, 0.46, clampedT);
+  const panUp = smoothstep(0.48, 0.82, clampedT);
+  const laneOffset = 0.34 * (panDown - panUp * 2 + smoothstep(0.82, 0.98, clampedT));
+  const focusLaneRatio = Math.max(0.16, Math.min(0.84, 0.50 + laneOffset));
+
+  return { zoom, focusLaneRatio };
 }
 
 function getElementMatchup(attackerElement, defenderElement) {
@@ -283,27 +294,9 @@ export function createRaceEngine(
       const insp = state.preRaceInspect;
       insp.elapsed = Math.min(insp.duration, insp.elapsed + dt);
       const t = insp.elapsed / Math.max(0.01, insp.duration);
-
-      if (t < 0.11) {
-        const p = smoothEdge(t / 0.11, 0.12);
-        insp.zoom = 1.0 + p * 1.15;
-        insp.focusLaneRatio = 0.50 + p * 0.03;
-      } else if (t < 0.415) {
-        const p = smoothEdge((t - 0.11) / 0.305, 0.08);
-        insp.zoom = 2.15;
-        insp.focusLaneRatio = 0.53 + p * 0.31;
-      } else if (t < 0.72) {
-        const p = smoothEdge((t - 0.415) / 0.305, 0.08);
-        insp.zoom = 2.15;
-        insp.focusLaneRatio = 0.84 - p * 0.68;
-      } else if (t < 0.83) {
-        const p = smoothEdge((t - 0.72) / 0.11, 0.12);
-        insp.zoom = 2.15 - p * 1.15;
-        insp.focusLaneRatio = 0.16 + p * 0.34;
-      } else {
-        insp.zoom = 1.0;
-        insp.focusLaneRatio = 0.50;
-      }
+      const next = computePreRaceInspect(t);
+      insp.zoom = next.zoom;
+      insp.focusLaneRatio = next.focusLaneRatio;
       return;
     }
 
