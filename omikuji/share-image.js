@@ -44,6 +44,18 @@ function cleanPoemText(text) {
   return out;
 }
 
+function resolvePlayerHeading(resultData) {
+  const explicitHeading = String(resultData?.headingText || '').trim();
+  if (explicitHeading) return explicitHeading;
+
+  const cleanName = String(resultData?.playerName || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 12);
+
+  return cleanName ? `${cleanName}さんの2027年の運勢` : '2027年の運勢';
+}
+
 function drawCrispImage(ctx, img, dx, dy, dw, dh, filterCss = 'contrast(1.09) saturate(1.06)') {
   if (!img) return;
   const x = Math.round(dx);
@@ -611,6 +623,7 @@ export async function generateOmikujiImageBlob(
   const fortune = resultData.fortune || {};
   const streakInfo = extractStreakInfo(resultData);
   const streakVisual = resolveStreakVisual(streakInfo.displayCount);
+  const playerHeading = resolvePlayerHeading(resultData);
   const width = 1080;
   const height = 1440;
 
@@ -674,8 +687,17 @@ export async function generateOmikujiImageBlob(
 
   ctx.textAlign = 'center';
   ctx.fillStyle = '#fef08a';
-  ctx.font = `900 26px ${POP_BODY_FONT}`;
-  ctx.fillText('★ 謹賀新年・新春おみくじ大レース ★', Math.round(width / 2), 124);
+  drawFittedText(
+    ctx,
+    `★ ${playerHeading} ★`,
+    Math.round(width / 2),
+    124,
+    width - 216,
+    28,
+    20,
+    '900',
+    'center'
+  );
 
   ctx.save();
   ctx.fillStyle = '#ffffff';
