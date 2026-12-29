@@ -132,12 +132,12 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       const zoom = Number(insp.zoom) || 1.0;
       const focusRatio = Math.min(0.92, Math.max(0.08, Number(insp.focusLaneRatio) || 0.5));
       const rawOriginX = meterToScreenX(insp.anchorMeterX ?? 16) + 12;
-      const originX = Math.max(w * 0.06, Math.min(w * 0.24, rawOriginX));
-      const originY = layout.trackTop + layout.trackHeight * focusRatio;
-      return { active: true, zoom, originX, originY };
+      const originX = Math.round(Math.max(w * 0.06, Math.min(w * 0.24, rawOriginX)));
+      const originY = Math.round(layout.trackTop + layout.trackHeight * focusRatio);
+      return { active: Math.abs(zoom - 1) > 0.001, zoom, originX, originY };
     }
 
-    return { active: false, zoom: 1, originX: w * 0.5, originY: h * 0.5 };
+    return { active: false, zoom: 1, originX: Math.round(w * 0.5), originY: Math.round(h * 0.5) };
   }
 
   function getViewMeters() {
@@ -472,7 +472,6 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       drawCanvasEmoji('kadomatsu', goalX - 14, trackBottom - kadomatsuSize * 0.45 + kadomatsuOffsetY, kadomatsuSize);
     }
 
-    // 通過フラッシュ（レーン上の短い光の帯）
     const flashes = Array.isArray(state.trackFlashes) ? state.trackFlashes : [];
     for (let i = flashes.length - 1; i >= 0; i--) {
       const fl = flashes[i];
