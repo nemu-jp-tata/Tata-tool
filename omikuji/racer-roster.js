@@ -18,6 +18,76 @@ const ELEMENT_ADVANTAGE = Object.freeze({
   雷: '水'
 });
 
+const ELEMENT_CARD_THEMES = Object.freeze({
+  草: {
+    cardBg: 'linear-gradient(180deg, #f0fdf4 0%, #fffdf7 42%, #dcfce7 100%)',
+    cardBorder: '#15803d',
+    thumbBg: 'radial-gradient(circle at 30% 25%, #bbf7d0 0%, #4ade80 75%, #16a34a 100%)',
+    skillBg: '#ecfdf5',
+    skillBorder: '#16a34a',
+    mottoBg: '#fffbeb',
+    mottoBorder: '#15803d',
+    slotBg: '#14532d',
+    slotColor: '#bbf7d0'
+  },
+  炎: {
+    cardBg: 'linear-gradient(180deg, #fff1f2 0%, #fffdf7 42%, #ffedd5 100%)',
+    cardBorder: '#c2410c',
+    thumbBg: 'radial-gradient(circle at 30% 25%, #fde68a 0%, #fb7185 72%, #dc2626 100%)',
+    skillBg: '#fff7ed',
+    skillBorder: '#ea580c',
+    mottoBg: '#fff1f2',
+    mottoBorder: '#e11d48',
+    slotBg: '#7f1d1d',
+    slotColor: '#fde68a'
+  },
+  水: {
+    cardBg: 'linear-gradient(180deg, #f0f9ff 0%, #fffdf7 42%, #e0f2fe 100%)',
+    cardBorder: '#0369a1',
+    thumbBg: 'radial-gradient(circle at 30% 25%, #bae6fd 0%, #38bdf8 75%, #0284c7 100%)',
+    skillBg: '#f0f9ff',
+    skillBorder: '#0284c7',
+    mottoBg: '#eff6ff',
+    mottoBorder: '#2563eb',
+    slotBg: '#0c4a6e',
+    slotColor: '#bae6fd'
+  },
+  岩: {
+    cardBg: 'linear-gradient(180deg, #fefce8 0%, #fffdf7 42%, #e7e5e4 100%)',
+    cardBorder: '#78350f',
+    thumbBg: 'radial-gradient(circle at 30% 25%, #e7e5e4 0%, #a8a29e 75%, #57534e 100%)',
+    skillBg: '#fafaf9',
+    skillBorder: '#78716c',
+    mottoBg: '#fefce8',
+    mottoBorder: '#a16207',
+    slotBg: '#44403c',
+    slotColor: '#fef08a'
+  },
+  雷: {
+    cardBg: 'linear-gradient(180deg, #fefce8 0%, #fffdf7 42%, #fef08a 100%)',
+    cardBorder: '#a16207',
+    thumbBg: 'radial-gradient(circle at 30% 25%, #fef9c3 0%, #facc15 75%, #ca8a04 100%)',
+    skillBg: '#fefce8',
+    skillBorder: '#eab308',
+    mottoBg: '#fef3c7',
+    mottoBorder: '#d97706',
+    slotBg: '#713f12',
+    slotColor: '#fef08a'
+  }
+});
+
+const DEFAULT_CARD_THEME = Object.freeze({
+  cardBg: '#fffdf7',
+  cardBorder: '#2c1810',
+  thumbBg: '#fef3c7',
+  skillBg: '#fffbeb',
+  skillBorder: '#2c1810',
+  mottoBg: '#fff1f2',
+  mottoBorder: '#2c1810',
+  slotBg: '#2c1810',
+  slotColor: '#fde68a'
+});
+
 function summarizeMatchups(racer, allRacers) {
   const adv = new Set();
   const dis = new Set();
@@ -551,13 +621,19 @@ export function createRacerRoster(state, dom, renderer) {
       const isLockedCondition =
         isOshi && (state.streak?.current || 0) > 0 && !state.forceRerollOshiCondition;
       const matchup = summarizeMatchups(racer, state.racers);
+      const theme = ELEMENT_CARD_THEMES[racer.element] || DEFAULT_CARD_THEME;
 
       const card = document.createElement('div');
       card.dataset.element = racer.element || '';
       card.dataset.oshi = isOshi ? 'true' : 'false';
       card.className =
         'roster-card monsaba-subpanel p-3 flex flex-col justify-between gap-2.5 transition cursor-pointer ' +
-        (isOshi ? 'ring-4 ring-amber-400 bg-amber-50 is-oshi' : 'hover:bg-amber-50/70');
+        (isOshi ? 'ring-4 ring-amber-400 is-oshi' : 'hover:-translate-y-0.5');
+      card.style.background = theme.cardBg;
+      card.style.borderColor = isOshi ? '#f59e0b' : theme.cardBorder;
+      card.style.boxShadow = isOshi
+        ? '0 5px 0 #2c1810, 0 0 18px rgba(251, 191, 36, 0.55)'
+        : '0 4px 0 #2c1810';
 
       card.addEventListener('click', () => {
         selectOshi(racer.id);
@@ -569,6 +645,8 @@ export function createRacerRoster(state, dom, renderer) {
       const slotPill = document.createElement('span');
       slotPill.className = 'roster-slot-pill';
       slotPill.textContent = `出走 #${idx + 1}枠`;
+      slotPill.style.backgroundColor = theme.slotBg;
+      slotPill.style.color = theme.slotColor;
 
       ribbonRow.appendChild(slotPill);
 
@@ -590,7 +668,8 @@ export function createRacerRoster(state, dom, renderer) {
 
       const thumbWrap = document.createElement('div');
       thumbWrap.className =
-        'roster-thumb-wrap w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border-2 border-[#2c1810] flex items-center justify-center shrink-0 overflow-hidden p-1 relative';
+        'roster-thumb-wrap w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border-2 border-[#2c1810] flex items-center justify-center shrink-0 overflow-hidden p-1 relative shadow-inner';
+      thumbWrap.style.background = theme.thumbBg;
 
       const thumbImg = document.createElement('img');
       thumbImg.src = racer.spriteSrc || '';
@@ -621,7 +700,7 @@ export function createRacerRoster(state, dom, renderer) {
 
       const nameDisplay = document.createElement('div');
       nameDisplay.className =
-        'roster-name text-sm sm:text-base font-black text-[#2c1810] truncate leading-tight';
+        'roster-name text-sm sm:text-base font-black text-[#2c1810] truncate leading-tight flex items-center gap-1.5';
       nameDisplay.textContent = racer.name || '';
 
       const badgeLine = document.createElement('div');
@@ -675,7 +754,9 @@ export function createRacerRoster(state, dom, renderer) {
 
       const skillBox = document.createElement('div');
       skillBox.className =
-        'roster-skill-box text-[10px] sm:text-[11px] font-bold text-[#2c1810] px-2.5 py-1 rounded-xl truncate flex items-center gap-1.5';
+        'roster-skill-box text-[10px] sm:text-[11px] font-bold text-[#2c1810] px-2.5 py-1 rounded-xl truncate flex items-center gap-1.5 border-2';
+      skillBox.style.backgroundColor = theme.skillBg;
+      skillBox.style.borderColor = theme.skillBorder;
       skillBox.appendChild(
         createEmojiImage('emoji_sparkles.webp', '✨', 'w-3.5 h-3.5 shrink-0')
       );
@@ -683,7 +764,10 @@ export function createRacerRoster(state, dom, renderer) {
 
       const mottoBox = document.createElement('div');
       mottoBox.className =
-        'roster-motto-box text-[10px] sm:text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl leading-snug';
+        'roster-motto-box text-[10px] sm:text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl leading-snug border-2 border-l-4';
+      mottoBox.style.backgroundColor = theme.mottoBg;
+      mottoBox.style.borderColor = theme.mottoBorder;
+      mottoBox.style.color = '#2c1810';
       mottoBox.textContent = racer.fakeMotto || '';
 
       midRow.appendChild(skillBox);
