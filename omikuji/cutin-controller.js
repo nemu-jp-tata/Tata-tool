@@ -1,7 +1,7 @@
 // cutin-controller.js
 import { getEmojiImgHtml } from './ui-helpers.js';
 
-const PRE_RACE_INSPECT_MS = 4050;
+const PRE_RACE_INSPECT_MS = 3450;
 
 export function createCutinController(state, dom, sound) {
   const {
