@@ -125,13 +125,6 @@ export function createRacerRoster(state, dom, renderer) {
   const loadedAssetCache = Object.create(null);
   let assetLoadGeneration = 0;
 
-  function createEmojiImage(assetFile, fallbackEmoji, sizeClass = 'w-4 h-4') {
-    return createEmojiElement(assetFile, {
-      fallback: fallbackEmoji,
-      sizeClass
-    });
-  }
-
   function createSpan(text, className = '') {
     const span = document.createElement('span');
     span.textContent = String(text ?? '');
@@ -361,7 +354,10 @@ export function createRacerRoster(state, dom, renderer) {
       r.nameEl.replaceChildren();
       if (isOshi) {
         r.nameEl.appendChild(
-          createEmojiImage('emoji_star.webp', '⭐', 'w-2 h-2 sm:w-2.5 sm:h-2.5 shrink-0')
+          createEmojiElement('emoji_star.webp', {
+            fallback: '⭐',
+            sizeClass: 'w-2 h-2 sm:w-2.5 sm:h-2.5 shrink-0'
+          })
         );
       }
       r.nameEl.appendChild(createSpan(r.name || '', 'truncate min-w-0'));
@@ -450,7 +446,11 @@ export function createRacerRoster(state, dom, renderer) {
 
     r.badgeEl.className = className;
     r.badgeEl.replaceChildren();
-    if (icon) r.badgeEl.appendChild(createEmojiImage(icon[0], icon[1], icon[2]));
+    if (icon) {
+      r.badgeEl.appendChild(
+        createEmojiElement(icon[0], { fallback: icon[1], sizeClass: icon[2] })
+      );
+    }
     r.badgeEl.appendChild(createSpan(label));
   }
 
@@ -653,7 +653,9 @@ export function createRacerRoster(state, dom, renderer) {
       if (isOshi) {
         const oshiTag = document.createElement('span');
         oshiTag.className = 'roster-oshi-ribbon';
-        oshiTag.appendChild(createEmojiImage('emoji_star.webp', '⭐', 'w-3 h-3'));
+        oshiTag.appendChild(
+          createEmojiElement('emoji_star.webp', { fallback: '⭐', sizeClass: 'w-3 h-3' })
+        );
         oshiTag.appendChild(createSpan('推し出走中'));
         ribbonRow.appendChild(oshiTag);
       } else if (racer.assignedFortunePreviewTitle) {
@@ -712,7 +714,10 @@ export function createRacerRoster(state, dom, renderer) {
           racer.elementBadge || ''
         }`;
       elementBadge.appendChild(
-        createEmojiImage(racer.elementAsset, racer.elementIcon, 'w-3 h-3')
+        createEmojiElement(racer.elementAsset, {
+          fallback: racer.elementIcon,
+          sizeClass: 'w-3 h-3'
+        })
       );
       elementBadge.appendChild(createSpan(racer.element));
 
@@ -758,7 +763,10 @@ export function createRacerRoster(state, dom, renderer) {
       skillBox.style.backgroundColor = theme.skillBg;
       skillBox.style.borderColor = theme.skillBorder;
       skillBox.appendChild(
-        createEmojiImage('emoji_sparkles.webp', '✨', 'w-3.5 h-3.5 shrink-0')
+        createEmojiElement('emoji_sparkles.webp', {
+          fallback: '✨',
+          sizeClass: 'w-3.5 h-3.5 shrink-0'
+        })
       );
       skillBox.appendChild(createSpan(`特技: ${racer.skill || ''}`, 'truncate'));
 
@@ -780,10 +788,17 @@ export function createRacerRoster(state, dom, renderer) {
         (isOshi ? 'is-selected' : '');
 
       if (isOshi) {
-        oshiBtn.appendChild(createEmojiImage('emoji_star.webp', '⭐', 'w-3.5 h-3.5'));
+        oshiBtn.appendChild(
+          createEmojiElement('emoji_star.webp', { fallback: '⭐', sizeClass: 'w-3.5 h-3.5' })
+        );
         oshiBtn.appendChild(createSpan('推しタタ選択中'));
       } else {
-        oshiBtn.appendChild(createEmojiImage('emoji_star_outline.webp', '☆', 'w-3.5 h-3.5'));
+        oshiBtn.appendChild(
+          createEmojiElement('emoji_star_outline.webp', {
+            fallback: '☆',
+            sizeClass: 'w-3.5 h-3.5'
+          })
+        );
         oshiBtn.appendChild(createSpan('この子を推しにする'));
       }
 
