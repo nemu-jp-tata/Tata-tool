@@ -1,14 +1,9 @@
 // race-renderer.js
-
-const CANVAS_EMOJI_MAP = {
-  kadomatsu: { file: 'emoji_kadomatsu.webp', fallback: '🎍' },
-  torii: { file: 'emoji_torii.webp', fallback: '⛩️' },
-  envelope: { file: 'emoji_red_envelope.webp', fallback: '🧧' },
-  tangerine: { file: 'emoji_tangerine.webp', fallback: '🍊' },
-  lion: { file: 'emoji_lion.webp', fallback: '🦁' },
-  snowflake: { file: 'emoji_snowflake.webp', fallback: '❄️' },
-  dango: { file: 'emoji_dango.webp', fallback: '🍡' }
-};
+import {
+  EMOJI_ASSETS,
+  getCachedEmojiImage,
+  isEmojiImageReady
+} from './emoji-assets.js';
 
 function loadSceneImage(file) {
   const img = new Image();
@@ -21,18 +16,8 @@ function loadSceneImage(file) {
   return img;
 }
 
-function isImageReady(img) {
-  return Boolean(
-    img &&
-    img.dataset.failed !== '1' &&
-    img.complete &&
-    img.naturalWidth > 0 &&
-    img.naturalHeight > 0
-  );
-}
-
 function buildKadomatsuCache(img) {
-  if (!isImageReady(img) || typeof document === 'undefined') return null;
+  if (!isEmojiImageReady(img) || typeof document === 'undefined') return null;
 
   const size = Math.min(256, Math.max(img.naturalWidth, img.naturalHeight, 128));
   const offscreen = document.createElement('canvas');
@@ -129,10 +114,6 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     grass: loadSceneImage('race_grass.webp')
   };
 
-  const canvasEmojiImgs = Object.fromEntries(
-    Object.entries(CANVAS_EMOJI_MAP).map(([key, cfg]) => [key, loadSceneImage(cfg.file)])
-  );
-
   let kadomatsuCache = null;
   let kadomatsuSourceReady = false;
 
@@ -205,9 +186,9 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
 
   function drawCanvasEmoji(key, cx, cy, size) {
     if (!ctx || !Number.isFinite(cx) || !Number.isFinite(cy)) return;
-    const src = canvasEmojiImgs[key];
+    const src = getCachedEmojiImage(key);
 
-    if (key === 'kadomatsu' && isImageReady(src) && !kadomatsuSourceReady) {
+    if (key === 'kadomatsu' && isEmojiImageReady(src) && !kadomatsuSourceReady) {
       kadomatsuCache = buildKadomatsuCache(src);
       kadomatsuSourceReady = Boolean(kadomatsuCache);
     }
@@ -218,7 +199,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
 
     if (key === 'kadomatsu' && kadomatsuCache) {
       ctx.drawImage(kadomatsuCache, Math.round(cx - size / 2), Math.round(cy - size / 2), Math.round(size), Math.round(size));
-    } else if (isImageReady(src)) {
+    } else if (isEmojiImageReady(src)) {
       const aspect = src.naturalWidth / src.naturalHeight;
       let drawWidth = size;
       let drawHeight = size;
@@ -243,7 +224,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
         filterCss
       );
     } else {
-      const fallback = CANVAS_EMOJI_MAP[key]?.fallback || '✨';
+      const fallback = EMOJI_ASSETS[key]?.fallback || '✨';
       ctx.font = `${Math.round(size)}px "M PLUS Rounded 1c", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -276,7 +257,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     const cameraX = Number(state.cameraX) || 0;
     const parallaxScale = w / getViewMeters();
 
-    if (isImageReady(sceneImages.sky)) {
+    if (isEmojiImageReady(sceneImages.sky)) {
       const skyScale = 1.14;
       const skyWidth = w * skyScale;
       const skyImageHeight = h * skyScale;
@@ -290,7 +271,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       ctx.fillRect(0, 0, w, h);
     }
 
-    if (isImageReady(sceneImages.fuji)) {
+    if (isEmojiImageReady(sceneImages.fuji)) {
       const img = sceneImages.fuji;
       const fujiHeight = skyHeight * 1.15;
       const fujiWidth = fujiHeight * (img.naturalWidth / img.naturalHeight);
@@ -299,7 +280,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       drawCrispImage(ctx, img, undefined, undefined, undefined, undefined, fujiX - fujiWidth / 2, fujiY, fujiWidth, fujiHeight, 'contrast(1.06) saturate(1.04)');
     }
 
-    if (isImageReady(sceneImages.sun)) {
+    if (isEmojiImageReady(sceneImages.sun)) {
       const img = sceneImages.sun;
       const sunSize = Math.min(skyHeight * 0.43, w * 0.15);
       const sunWidth = sunSize * (img.naturalWidth / img.naturalHeight);
@@ -312,7 +293,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
   function drawRaceGrass(w, trackTop, trackBottom, trackHeight, laneCount) {
     if (trackHeight <= 0 || laneCount <= 0) return;
 
-    if (isImageReady(sceneImages.grass)) {
+    if (isEmojiImageReady(sceneImages.grass)) {
       const img = sceneImages.grass;
       const view = getView?.() || {};
       const canvasBottom = Math.max(trackBottom, Number(view.viewHeight) || trackBottom);
