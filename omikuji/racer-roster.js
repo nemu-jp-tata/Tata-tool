@@ -1,5 +1,6 @@
 // racer-roster.js
 
+import { createEmojiElement } from './emoji-assets.js';
 import { FORTUNE_VARIATIONS, pickRandomLine } from './fortune-data.js';
 import {
   FIXED_RACER_COUNT,
@@ -55,30 +56,10 @@ export function createRacerRoster(state, dom, renderer) {
   let assetLoadGeneration = 0;
 
   function createEmojiImage(assetFile, fallbackEmoji, sizeClass = 'w-4 h-4') {
-    const wrap = document.createElement('span');
-    wrap.className = 'inline-flex items-center justify-center shrink-0';
-
-    const img = document.createElement('img');
-    img.src = assetFile ? `./assets/${assetFile}` : '';
-    img.alt = fallbackEmoji;
-    img.decoding = 'sync';
-    img.loading = 'eager';
-    img.className = `emoji-asset-img ${sizeClass}`;
-    img.draggable = false;
-
-    const fallback = document.createElement('span');
-    fallback.className = 'hidden leading-none select-none';
-    fallback.setAttribute('aria-hidden', 'true');
-    fallback.textContent = fallbackEmoji;
-
-    img.addEventListener('error', () => {
-      img.classList.add('hidden');
-      fallback.classList.remove('hidden');
-    }, { once: true });
-
-    wrap.appendChild(img);
-    wrap.appendChild(fallback);
-    return wrap;
+    return createEmojiElement(assetFile, {
+      fallback: fallbackEmoji,
+      sizeClass
+    });
   }
 
   function createSpan(text, className = '') {
