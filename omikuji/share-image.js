@@ -13,6 +13,7 @@ const CRAZY_DOCTOR_ASSET = './assets/emoji_crazy_doctor.webp';
 
 const POP_DISPLAY_FONT = '"Dela Gothic One", "M PLUS Rounded 1c", "Noto Sans JP", sans-serif';
 const POP_BODY_FONT = '"M PLUS Rounded 1c", "Noto Sans JP", sans-serif';
+const RENDER_SCALE = 2;
 
 const COLORS = {
   ink: '#2c1810',
@@ -43,7 +44,7 @@ function cleanPoemText(text) {
   return out;
 }
 
-function drawCrispImage(ctx, img, dx, dy, dw, dh, filterCss = 'contrast(1.06) saturate(1.05)') {
+function drawCrispImage(ctx, img, dx, dy, dw, dh, filterCss = 'contrast(1.09) saturate(1.06)') {
   if (!img) return;
   const x = Math.round(dx);
   const y = Math.round(dy);
@@ -75,12 +76,12 @@ function resolveStreakVisual(streakCount) {
       midColor: '#ff1e42',
       botColor: '#7f1d1d',
       ringColor: '#991b1b',
-      outerRingWidth: 11,
+      outerRingWidth: 10.5,
       innerRingWidth: 3.5,
       dashPattern: [10, 4],
       ringAlpha: 1.0,
-      shadowAlpha: 0.72,
-      bgAlpha: 0.98
+      shadowAlpha: 0.55,
+      bgAlpha: 0.99
     };
   }
 
@@ -97,9 +98,9 @@ function resolveStreakVisual(streakCount) {
       outerRingWidth: 9.5,
       innerRingWidth: 3.2,
       dashPattern: [12, 4.5],
-      ringAlpha: 0.97,
-      shadowAlpha: 0.65,
-      bgAlpha: 0.97
+      ringAlpha: 0.98,
+      shadowAlpha: 0.5,
+      bgAlpha: 0.98
     };
   }
 
@@ -116,9 +117,9 @@ function resolveStreakVisual(streakCount) {
       outerRingWidth: 8,
       innerRingWidth: 2.8,
       dashPattern: [14, 5.5],
-      ringAlpha: 0.94,
-      shadowAlpha: 0.58,
-      bgAlpha: 0.96
+      ringAlpha: 0.96,
+      shadowAlpha: 0.45,
+      bgAlpha: 0.97
     };
   }
 
@@ -135,9 +136,9 @@ function resolveStreakVisual(streakCount) {
       outerRingWidth: 6.5,
       innerRingWidth: 2.2,
       dashPattern: [18, 8],
-      ringAlpha: 0.9,
-      shadowAlpha: 0.5,
-      bgAlpha: 0.95
+      ringAlpha: 0.92,
+      shadowAlpha: 0.4,
+      bgAlpha: 0.96
     };
   }
 
@@ -315,7 +316,7 @@ function drawBrushStreakStamp(ctx, text, centerX, centerY, maxWidth, visual, isS
   const stampColor = visual.ringColor || visual.midColor || '#dc2626';
 
   ctx.save();
-  ctx.globalAlpha = visual.bgAlpha ?? 0.96;
+  ctx.globalAlpha = visual.bgAlpha ?? 0.97;
   ctx.beginPath();
   ctx.arc(0, 0, radius + 4, 0, Math.PI * 2);
   ctx.fillStyle = '#fffdf7';
@@ -326,7 +327,7 @@ function drawBrushStreakStamp(ctx, text, centerX, centerY, maxWidth, visual, isS
   ctx.restore();
 
   ctx.save();
-  ctx.globalAlpha = visual.ringAlpha ?? 0.94;
+  ctx.globalAlpha = visual.ringAlpha ?? 0.96;
   ctx.strokeStyle = stampColor;
 
   ctx.beginPath();
@@ -368,17 +369,17 @@ function drawBrushStreakStamp(ctx, text, centerX, centerY, maxWidth, visual, isS
   ctx.font = `${fontSize}px ${POP_DISPLAY_FONT}`;
 
   ctx.save();
-  ctx.shadowColor = `rgba(44, 24, 16, ${visual.shadowAlpha ?? 0.58})`;
+  ctx.shadowColor = `rgba(44, 24, 16, ${visual.shadowAlpha ?? 0.45})`;
   ctx.shadowBlur = 0;
-  ctx.shadowOffsetX = 4;
-  ctx.shadowOffsetY = 5;
-  ctx.lineWidth = 11;
+  ctx.shadowOffsetX = 3;
+  ctx.shadowOffsetY = 3.5;
+  ctx.lineWidth = 9.5;
   ctx.strokeStyle = COLORS.ink;
   ctx.strokeText(text, 0, 0, innerTextMaxW);
   ctx.restore();
 
   ctx.save();
-  ctx.lineWidth = 5.5;
+  ctx.lineWidth = 4.5;
   ctx.strokeStyle = '#ffffff';
   ctx.strokeText(text, 0, 0, innerTextMaxW);
   ctx.restore();
@@ -483,7 +484,7 @@ function drawMultilineFittedText(
 
   const lineSize = Math.max(minSize, baseSize - 2);
   ctx.font = `${weight} ${lineSize}px ${POP_BODY_FONT}`;
-  const lineHeight = 30;
+  const lineHeight = 31;
   const startY = centerY - lineHeight * 0.5;
   displayLines.forEach((line, idx) => {
     ctx.fillText(line, Math.round(x), Math.round(startY + idx * lineHeight), maxWidth);
@@ -499,7 +500,7 @@ function loadImageSafe(src) {
     }
 
     const img = new Image();
-    img.decoding = 'async';
+    img.decoding = 'sync';
 
     img.onload = () => {
       resolve(img.naturalWidth > 0 ? img : null);
@@ -616,8 +617,8 @@ export async function generateOmikujiImageBlob(
   const canvas = document.createElement('canvas');
   if (!canvas) return null;
 
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = width * RENDER_SCALE;
+  canvas.height = height * RENDER_SCALE;
 
   const ctx = canvas.getContext('2d');
   if (!ctx) {
@@ -625,6 +626,7 @@ export async function generateOmikujiImageBlob(
     return null;
   }
 
+  ctx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
   ctx.lineJoin = 'round';
@@ -678,7 +680,7 @@ export async function generateOmikujiImageBlob(
   ctx.save();
   ctx.fillStyle = '#ffffff';
   ctx.strokeStyle = COLORS.ink;
-  ctx.lineWidth = 7;
+  ctx.lineWidth = 6.5;
   ctx.font = `38px ${POP_DISPLAY_FONT}`;
   ctx.strokeText('モンスターサバイバル 新年タタおみくじ大レース', Math.round(width / 2), 178, width - 216);
   ctx.fillText('モンスターサバイバル 新年タタおみくじ大レース', Math.round(width / 2), 178, width - 216);
@@ -738,9 +740,9 @@ export async function generateOmikujiImageBlob(
     if (resultData.flipX) {
       ctx.translate(Math.round(dx + dw / 2), Math.round(dy + dh / 2));
       ctx.scale(-1, 1);
-      drawCrispImage(ctx, charImg, -dw / 2, -dh / 2, dw, dh, 'contrast(1.07) saturate(1.06)');
+      drawCrispImage(ctx, charImg, -dw / 2, -dh / 2, dw, dh, 'contrast(1.1) saturate(1.07)');
     } else {
-      drawCrispImage(ctx, charImg, dx, dy, dw, dh, 'contrast(1.07) saturate(1.06)');
+      drawCrispImage(ctx, charImg, dx, dy, dw, dh, 'contrast(1.1) saturate(1.07)');
     }
     ctx.restore();
   } else {
@@ -779,23 +781,20 @@ export async function generateOmikujiImageBlob(
   ctx.font = `76px ${POP_DISPLAY_FONT}`;
   ctx.textAlign = 'left';
 
-  // 外側の濃い黒枠（影付き）
-  ctx.shadowColor = 'rgba(44, 24, 16, 0.45)';
+  ctx.shadowColor = 'rgba(44, 24, 16, 0.35)';
   ctx.shadowBlur = 0;
-  ctx.shadowOffsetX = 5;
-  ctx.shadowOffsetY = 6;
-  ctx.lineWidth = 16;
+  ctx.shadowOffsetX = 3.5;
+  ctx.shadowOffsetY = 4;
+  ctx.lineWidth = 13;
   ctx.strokeStyle = COLORS.ink;
   ctx.strokeText(fortuneTitle, textX, Math.round(mainY + 136), contentMaxW);
 
-  // 内側の白フチ
   ctx.shadowOffsetX = 0;
   ctx.shadowOffsetY = 0;
-  ctx.lineWidth = 7;
+  ctx.lineWidth = 6;
   ctx.strokeStyle = '#ffffff';
   ctx.strokeText(fortuneTitle, textX, Math.round(mainY + 136), contentMaxW);
 
-  // グラデーション塗り
   ctx.fillStyle = getFortuneGradient(ctx, fortuneTitle, textX, mainY + 136, 92);
   ctx.fillText(fortuneTitle, textX, Math.round(mainY + 136), contentMaxW);
   ctx.restore();
@@ -822,7 +821,7 @@ export async function generateOmikujiImageBlob(
 
   const elemIconSize = 32;
   if (elementImg) {
-    drawCrispImage(ctx, elementImg, textX + 13, skillY - elemIconSize / 2, elemIconSize, elemIconSize, 'contrast(1.08) saturate(1.06)');
+    drawCrispImage(ctx, elementImg, textX + 13, skillY - elemIconSize / 2, elemIconSize, elemIconSize, 'contrast(1.1) saturate(1.07)');
   } else {
     ctx.textAlign = 'center';
     ctx.fillStyle = COLORS.popRed;
@@ -863,7 +862,7 @@ export async function generateOmikujiImageBlob(
     const ratio = Math.max(docSize / doctorImg.width, docSize / doctorImg.height);
     const dw = doctorImg.width * ratio;
     const dh = doctorImg.height * ratio;
-    drawCrispImage(ctx, doctorImg, docCx - dw / 2, docCy - dh / 2, dw, dh, 'contrast(1.08) saturate(1.06)');
+    drawCrispImage(ctx, doctorImg, docCx - dw / 2, docCy - dh / 2, dw, dh, 'contrast(1.1) saturate(1.07)');
     ctx.restore();
 
     ctx.save();
@@ -993,7 +992,7 @@ export async function generateOmikujiImageBlob(
   const centerY = itemBoxY + 70;
 
   if (itemImg) {
-    drawCrispImage(ctx, itemImg, startX, centerY - iconSize / 2, iconSize, iconSize, 'contrast(1.08) saturate(1.06)');
+    drawCrispImage(ctx, itemImg, startX, centerY - iconSize / 2, iconSize, iconSize, 'contrast(1.1) saturate(1.07)');
   } else {
     ctx.fillStyle = COLORS.popRed;
     ctx.textAlign = 'center';
