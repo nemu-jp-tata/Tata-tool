@@ -30,7 +30,9 @@ export const EMOJI_ASSETS = Object.freeze({
   dice: Object.freeze({ file: 'emoji_dice.webp', fallback: '🎲' }),
   paw: Object.freeze({ file: 'emoji_paw.webp', fallback: '🐾' }),
   reset: Object.freeze({ file: 'emoji_reset.webp', fallback: '🔄' }),
-  crazyDoctor: Object.freeze({ file: 'emoji_crazy_doctor.webp', fallback: '🧪' })
+  crazyDoctor: Object.freeze({ file: 'emoji_crazy_doctor.webp', fallback: '🧪' }),
+  bipapi: Object.freeze({ file: 'emoji_bipapi.webp', fallback: '🐶' }),
+  birimo: Object.freeze({ file: 'emoji_birimo.webp', fallback: '🦇' })
 });
 
 const FILE_TO_KEY = Object.freeze(
