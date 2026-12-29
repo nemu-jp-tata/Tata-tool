@@ -318,7 +318,7 @@ export function createRaceEngine(
     }
 
     if (leaderX > state.trackLength - 115 && state.racersFinishedCount === 0) {
-      state.slowMoFactor = 0.34;
+      state.slowMoFactor = 0.46;
       if (photoFinishBadge) photoFinishBadge.classList.remove('hidden');
     } else {
       state.slowMoFactor = 1.0;
