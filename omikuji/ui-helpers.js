@@ -24,6 +24,7 @@ function normalizeAssetSrc(assetFile) {
     clean.startsWith('./') ||
     clean.startsWith('../') ||
     clean.startsWith('/') ||
+    clean.startsWith('//') ||
     clean.startsWith('http://') ||
     clean.startsWith('https://') ||
     clean.startsWith('data:') ||
@@ -54,10 +55,13 @@ export function getEmojiImgHtml(assetFile, fallbackEmoji, sizeClass = 'w-4 h-4')
 
   const safeSrc = escapeAttr(src);
   const safeAlt = escapeAttr(fallbackEmoji);
+  const fallbackHtml = escapeAttr(
+    `<span class="leading-none select-none shrink-0" aria-hidden="true">${safeFallback}</span>`
+  );
 
   return [
     '<span class="inline-flex items-center justify-center shrink-0">',
-    `<img src="${safeSrc}" alt="${safeAlt}" data-fallback-emoji="${safeAlt}" loading="eager" decoding="sync" class="${safeClass}">`,
+    `<img src="${safeSrc}" alt="${safeAlt}" data-fallback-emoji="${safeAlt}" loading="eager" decoding="sync" class="${safeClass}" onerror="this.outerHTML='${fallbackHtml}'">`,
     '</span>'
   ].join('');
 }
@@ -71,6 +75,7 @@ export function renderEmojiInto(el, assetFile, fallbackEmoji, sizeClass = 'w-4 h
 
   const src = normalizeAssetSrc(assetFile);
   const fallbackText = String(fallbackEmoji ?? '');
+  const expectedClass = `emoji-asset-img ${sizeClass} object-contain shrink-0`;
 
   const createFallback = () => {
     const span = document.createElement('span');
@@ -81,9 +86,22 @@ export function renderEmojiInto(el, assetFile, fallbackEmoji, sizeClass = 'w-4 h
   };
 
   if (!src) {
+    el.dataset.assetSrc = '';
     el.replaceChildren(createFallback());
     return;
   }
+
+  const existingImg = el.querySelector('img');
+  if (
+    existingImg &&
+    existingImg.isConnected &&
+    el.dataset.assetSrc === src &&
+    existingImg.className === expectedClass
+  ) {
+    return;
+  }
+
+  el.dataset.assetSrc = src;
 
   const img = document.createElement('img');
   img.src = src;
@@ -91,10 +109,11 @@ export function renderEmojiInto(el, assetFile, fallbackEmoji, sizeClass = 'w-4 h
   img.dataset.fallbackEmoji = fallbackText;
   img.loading = 'eager';
   img.decoding = 'sync';
-  img.className = `emoji-asset-img ${sizeClass} object-contain shrink-0`;
+  img.className = expectedClass;
 
   img.addEventListener('error', () => {
     if (img.isConnected) {
+      el.dataset.assetSrc = '';
       img.replaceWith(createFallback());
     }
   }, { once: true });
@@ -108,6 +127,13 @@ export function renderEmojiInto(el, assetFile, fallbackEmoji, sizeClass = 'w-4 h
 export function showToast(msg) {
   const toast = document.getElementById('toastMsg');
   if (!toast) return;
+
+  if (!toast.hasAttribute('role')) {
+    toast.setAttribute('role', 'status');
+  }
+  if (!toast.hasAttribute('aria-live')) {
+    toast.setAttribute('aria-live', 'polite');
+  }
 
   toast.textContent = String(msg ?? '');
   toast.classList.remove('hidden');
