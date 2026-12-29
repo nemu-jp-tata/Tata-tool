@@ -363,6 +363,7 @@
   </script>
 
   <script type="module">
+    import { preloadAllEmojiAssets } from './emoji-assets.js';
     import { FIXED_RACER_COUNT } from './racers-data.js';
     import { SoundEngine } from './sound-engine.js';
     import { showToast } from './ui-helpers.js';
@@ -713,6 +714,7 @@
     function initApp() {
       if (isInitialized) return;
       isInitialized = true;
+      preloadAllEmojiAssets();
       resizeCanvas();
       syncLockOshiButton();
       syncSoundButton(true);
