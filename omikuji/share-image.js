@@ -265,7 +265,7 @@ function extractStreakInfo(resultData) {
       : (resultData?.bestStreak ?? resultData?.streakBest ?? current);
 
   const best = Math.max(current, Math.floor(Number(rawBest) || 0));
-  const isStreakRecord = Boolean(resultData?.isStreakRecord);
+  const isStreakRecord = Boolean(resultData?.isStreakRecord) && current > 0;
 
   return { current, best, displayCount: current, isStreakRecord };
 }
@@ -695,6 +695,7 @@ function buildCacheKey(resultData, finishOrder, spriteSrc, creditText) {
     racer: resultData?.racerName || '',
     trigger: resultData?.triggerText || '',
     streak: resultData?.evaluatedStreak ?? resultData?.streak ?? 0,
+    record: Boolean(resultData?.isStreakRecord),
     title: resultData?.fortune?.title || '',
     rarity: resultData?.fortune?.rarity || '',
     poem: resultData?.poemBody || resultData?.fortune?.poem || '',
