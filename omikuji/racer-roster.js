@@ -490,16 +490,18 @@ export function createRacerRoster(state, dom, renderer) {
       if (!r.domEl) return;
 
       const duelOffset = duelActive ? (duel.offsets?.[r.id] || { dx: 0, dy: 0 }) : { dx: 0, dy: 0 };
+      const recoilVisualOffset = (r.recoilRemaining || 0) > 0 ? -Math.min(18, (r.recoilRemaining || 0) * 1.4) : 0;
 
-      let screenX = renderer.meterToScreenX(r.x) + 18;
+      let screenX = renderer.meterToScreenX(r.x) + 18 + recoilVisualOffset;
       const laneCenterY =
         trackTop +
         trackHeight / 2 +
         (r.lane - (state.racers.length - 1) / 2) * laneHeight * laneSpacing;
 
       const unzoomedPx = baseCharPx * (r.scale || 1.0);
-      let screenY = laneCenterY - unzoomedPx * 0.5;
-      const minY = trackTop + 2;
+      const jumpPx = (Number(r.jumpHeight) || 0) * laneHeight * 0.62;
+      let screenY = laneCenterY - unzoomedPx * 0.5 - jumpPx;
+      const minY = trackTop - 16;
       const maxY = Math.max(minY, trackBottom - unzoomedPx - 2);
       screenY = Math.min(maxY, Math.max(minY, screenY));
 
@@ -550,8 +552,12 @@ export function createRacerRoster(state, dom, renderer) {
         r.condEl.style.transform = 'translateY(-50%)';
       }
 
-      const flipTransform = r.flipX ? 'scaleX(-1)' : 'scaleX(1)';
-      if (r.imgEl.style.transform !== flipTransform) r.imgEl.style.transform = flipTransform;
+      const flipScale = r.flipX ? -1 : 1;
+      const spinDeg = ((Number(r.spinAngle) || 0) * 180) / Math.PI;
+      const spriteTransform = spinDeg !== 0
+        ? `scaleX(${flipScale}) rotate(${spinDeg.toFixed(1)}deg)`
+        : `scaleX(${flipScale})`;
+      if (r.imgEl.style.transform !== spriteTransform) r.imgEl.style.transform = spriteTransform;
 
       const hasShield = (r.shieldCharges || 0) > 0;
       const imageClassKey = [!!r.removeBlackBg, r.stateEffect, hasShield].join('|');
