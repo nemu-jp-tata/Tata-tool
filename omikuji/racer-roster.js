@@ -404,6 +404,11 @@ export function createRacerRoster(state, dom, renderer) {
       } else {
         label = `${r.finishRank}位`;
       }
+    } else if (r.stateEffect === 'THUNDER_STUN') {
+      key = 'thunder-stun';
+      className =
+        'absolute -top-4 left-1/2 -translate-x-1/2 text-[8.5px] sm:text-[10px] font-extrabold bg-yellow-300 text-[#2c1810] border border-[#2c1810] px-1.5 py-0.5 rounded-full whitespace-nowrap z-20 inline-flex items-center gap-0.5';
+      label = '⚡落雷ビリビリ停止！';
     } else if (r.stateEffect === 'BRAKE') {
       key = 'brake';
       className =
@@ -491,8 +496,10 @@ export function createRacerRoster(state, dom, renderer) {
 
       const duelOffset = duelActive ? (duel.offsets?.[r.id] || { dx: 0, dy: 0 }) : { dx: 0, dy: 0 };
       const recoilVisualOffset = (r.recoilRemaining || 0) > 0 ? -Math.min(18, (r.recoilRemaining || 0) * 1.4) : 0;
+      const stunJitterX = r.stateEffect === 'THUNDER_STUN' ? (Math.random() - 0.5) * 9 : 0;
+      const stunJitterY = r.stateEffect === 'THUNDER_STUN' ? (Math.random() - 0.5) * 5 : 0;
 
-      let screenX = renderer.meterToScreenX(r.x) + 18 + recoilVisualOffset;
+      let screenX = renderer.meterToScreenX(r.x) + 18 + recoilVisualOffset + stunJitterX;
       const laneCenterY =
         trackTop +
         trackHeight / 2 +
@@ -500,7 +507,7 @@ export function createRacerRoster(state, dom, renderer) {
 
       const unzoomedPx = baseCharPx * (r.scale || 1.0);
       const jumpPx = (Number(r.jumpHeight) || 0) * laneHeight * 0.62;
-      let screenY = laneCenterY - unzoomedPx * 0.5 - jumpPx;
+      let screenY = laneCenterY - unzoomedPx * 0.5 - jumpPx + stunJitterY;
       const minY = trackTop - 16;
       const maxY = Math.max(minY, trackBottom - unzoomedPx - 2);
       screenY = Math.min(maxY, Math.max(minY, screenY));
@@ -570,7 +577,7 @@ export function createRacerRoster(state, dom, renderer) {
         );
         r.imgEl.classList.toggle(
           'state-frozen',
-          r.stateEffect === 'FREEZE' || r.stateEffect === 'BRAKE'
+          r.stateEffect === 'FREEZE' || r.stateEffect === 'BRAKE' || r.stateEffect === 'THUNDER_STUN'
         );
         r.imgEl.classList.toggle('state-mochi', r.stateEffect === 'MOCHI');
         r._displayCache.imageClassKey = imageClassKey;
