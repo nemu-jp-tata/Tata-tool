@@ -2,7 +2,8 @@
 import { getEmojiImgHtml } from './ui-helpers.js';
 
 const PRE_RACE_INSPECT_MS = 3450;
-const PAUSE_BEFORE_GO_MS = 420;
+const DOT_STEP_MS = 260;
+const FINAL_HOLD_BEFORE_GO_MS = 360;
 
 export function createCutinController(state, dom, sound) {
   const {
@@ -35,7 +36,7 @@ export function createCutinController(state, dom, sound) {
     };
   }
 
-  function triggerScreenShake(intensity = 14, duration = 0.42) {
+  function triggerScreenShake(intensity = 28, duration = 0.62) {
     state.screenShake = {
       active: true,
       intensity,
@@ -207,12 +208,27 @@ export function createCutinController(state, dom, sound) {
     try {
       if (typeof sound.playDonImpact === 'function') {
         sound.playDonImpact();
-      } else if (typeof sound.playTaiko === 'function') {
-        sound.playTaiko(95, 0.45);
+      }
+      if (typeof sound.playTaiko === 'function') {
+        sound.playTaiko(82, 0.58);
+        setTimeout(() => {
+          if (state.status === 'RACING') {
+            sound.playTaiko(64, 0.45);
+          }
+        }, 70);
       }
     } catch (error) {
       console.warn('ドン！効果音の再生に失敗しました:', error);
     }
+  }
+
+  function scheduleCountdownStep(delayMs, fn) {
+    const timerId = setTimeout(() => {
+      state.countdownTimers = state.countdownTimers.filter(id => id !== timerId);
+      if (state.status !== 'COUNTDOWN') return;
+      fn();
+    }, delayMs);
+    state.countdownTimers.push(timerId);
   }
 
   function startCountdown(onBeforeStart) {
@@ -261,60 +277,49 @@ export function createCutinController(state, dom, sound) {
       0
     );
 
-    const inspectTimerId = setTimeout(() => {
-      state.countdownTimers = state.countdownTimers.filter(
-        id => id !== inspectTimerId
-      );
+    const dotSteps = [
+      { delay: PRE_RACE_INSPECT_MS, dots: '・', pitch: 122 },
+      { delay: PRE_RACE_INSPECT_MS + DOT_STEP_MS, dots: '・・', pitch: 112 },
+      { delay: PRE_RACE_INSPECT_MS + DOT_STEP_MS * 2, dots: '・・・', pitch: 102 },
+      { delay: PRE_RACE_INSPECT_MS + DOT_STEP_MS * 3, dots: '・・・！', pitch: 92 }
+    ];
 
-      if (state.status !== 'COUNTDOWN') {
-        return;
-      }
+    dotSteps.forEach((step, idx) => {
+      scheduleCountdownStep(step.delay, () => {
+        if (idx === 0) {
+          resetPreRaceInspect();
+          if (raceStatusLabel) {
+            raceStatusLabel.innerHTML =
+              `${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-5 h-5')}<span>息を合わせて…！</span>`;
+          }
+        }
+        playTaikoSafely(step.pitch, 0.16);
+        showBanner(
+          `${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-11 h-11 sm:w-12 sm:h-12')}<span>${step.dots}</span>`,
+          'default',
+          0
+        );
+      });
+    });
 
-      // ズームアウト完了後、ほんの少し間（溜め）を作る
-      resetPreRaceInspect();
-      playTaikoSafely(115, 0.14);
+    const goDelay = PRE_RACE_INSPECT_MS + DOT_STEP_MS * 3 + FINAL_HOLD_BEFORE_GO_MS;
+    scheduleCountdownStep(goDelay, () => {
+      state.status = 'RACING';
+      triggerScreenShake(28, 0.62);
+      playDonImpactSafely();
 
       if (raceStatusLabel) {
         raceStatusLabel.innerHTML =
-          `${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-5 h-5')}<span>息を合わせて…！</span>`;
+          `${getEmojiImgHtml('emoji_fire.webp', '🔥', 'w-5 h-5')}<span>新春モンサバ大レース激走中！</span>`;
       }
 
       showBanner(
-        `${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-11 h-11 sm:w-12 sm:h-12')}<span>……！</span>`,
+        `${getEmojiImgHtml('emoji_taiko.webp', '🥁', 'w-12 h-12 sm:w-14 sm:h-14')}<span>ドン！！</span>`,
         'default',
-        0
+        800,
+        { impact: true }
       );
-
-      const goTimerId = setTimeout(() => {
-        state.countdownTimers = state.countdownTimers.filter(
-          id => id !== goTimerId
-        );
-
-        if (state.status !== 'COUNTDOWN') {
-          return;
-        }
-
-        state.status = 'RACING';
-        triggerScreenShake(15, 0.45);
-        playDonImpactSafely();
-
-        if (raceStatusLabel) {
-          raceStatusLabel.innerHTML =
-            `${getEmojiImgHtml('emoji_fire.webp', '🔥', 'w-5 h-5')}<span>新春モンサバ大レース激走中！</span>`;
-        }
-
-        showBanner(
-          `${getEmojiImgHtml('emoji_taiko.webp', '🥁', 'w-12 h-12 sm:w-14 sm:h-14')}<span>ドン！！</span>`,
-          'default',
-          750,
-          { impact: true }
-        );
-      }, PAUSE_BEFORE_GO_MS);
-
-      state.countdownTimers.push(goTimerId);
-    }, PRE_RACE_INSPECT_MS);
-
-    state.countdownTimers.push(inspectTimerId);
+    });
   }
 
   return {
