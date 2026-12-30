@@ -2,6 +2,7 @@
 import { getEmojiImgHtml } from './ui-helpers.js';
 
 const PRE_RACE_INSPECT_MS = 3450;
+const PAUSE_BEFORE_GO_MS = 420;
 
 export function createCutinController(state, dom, sound) {
   const {
@@ -34,12 +35,22 @@ export function createCutinController(state, dom, sound) {
     };
   }
 
+  function triggerScreenShake(intensity = 14, duration = 0.42) {
+    state.screenShake = {
+      active: true,
+      intensity,
+      remaining: duration,
+      duration
+    };
+  }
+
   function resetOverlayClasses() {
     if (!overlayText) return;
 
     overlayText.classList.remove(
       'mid-cutin-in',
       'mid-cutin-out',
+      'don-impact',
       'scale-110',
       'bg-purple-950/95',
       'border-orange-400',
@@ -60,6 +71,12 @@ export function createCutinController(state, dom, sound) {
 
     state.countdownTimers = [];
     state.midCutinPaused = false;
+    state.screenShake = {
+      active: false,
+      intensity: 0,
+      remaining: 0,
+      duration: 0
+    };
     resetPreRaceInspect();
 
     if (overlayBanner) {
@@ -69,7 +86,7 @@ export function createCutinController(state, dom, sound) {
     resetOverlayClasses();
   }
 
-  function showBanner(htmlText, theme = 'default', autoHideMs = 0) {
+  function showBanner(htmlText, theme = 'default', autoHideMs = 0, options = {}) {
     clearTimer('cutinTimer');
     clearTimer('hideBannerTimer');
 
@@ -81,7 +98,13 @@ export function createCutinController(state, dom, sound) {
     overlayText.innerHTML = String(htmlText ?? '');
 
     resetOverlayClasses();
-    overlayText.classList.add('scale-110');
+
+    if (options.impact) {
+      void overlayText.offsetWidth;
+      overlayText.classList.add('don-impact');
+    } else {
+      overlayText.classList.add('scale-110');
+    }
 
     if (theme === 'brake') {
       overlayText.classList.add(
@@ -104,7 +127,7 @@ export function createCutinController(state, dom, sound) {
         }
 
         if (overlayText) {
-          overlayText.classList.remove('scale-110');
+          overlayText.classList.remove('scale-110', 'don-impact');
         }
 
         state.cutinTimer = null;
@@ -178,6 +201,20 @@ export function createCutinController(state, dom, sound) {
     }
   }
 
+  function playDonImpactSafely() {
+    if (!sound) return;
+
+    try {
+      if (typeof sound.playDonImpact === 'function') {
+        sound.playDonImpact();
+      } else if (typeof sound.playTaiko === 'function') {
+        sound.playTaiko(95, 0.45);
+      }
+    } catch (error) {
+      console.warn('ドン！効果音の再生に失敗しました:', error);
+    }
+  }
+
   function startCountdown(onBeforeStart) {
     if (state.status === 'COUNTDOWN' || state.status === 'RACING') {
       return;
@@ -224,36 +261,60 @@ export function createCutinController(state, dom, sound) {
       0
     );
 
-    let timerId = null;
-
-    timerId = setTimeout(() => {
+    const inspectTimerId = setTimeout(() => {
       state.countdownTimers = state.countdownTimers.filter(
-        id => id !== timerId
+        id => id !== inspectTimerId
       );
 
       if (state.status !== 'COUNTDOWN') {
         return;
       }
 
+      // ズームアウト完了後、ほんの少し間（溜め）を作る
       resetPreRaceInspect();
-      state.status = 'RACING';
-
-      playTaikoSafely(95, 0.45);
+      playTaikoSafely(115, 0.14);
 
       if (raceStatusLabel) {
         raceStatusLabel.innerHTML =
-          `${getEmojiImgHtml('emoji_fire.webp', '🔥', 'w-5 h-5')}<span>新春モンサバ大レース激走中！</span>`;
+          `${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-5 h-5')}<span>息を合わせて…！</span>`;
       }
 
       showBanner(
-        `${getEmojiImgHtml('emoji_taiko.webp', '🥁', 'w-12 h-12 sm:w-14 sm:h-14')}<span>ドン！！</span>`,
+        `${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-11 h-11 sm:w-12 sm:h-12')}<span>……！</span>`,
         'default',
-        700
+        0
       );
 
+      const goTimerId = setTimeout(() => {
+        state.countdownTimers = state.countdownTimers.filter(
+          id => id !== goTimerId
+        );
+
+        if (state.status !== 'COUNTDOWN') {
+          return;
+        }
+
+        state.status = 'RACING';
+        triggerScreenShake(15, 0.45);
+        playDonImpactSafely();
+
+        if (raceStatusLabel) {
+          raceStatusLabel.innerHTML =
+            `${getEmojiImgHtml('emoji_fire.webp', '🔥', 'w-5 h-5')}<span>新春モンサバ大レース激走中！</span>`;
+        }
+
+        showBanner(
+          `${getEmojiImgHtml('emoji_taiko.webp', '🥁', 'w-12 h-12 sm:w-14 sm:h-14')}<span>ドン！！</span>`,
+          'default',
+          750,
+          { impact: true }
+        );
+      }, PAUSE_BEFORE_GO_MS);
+
+      state.countdownTimers.push(goTimerId);
     }, PRE_RACE_INSPECT_MS);
 
-    state.countdownTimers.push(timerId);
+    state.countdownTimers.push(inspectTimerId);
   }
 
   return {
