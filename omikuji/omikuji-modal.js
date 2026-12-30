@@ -2,7 +2,7 @@
 
 import { getEmojiAssetUrl } from './emoji-assets.js';
 import { FORTUNE_VARIATIONS, generateFortuneForRank, pickRandomLine } from './fortune-data.js';
-import { copyResultImageOrDownload } from './share-image.js';
+import { copyResultImageOrDownload, prebuildOmikujiImageBlob } from './share-image.js';
 import { renderEmojiInto, showToast } from './ui-helpers.js';
 
 const STREAK_STORAGE_KEY = 'monsaba_omikuji_streak_v1';
@@ -314,15 +314,9 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     }
   }
 
-  function syncShareButtonLabel(evaluatedCount, wonFlag) {
+  function setShareButtonLabel(label) {
     const shareBtn = document.getElementById('btnCopyShare');
     if (!shareBtn) return;
-
-    const hasPrevWinSnapshot = !wonFlag && evaluatedCount > 0 && Boolean(state.lastWinningShareSnapshot);
-    let label = '結果をコピーしてシェア';
-    if (hasPrevWinSnapshot || (wonFlag && evaluatedCount > 0)) {
-      label = `${evaluatedCount}連勝の結果をコピーしてシェア`;
-    }
 
     const targetSpan =
       shareBtn.querySelector('[data-share-label]') ||
@@ -335,6 +329,43 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     } else {
       shareBtn.textContent = label;
     }
+  }
+
+  function setShareButtonBusy(busy) {
+    const shareBtn = document.getElementById('btnCopyShare');
+    if (!shareBtn) return;
+
+    shareBtn.disabled = Boolean(busy);
+    shareBtn.setAttribute('aria-busy', busy ? 'true' : 'false');
+    shareBtn.classList.toggle('opacity-70', Boolean(busy));
+    shareBtn.classList.toggle('cursor-wait', Boolean(busy));
+
+    if (busy) {
+      setShareButtonLabel('画像を作成中...');
+    } else {
+      const { current } = state.streak;
+      const wonFlag =
+        typeof state.lastResultData?.won === 'boolean'
+          ? state.lastResultData.won
+          : lastStreakOutcome.won;
+      const evaluatedCount = wonFlag
+        ? current
+        : Math.max(0, Math.floor(Number(state.lastResultData?.evaluatedStreak ?? lastStreakOutcome.evaluatedStreak ?? current) || 0));
+      syncShareButtonLabel(evaluatedCount, wonFlag);
+    }
+  }
+
+  function syncShareButtonLabel(evaluatedCount, wonFlag) {
+    const shareBtn = document.getElementById('btnCopyShare');
+    if (!shareBtn) return;
+
+    const hasPrevWinSnapshot = !wonFlag && evaluatedCount > 0 && Boolean(state.lastWinningShareSnapshot);
+    let label = '結果をコピーしてシェア';
+    if (hasPrevWinSnapshot || (wonFlag && evaluatedCount > 0)) {
+      label = `${evaluatedCount}連勝の結果をコピーしてシェア`;
+    }
+
+    setShareButtonLabel(label);
   }
 
   function syncModalStreakBanner(overrideEvaluatedStreak = null, overrideWon = null) {
@@ -356,7 +387,9 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     const tier = resolveStreakTier(evaluatedCount);
 
     applyStreakCardDecoration(tier);
-    syncShareButtonLabel(evaluatedCount, wonFlag);
+    if (!isSharing) {
+      syncShareButtonLabel(evaluatedCount, wonFlag);
+    }
 
     const titleBadge = document.getElementById('modalStreakTitleBadge');
     if (titleBadge) {
@@ -610,6 +643,12 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     modalEl.classList.remove('hidden');
     modalEl.classList.add('flex');
 
+    prebuildOmikujiImageBlob(
+      buildImagePayload(resultData, target, outcome.evaluatedStreak),
+      state.finishOrder,
+      target?.spriteSrc || ''
+    );
+
     if (sound && typeof sound.playFanfare === 'function') {
       sound.playFanfare();
     }
@@ -626,6 +665,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
     if (!data || isSharing) return;
 
     isSharing = true;
+    setShareButtonBusy(true);
     try {
       const evaluatedStreak = Math.max(
         0,
@@ -664,6 +704,7 @@ export function createOmikujiModal(state, sound, hooks = {}) {
       showToast('結果画像のコピーに失敗しました。');
     } finally {
       isSharing = false;
+      setShareButtonBusy(false);
     }
   }
 
