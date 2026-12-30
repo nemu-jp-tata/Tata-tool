@@ -367,6 +367,48 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     }
   }
 
+  function drawLightningBolt(targetX, targetY, topY) {
+    ctx.save();
+    const segments = 6;
+    const pts = [];
+    for (let i = 0; i <= segments; i++) {
+      const t = i / segments;
+      const jitter = (i === 0 || i === segments) ? 0 : (Math.random() - 0.5) * 34;
+      pts.push({
+        x: targetX + jitter,
+        y: topY + (targetY - topY) * t
+      });
+    }
+
+    ctx.beginPath();
+    pts.forEach((pt, idx) => {
+      if (idx === 0) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
+    });
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
+    ctx.lineWidth = 14;
+    ctx.stroke();
+
+    ctx.beginPath();
+    pts.forEach((pt, idx) => {
+      if (idx === 0) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
+    });
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 6;
+    ctx.stroke();
+
+    ctx.beginPath();
+    pts.forEach((pt, idx) => {
+      if (idx === 0) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
+    });
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function drawScene(dt) {
     const view = getView?.() || {};
     const w = Number(view.viewWidth) || 0;
@@ -483,7 +525,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
 
       const fx = meterToScreenX(fl.x) + 18;
       const fy = trackTop + (lane + 0.5) * laneHeight;
-      const alpha = Math.max(0, Math.min(0.65, fl.life / Math.max(0.05, fl.maxLife || 0.35)));
+      const alpha = Math.max(0, Math.min(0.75, fl.life / Math.max(0.05, fl.maxLife || 0.35)));
       const bandW = 56 + (1 - alpha) * 44;
 
       ctx.save();
@@ -491,8 +533,22 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       ctx.fillStyle = fl.color || '#fef08a';
       drawRoundedRect(fx - bandW * 0.5, fy - laneHeight * 0.34, bandW, laneHeight * 0.68, 12);
       ctx.fill();
+      if (fl.type === 'THUNDER') {
+        drawLightningBolt(fx, fy, 12);
+      }
       ctx.restore();
     }
+
+    const racers = Array.isArray(state.racers) ? state.racers : [];
+    racers.forEach(r => {
+      if (!r || r.finished || r.stateEffect !== 'THUNDER_STUN') return;
+      const rx = meterToScreenX(r.x) + 18;
+      if (rx < -80 || rx > w + 80) return;
+      const ry = trackTop + ((Number(r.lane) || 0) + 0.5) * laneHeight;
+      if (Math.random() < 0.55) {
+        drawLightningBolt(rx, ry, Math.max(12, trackTop - 52));
+      }
+    });
 
     const obstacles = Array.isArray(state.obstacles) ? state.obstacles : [];
     obstacles.forEach(obs => {
