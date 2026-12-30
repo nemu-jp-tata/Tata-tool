@@ -246,6 +246,39 @@ export class SoundEngine {
     }
   }
 
+  playDonImpact() {
+    if (!this.enabled) return;
+
+    const ctx = this.init();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+
+      // 超低域の腹に響く「ドン！」
+      this.createSoundNode('sine', 165, now, 0.65, 0.58, 'exponential', 38, {
+        attack: 0.002,
+        cutoff: 520
+      });
+
+      // 太鼓の皮の張り詰めたアタック
+      this.createSoundNode('triangle', 340, now, 0.24, 0.14, 'exponential', 92, {
+        attack: 0.002,
+        cutoff: 3200
+      });
+
+      // スタート合図の短いシンセ・スナップ
+      this.createSoundNode('sawtooth', 520, now, 0.10, 0.09, 'exponential', 140, {
+        attack: 0.002,
+        cutoff: 3800,
+        endCutoff: 600,
+        q: 2.0
+      });
+    } catch (error) {
+      console.warn('ドン！効果音の再生に失敗しました:', error);
+    }
+  }
+
   playBoost() {
     if (!this.enabled) return;
 
