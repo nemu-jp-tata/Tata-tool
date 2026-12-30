@@ -404,6 +404,7 @@
     import { createRacerRoster } from './racer-roster.js';
     import { createRaceEngine } from './race-engine.js';
     import { createOmikujiModal } from './omikuji-modal.js';
+    import { createRaceEnhancements } from './race-enhancements.js';
 
     const sound = new SoundEngine();
 
@@ -548,6 +549,7 @@
     const renderer = createCanvasRenderer(canvas, ctx, STATE, DOM.getView);
     const cutin = createCutinController(STATE, DOM, sound);
     const roster = createRacerRoster(STATE, DOM, renderer);
+    const enhancements = createRaceEnhancements(STATE, DOM, sound);
     let engine = null;
     const modal = createOmikujiModal(STATE, sound, {
       onStreakUpdated: (streak, outcome) => {
@@ -558,6 +560,7 @@
       },
       onStartNextRace: () => {
         STATE.prioritizeOshiFirst = false;
+        enhancements.resetEnhancements();
         setOmikujiModalVisible(false);
         roster.initRacers(() => {
           engine.resetRacePositions();
@@ -566,6 +569,7 @@
       }
     });
     engine = createRaceEngine(STATE, DOM, renderer, cutin, roster, sound, (resultData) => {
+      enhancements.resetEnhancements();
       syncPlayerNameDisplay();
       modal.openOmikujiResultModal(resultData);
     });
@@ -693,6 +697,7 @@
 
       applyHighQualityCanvasSmoothing();
       engine.updateRace(dt);
+      enhancements.update(dt, viewWidth, viewHeight);
       renderer.drawScene(dt);
       roster.syncRacerDomPositions();
 
@@ -739,9 +744,13 @@
     bindEvent('btnCloseHowToPlayTop', 'click', () => setHowToPlayModalVisible(false));
     bindEvent('btnCloseHowToPlayBottom', 'click', () => setHowToPlayModalVisible(false));
 
-    bindEvent('btnStartRace', 'click', engine.startRaceSequence);
+    bindEvent('btnStartRace', 'click', () => {
+      enhancements.resetEnhancements();
+      engine.startRaceSequence();
+    });
     bindEvent('btnResetStreak', 'click', () => {
       STATE.prioritizeOshiFirst = false;
+      enhancements.resetEnhancements();
       modal.resetStreak();
       roster.initRacers(engine.resetRacePositions);
       showToast('連勝チャレンジをリセットし、推しタタの調子も再抽選しました');
@@ -766,6 +775,7 @@
       STATE.oshiChallengeCondition = null;
       STATE.forceRerollOshiCondition = true;
       STATE.prioritizeOshiFirst = true;
+      enhancements.resetEnhancements();
       roster.initRacers(engine.resetRacePositions);
       showToast('推しタタを先頭に配置し、対戦相手・調子・運勢をシャッフルしました！');
     });
@@ -778,6 +788,7 @@
 
     bindEvent('btnCloseModal', 'click', () => {
       const isStreakActive = (STATE.streak?.current || 0) > 0;
+      enhancements.resetEnhancements();
       setOmikujiModalVisible(false);
 
       if (isStreakActive) {
@@ -790,6 +801,7 @@
     bindEvent('btnRaceAgain', 'click', () => {
       const isStreakActive = (STATE.streak?.current || 0) > 0;
       STATE.prioritizeOshiFirst = false;
+      enhancements.resetEnhancements();
       setOmikujiModalVisible(false);
 
       if (isStreakActive) {
