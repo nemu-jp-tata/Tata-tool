@@ -111,7 +111,8 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     sky: loadSceneImage('sky.webp'),
     fuji: loadSceneImage('fuji.webp'),
     sun: loadSceneImage('sun.webp'),
-    grass: loadSceneImage('race_grass.webp')
+    grass: loadSceneImage('race_grass.webp'),
+    kagamimochi: loadSceneImage('kagamimochi.webp')
   };
 
   let kadomatsuCache = null;
@@ -409,6 +410,77 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     ctx.restore();
   }
 
+  function drawKagamimochiBarrier(barrier, trackTop, trackHeight, laneHeight, w) {
+    if (!barrier || !barrier.active) return;
+
+    const bx = meterToScreenX(barrier.x) + 18;
+    if (bx < -160 || bx > w + 160) return;
+
+    const centerY = trackTop + ((Number(barrier.lane) || 0) + 0.5) * laneHeight;
+    const maxLife = Math.max(0.1, Number(barrier.maxLife) || 2.2);
+    const life = Math.max(0, Number(barrier.life) || 0);
+    const alpha = Math.min(1, life / 0.35);
+    const wobble = Math.sin((maxLife - life) * 18) * 0.08 * Math.min(1, life);
+    const baseSize = Math.min(130, Math.max(82, trackHeight * 0.42));
+    const drawSize = baseSize * (1 + wobble);
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    // 地面の影
+    ctx.fillStyle = 'rgba(44, 24, 16, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(bx, centerY + drawSize * 0.38, drawSize * 0.48, drawSize * 0.14, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 白金バリアリング
+    const ringRadius = drawSize * 0.56;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(bx, centerY, ringRadius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.65)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(bx, centerY, ringRadius + 6, 0, Math.PI * 2);
+    ctx.stroke();
+
+    if (isEmojiImageReady(sceneImages.kagamimochi)) {
+      const img = sceneImages.kagamimochi;
+      const aspect = img.naturalWidth / img.naturalHeight;
+      let dw = drawSize;
+      let dh = drawSize;
+      if (aspect > 1) dh = drawSize / aspect;
+      else dw = drawSize * aspect;
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-over';
+      drawCrispImage(
+        ctx,
+        img,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        bx - dw / 2,
+        centerY - dh / 2,
+        dw,
+        dh,
+        'contrast(1.1) saturate(1.1)'
+      );
+      ctx.restore();
+    } else {
+      ctx.font = `${Math.round(drawSize * 0.72)}px "M PLUS Rounded 1c", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🎍', bx, centerY);
+    }
+
+    ctx.restore();
+  }
+
   function drawScene(dt) {
     const view = getView?.() || {};
     const w = Number(view.viewWidth) || 0;
@@ -537,6 +609,10 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
         drawLightningBolt(fx, fy, 12);
       }
       ctx.restore();
+    }
+
+    if (state.kagamimochiBarrier?.active) {
+      drawKagamimochiBarrier(state.kagamimochiBarrier, trackTop, trackHeight, laneHeight, w);
     }
 
     const racers = Array.isArray(state.racers) ? state.racers : [];
