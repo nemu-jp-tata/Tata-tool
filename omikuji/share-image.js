@@ -34,6 +34,23 @@ const KINSOKU_HEAD = new Set([
   '！', '？', '!', '?', '。', '、', '）', '」', '』', '…', 'ー'
 ]);
 
+const imageCache = new Map();
+let fontsReadyPromise = null;
+let cachedBlobEntry = { key: '', promise: null, blob: null };
+
+function ensureFontsReady() {
+  if (fontsReadyPromise) return fontsReadyPromise;
+  if (typeof document === 'undefined' || !document.fonts?.ready) {
+    fontsReadyPromise = Promise.resolve();
+    return fontsReadyPromise;
+  }
+  fontsReadyPromise = Promise.race([
+    document.fonts.ready,
+    new Promise(resolve => setTimeout(resolve, 450))
+  ]).catch(() => {});
+  return fontsReadyPromise;
+}
+
 function cleanPoemText(text) {
   let out = String(text || '').trim();
   out = out.replace(/[（(][^）)]*[）)]\s*$/, '').trim();
@@ -74,6 +91,28 @@ function drawCrispImage(ctx, img, dx, dy, dw, dh, filterCss = 'contrast(1.09) sa
     // filter未対応環境は無視
   }
   ctx.drawImage(img, x, y, w, h);
+  ctx.restore();
+}
+
+function drawFloatingMascot(ctx, img, cx, cy, maxSize, flipX = false) {
+  if (!img) return;
+  const ratio = Math.min(maxSize / img.width, maxSize / img.height);
+  const dw = img.width * ratio;
+  const dh = img.height * ratio;
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(44, 24, 16, 0.32)';
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetX = 3;
+  ctx.shadowOffsetY = 4;
+
+  if (flipX) {
+    ctx.translate(Math.round(cx), Math.round(cy));
+    ctx.scale(-1, 1);
+    drawCrispImage(ctx, img, -dw / 2, -dh / 2, dw, dh, 'contrast(1.1) saturate(1.08)');
+  } else {
+    drawCrispImage(ctx, img, cx - dw / 2, cy - dh / 2, dw, dh, 'contrast(1.1) saturate(1.08)');
+  }
   ctx.restore();
 }
 
@@ -231,7 +270,7 @@ function extractStreakInfo(resultData) {
   return { current, best, displayCount: current, isStreakRecord };
 }
 
-function getFortuneGradient(ctx, title, x, y, height = 96) {
+function getFortuneGradient(ctx, title, x, y, height = 104) {
   const t = String(title || '');
   const grad = ctx.createLinearGradient(
     x,
@@ -399,7 +438,7 @@ function drawBrushStreakStamp(ctx, text, centerX, centerY, maxWidth, visual, isS
   if (isStreakRecord) {
     drawPopBox(ctx, -60, -radius - 14, 120, 32, 13, COLORS.popYellow, COLORS.ink, 3, 3);
     ctx.fillStyle = COLORS.ink;
-    ctx.font = `900 17px ${POP_BODY_FONT}`;
+    ctx.font = `900 18px ${POP_BODY_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('1位記録', 0, -radius + 2);
@@ -511,8 +550,8 @@ function drawMultilineFittedText(
   x,
   centerY,
   maxWidth,
-  baseSize = 25,
-  minSize = 18,
+  baseSize = 27,
+  minSize = 20,
   weight = '900'
 ) {
   const str = String(text ?? '');
@@ -535,7 +574,7 @@ function drawMultilineFittedText(
 
   const lineSize = Math.max(minSize, baseSize - 1);
   ctx.font = `${weight} ${lineSize}px ${POP_BODY_FONT}`;
-  const lineHeight = 32;
+  const lineHeight = 33;
   const startY = centerY - lineHeight * 0.5;
   displayLines.forEach((line, idx) => {
     ctx.fillText(line, Math.round(x), Math.round(startY + idx * lineHeight), maxWidth);
@@ -544,31 +583,41 @@ function drawMultilineFittedText(
 }
 
 function loadImageSafe(src) {
-  return new Promise(resolve => {
-    if (!src || typeof Image === 'undefined') {
-      resolve(null);
-      return;
-    }
+  const value = String(src || '').trim();
+  if (!value || typeof Image === 'undefined') {
+    return Promise.resolve(null);
+  }
 
+  if (imageCache.has(value)) {
+    return imageCache.get(value);
+  }
+
+  const promise = new Promise(resolve => {
     const img = new Image();
-    img.decoding = 'sync';
+    img.decoding = 'async';
 
     img.onload = () => {
       resolve(img.naturalWidth > 0 ? img : null);
     };
 
-    img.onerror = () => resolve(null);
+    img.onerror = () => {
+      imageCache.delete(value);
+      resolve(null);
+    };
 
     try {
-      const value = String(src).trim();
       if (/^https?:\/\//i.test(value)) {
         img.crossOrigin = 'anonymous';
       }
       img.src = value;
     } catch {
+      imageCache.delete(value);
       resolve(null);
     }
   });
+
+  imageCache.set(value, promise);
+  return promise;
 }
 
 function getAssetUrl(assetName) {
@@ -637,6 +686,46 @@ function buildTopRankSummary(finishOrder) {
   return parts.length > 0 ? `レース結果: ${parts.join(' / ')}` : '';
 }
 
+function buildCacheKey(resultData, finishOrder, spriteSrc, creditText) {
+  const ranks = Array.isArray(finishOrder)
+    ? finishOrder.slice(0, 3).map(e => (typeof e === 'string' ? e : (e?.name || e?.racerName || ''))).join(',')
+    : '';
+  return JSON.stringify({
+    heading: resolvePlayerHeading(resultData),
+    racer: resultData?.racerName || '',
+    trigger: resultData?.triggerText || '',
+    streak: resultData?.evaluatedStreak ?? resultData?.streak ?? 0,
+    title: resultData?.fortune?.title || '',
+    rarity: resultData?.fortune?.rarity || '',
+    poem: resultData?.poemBody || resultData?.fortune?.poem || '',
+    item: resultData?.fortune?.itemName || '',
+    sprite: spriteSrc || resultData?.spriteSrc || '',
+    ranks,
+    credit: creditText
+  });
+}
+
+export function preloadShareAssets() {
+  ensureFontsReady();
+  const staticAssets = [
+    CRAZY_DOCTOR_ASSET,
+    BIPAPI_ASSET,
+    BIRIMO_ASSET,
+    ...Object.values(ELEMENT_ASSET_FALLBACK).map(getAssetUrl)
+  ];
+  staticAssets.forEach(src => {
+    loadImageSafe(src);
+  });
+}
+
+if (typeof window !== 'undefined') {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', preloadShareAssets, { once: true });
+  } else {
+    preloadShareAssets();
+  }
+}
+
 export async function generateOmikujiImageBlob(
   resultData,
   finishOrder = [],
@@ -648,16 +737,7 @@ export async function generateOmikujiImageBlob(
     return null;
   }
 
-  if (typeof document !== 'undefined' && document.fonts?.ready) {
-    try {
-      await Promise.race([
-        document.fonts.ready,
-        new Promise(resolve => setTimeout(resolve, 600))
-      ]);
-    } catch {
-      // フォント待機失敗時はフォールバックで続行
-    }
-  }
+  await ensureFontsReady();
 
   const fortune = resultData.fortune || {};
   const streakInfo = extractStreakInfo(resultData);
@@ -737,32 +817,37 @@ export async function generateOmikujiImageBlob(
   headerGrad.addColorStop(1, '#ea580c');
   drawPopBox(ctx, 88, 88, width - 176, 124, 22, headerGrad, COLORS.ink, 4, 5);
 
-  drawMascotBadge(ctx, bipapiImg, 148, 150, 74, '#fef3c7', '🐣');
-  drawMascotBadge(ctx, birimoImg, width - 148, 150, 74, '#ffe4e6', '✨');
-
-  const headerTextMaxW = width - 416;
+  const headerTextMaxW = width - 356;
   ctx.textAlign = 'center';
   ctx.fillStyle = '#fef08a';
   drawFittedText(
     ctx,
     `★ ${playerHeading} ★`,
     Math.round(width / 2),
-    124,
+    123,
     headerTextMaxW,
-    26,
-    19,
+    29,
+    20,
     '900',
     'center'
   );
 
   ctx.save();
-  ctx.fillStyle = '#ffffff';
+  const titleGrad = ctx.createLinearGradient(0, 152, 0, 202);
+  titleGrad.addColorStop(0, '#ffffff');
+  titleGrad.addColorStop(0.65, '#ffffff');
+  titleGrad.addColorStop(1, '#fef9c3');
+
+  ctx.fillStyle = titleGrad;
   ctx.strokeStyle = COLORS.ink;
-  ctx.lineWidth = 7;
-  ctx.font = `36px ${POP_DISPLAY_FONT}`;
+  ctx.lineWidth = 7.5;
+  ctx.font = `39px ${POP_DISPLAY_FONT}`;
   ctx.strokeText('モンスターサバイバル 新年タタおみくじ大レース', Math.round(width / 2), 178, headerTextMaxW);
   ctx.fillText('モンスターサバイバル 新年タタおみくじ大レース', Math.round(width / 2), 178, headerTextMaxW);
   ctx.restore();
+
+  drawFloatingMascot(ctx, bipapiImg, 126, 146, 114, false);
+  drawFloatingMascot(ctx, birimoImg, width - 126, 146, 114, false);
 
   const rarityText = String(fortune.rarity || '新春開運');
   const oshiName = String(resultData.racerName || '').trim();
@@ -772,15 +857,15 @@ export async function generateOmikujiImageBlob(
   if (oshiName) {
     drawPopBox(ctx, 96, badgeY, 390, badgeH, 24, COLORS.popYellow, COLORS.ink, 3.5, 4);
     ctx.fillStyle = COLORS.ink;
-    drawFittedText(ctx, `✦ ${rarityText} ✦`, 291, badgeY + badgeH / 2, 360, 25, 19, '900', 'center');
+    drawFittedText(ctx, `✦ ${rarityText} ✦`, 291, badgeY + badgeH / 2, 360, 27, 20, '900', 'center');
 
     drawPopBox(ctx, 504, badgeY, 480, badgeH, 24, '#ffffff', COLORS.ink, 3.5, 4);
     ctx.fillStyle = COLORS.popRed;
-    drawFittedText(ctx, `★ 推しタタ: ${oshiName}`, 744, badgeY + badgeH / 2, 450, 25, 19, '900', 'center');
+    drawFittedText(ctx, `★ 推しタタ: ${oshiName}`, 744, badgeY + badgeH / 2, 450, 27, 20, '900', 'center');
   } else {
     drawPopBox(ctx, 96, badgeY, width - 192, badgeH, 24, COLORS.popYellow, COLORS.ink, 3.5, 4);
     ctx.fillStyle = COLORS.ink;
-    drawFittedText(ctx, `✦ ${rarityText} ✦`, width / 2, badgeY + badgeH / 2, width - 230, 26, 20, '900', 'center');
+    drawFittedText(ctx, `✦ ${rarityText} ✦`, width / 2, badgeY + badgeH / 2, width - 230, 28, 21, '900', 'center');
   }
 
   const mainY = 308;
@@ -814,7 +899,7 @@ export async function generateOmikujiImageBlob(
     ctx.restore();
   } else {
     ctx.fillStyle = COLORS.ink;
-    ctx.font = `900 32px ${POP_BODY_FONT}`;
+    ctx.font = `900 34px ${POP_BODY_FONT}`;
     ctx.textAlign = 'center';
     ctx.fillText(resultData.racerName || 'タタ', 228, Math.round(mainY + mainH / 2), 180);
   }
@@ -836,8 +921,8 @@ export async function generateOmikujiImageBlob(
     textX,
     mainY + 48,
     contentMaxW,
-    25,
-    18,
+    27,
+    19,
     '900',
     'left'
   );
@@ -845,9 +930,9 @@ export async function generateOmikujiImageBlob(
   const fortuneTitle = String(fortune.title || '吉');
 
   ctx.save();
-  let titleSize = 88;
+  let titleSize = 94;
   ctx.font = `${titleSize}px ${POP_DISPLAY_FONT}`;
-  while (titleSize > 56 && ctx.measureText(fortuneTitle).width > contentMaxW) {
+  while (titleSize > 58 && ctx.measureText(fortuneTitle).width > contentMaxW) {
     titleSize -= 2;
     ctx.font = `${titleSize}px ${POP_DISPLAY_FONT}`;
   }
@@ -867,7 +952,7 @@ export async function generateOmikujiImageBlob(
   ctx.strokeStyle = '#ffffff';
   ctx.strokeText(fortuneTitle, textX, Math.round(mainY + 136), contentMaxW);
 
-  ctx.fillStyle = getFortuneGradient(ctx, fortuneTitle, textX, mainY + 136, 104);
+  ctx.fillStyle = getFortuneGradient(ctx, fortuneTitle, textX, mainY + 136, 108);
   ctx.fillText(fortuneTitle, textX, Math.round(mainY + 136), contentMaxW);
   ctx.restore();
 
@@ -884,38 +969,38 @@ export async function generateOmikujiImageBlob(
   }
 
   const skillY = mainY + 234;
-  drawRoundRect(ctx, textX, skillY - 26, contentMaxW, 52, 24);
+  drawRoundRect(ctx, textX, skillY - 27, contentMaxW, 54, 24);
   ctx.fillStyle = '#fff7ed';
   ctx.fill();
   ctx.strokeStyle = COLORS.ink;
   ctx.lineWidth = 3;
   ctx.stroke();
 
-  const elemIconSize = 32;
+  const elemIconSize = 34;
   if (elementImg) {
     drawCrispImage(ctx, elementImg, textX + 13, skillY - elemIconSize / 2, elemIconSize, elemIconSize, 'contrast(1.1) saturate(1.07)');
   } else {
     ctx.textAlign = 'center';
     ctx.fillStyle = COLORS.popRed;
-    ctx.font = `900 24px ${POP_BODY_FONT}`;
+    ctx.font = `900 25px ${POP_BODY_FONT}`;
     ctx.fillText(resultData.elementIcon || '◆', textX + 14 + elemIconSize / 2, Math.round(skillY));
   }
 
   ctx.fillStyle = COLORS.ink;
   const skillLabel = `${resultData.element || ''}属性 / ${resultData.skill || ''}`;
-  drawFittedText(ctx, skillLabel, textX + 54, skillY, contentMaxW - 68, 23, 17, '900', 'left');
+  drawFittedText(ctx, skillLabel, textX + 56, skillY, contentMaxW - 70, 25, 18, '900', 'left');
 
   const poemBoxX = 96;
   const poemBoxY = 614;
   const poemBoxW = width - 192;
-  const poemBoxH = 140;
+  const poemBoxH = 142;
 
   drawPopBox(ctx, poemBoxX, poemBoxY, poemBoxW, poemBoxH, 22, '#f5f3ff', COLORS.ink, 3.5, 5);
 
   const poemHeadingLabel = 'クレイジー博士のポエム';
-  ctx.font = `900 25px ${POP_BODY_FONT}`;
+  ctx.font = `900 26px ${POP_BODY_FONT}`;
   const headingTextW = ctx.measureText(poemHeadingLabel).width;
-  const headingY = poemBoxY + 34;
+  const headingY = poemBoxY + 33;
 
   if (doctorImg) {
     const docSize = 44;
@@ -944,14 +1029,21 @@ export async function generateOmikujiImageBlob(
 
   ctx.textAlign = 'center';
   ctx.fillStyle = '#3b0764';
-  ctx.font = `900 30px ${POP_BODY_FONT}`;
-  const poemLines = wrapTextLines(ctx, poemBody, poemBoxW - 92).slice(0, 2);
+  let poemFontSize = 31;
+  ctx.font = `900 ${poemFontSize}px ${POP_BODY_FONT}`;
+  let poemLines = wrapTextLines(ctx, poemBody, poemBoxW - 68);
+  if (poemLines.length > 2) {
+    poemFontSize = 29;
+    ctx.font = `900 ${poemFontSize}px ${POP_BODY_FONT}`;
+    poemLines = wrapTextLines(ctx, poemBody, poemBoxW - 68);
+  }
+  poemLines = poemLines.slice(0, 2);
 
   if (poemLines.length === 1) {
-    ctx.fillText(poemLines[0], Math.round(width / 2), poemBoxY + 95, poemBoxW - 92);
+    ctx.fillText(poemLines[0], Math.round(width / 2), poemBoxY + 95, poemBoxW - 68);
   } else {
     poemLines.forEach((line, i) => {
-      ctx.fillText(line, Math.round(width / 2), Math.round(poemBoxY + 78 + i * 39), poemBoxW - 92);
+      ctx.fillText(line, Math.round(width / 2), Math.round(poemBoxY + 78 + i * 40), poemBoxW - 68);
     });
   }
 
@@ -974,12 +1066,12 @@ export async function generateOmikujiImageBlob(
 
   ctx.textAlign = 'center';
   ctx.fillStyle = COLORS.ink;
-  ctx.font = `900 29px ${POP_BODY_FONT}`;
+  ctx.font = `900 31px ${POP_BODY_FONT}`;
   ctx.fillText('今年の運勢', Math.round(width / 2), sectionY + 29);
 
   let yCursor = sectionY + sectionHeaderH + 4;
-  const badgeW = 246;
-  const itemTextX = sectionX + 26 + badgeW + 22;
+  const badgeW = 252;
+  const itemTextX = sectionX + 26 + badgeW + 20;
   const itemTextMaxW = sectionX + sectionW - 26 - itemTextX;
 
   items.forEach(it => {
@@ -998,7 +1090,7 @@ export async function generateOmikujiImageBlob(
     ctx.stroke();
 
     ctx.fillStyle = it.badgeText;
-    ctx.font = `900 24px ${POP_BODY_FONT}`;
+    ctx.font = `900 25px ${POP_BODY_FONT}`;
     ctx.textAlign = 'center';
     ctx.fillText(it.label, Math.round(sectionX + 28 + badgeW / 2), Math.round(yCursor + rowHeight / 2));
 
@@ -1009,8 +1101,8 @@ export async function generateOmikujiImageBlob(
       itemTextX,
       yCursor + rowHeight / 2,
       itemTextMaxW,
-      25,
-      19,
+      27,
+      20,
       '900'
     );
 
@@ -1028,15 +1120,15 @@ export async function generateOmikujiImageBlob(
   drawPopBox(ctx, 96, itemBoxY, width - 192, itemBoxH, 22, itemGrad, COLORS.ink, 4, 5);
 
   ctx.fillStyle = COLORS.ink;
-  ctx.font = `900 23px ${POP_BODY_FONT}`;
+  ctx.font = `900 25px ${POP_BODY_FONT}`;
   ctx.textAlign = 'center';
   ctx.fillText('✦ 開運アイテム ✦', Math.round(width / 2), itemBoxY + 29);
 
   const itemName = String(fortune.itemName || '');
-  const iconSize = 42;
+  const iconSize = 44;
   const gap = 14;
 
-  ctx.font = `900 34px ${POP_BODY_FONT}`;
+  ctx.font = `900 36px ${POP_BODY_FONT}`;
   const maxInnerW = 816;
   const maxTextW = maxInnerW - iconSize - gap;
   const textW = Math.min(ctx.measureText(itemName).width, maxTextW);
@@ -1049,29 +1141,29 @@ export async function generateOmikujiImageBlob(
   } else {
     ctx.fillStyle = COLORS.popRed;
     ctx.textAlign = 'center';
-    ctx.font = `900 30px ${POP_BODY_FONT}`;
+    ctx.font = `900 32px ${POP_BODY_FONT}`;
     ctx.fillText(fortune.itemIcon || '◆', Math.round(startX + iconSize / 2), Math.round(centerY));
   }
 
   ctx.fillStyle = COLORS.ink;
-  drawFittedText(ctx, itemName, startX + iconSize + gap, centerY, maxTextW, 34, 24, '900', 'left');
+  drawFittedText(ctx, itemName, startX + iconSize + gap, centerY, maxTextW, 36, 25, '900', 'left');
 
   const footerY = height - 104;
   const rankSummary = buildTopRankSummary(finishOrder);
 
   if (rankSummary) {
     ctx.save();
-    ctx.font = `900 22px ${POP_BODY_FONT}`;
+    ctx.font = `900 24px ${POP_BODY_FONT}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = COLORS.muted;
-    drawFittedText(ctx, rankSummary, 96, footerY, 610, 22, 17, '900', 'left');
+    drawFittedText(ctx, rankSummary, 96, footerY, 620, 24, 18, '900', 'left');
     ctx.restore();
   }
 
   if (creditText) {
     ctx.save();
-    ctx.font = `900 22px ${POP_BODY_FONT}`;
+    ctx.font = `900 24px ${POP_BODY_FONT}`;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = COLORS.muted;
@@ -1079,7 +1171,7 @@ export async function generateOmikujiImageBlob(
     ctx.restore();
   }
 
-  return new Promise(resolve => {
+  const blob = await new Promise(resolve => {
     try {
       if (typeof canvas.toBlob !== 'function') {
         resolve(null);
@@ -1087,7 +1179,7 @@ export async function generateOmikujiImageBlob(
       }
 
       canvas.toBlob(
-        blob => resolve(blob || null),
+        b => resolve(b || null),
         'image/png'
       );
     } catch (err) {
@@ -1095,6 +1187,46 @@ export async function generateOmikujiImageBlob(
       resolve(null);
     }
   });
+
+  if (blob) {
+    const key = buildCacheKey(resultData, finishOrder, spriteSrc, creditText);
+    cachedBlobEntry = { key, promise: Promise.resolve(blob), blob };
+  }
+
+  return blob;
+}
+
+export function prebuildOmikujiImageBlob(
+  resultData,
+  finishOrder = [],
+  spriteSrc = '',
+  creditText = 'Created by nemu'
+) {
+  if (!resultData || typeof resultData !== 'object') return Promise.resolve(null);
+
+  const key = buildCacheKey(resultData, finishOrder, spriteSrc, creditText);
+  if (cachedBlobEntry.key === key) {
+    if (cachedBlobEntry.blob) return Promise.resolve(cachedBlobEntry.blob);
+    if (cachedBlobEntry.promise) return cachedBlobEntry.promise;
+  }
+
+  const promise = generateOmikujiImageBlob(resultData, finishOrder, spriteSrc, creditText);
+  cachedBlobEntry = { key, promise, blob: null };
+  return promise;
+}
+
+function getOrBuildOmikujiImageBlob(
+  resultData,
+  finishOrder = [],
+  spriteSrc = '',
+  creditText = 'Created by nemu'
+) {
+  const key = buildCacheKey(resultData, finishOrder, spriteSrc, creditText);
+  if (cachedBlobEntry.key === key) {
+    if (cachedBlobEntry.blob) return Promise.resolve(cachedBlobEntry.blob);
+    if (cachedBlobEntry.promise) return cachedBlobEntry.promise;
+  }
+  return prebuildOmikujiImageBlob(resultData, finishOrder, spriteSrc, creditText);
 }
 
 function fillTextSafe(ctx, text, x, y) {
@@ -1145,7 +1277,7 @@ export async function downloadOmikujiImage(
   let blob = null;
 
   try {
-    blob = await generateOmikujiImageBlob(
+    blob = await getOrBuildOmikujiImageBlob(
       resultData,
       finishOrder,
       spriteSrc,
@@ -1168,43 +1300,45 @@ export async function copyResultImageOrDownload(
   finishOrder,
   spriteSrc
 ) {
-  let blob = null;
-
-  try {
-    blob = await generateOmikujiImageBlob(
-      resultData,
-      finishOrder,
-      spriteSrc
-    );
-  } catch (err) {
-    console.error(
-      'おみくじ画像の生成中にエラーが発生しました。',
-      err
-    );
-  }
-
-  if (!blob) {
-    showToast('画像の生成に失敗しました。時間をおいて再度お試しください。');
-    return;
-  }
-
   try {
     if (
       navigator.clipboard &&
       typeof navigator.clipboard.write === 'function' &&
       typeof ClipboardItem !== 'undefined'
     ) {
+      const key = buildCacheKey(resultData, finishOrder, spriteSrc, 'Created by nemu');
+      if (cachedBlobEntry.key === key && cachedBlobEntry.blob) {
+        const clipboardItem = new ClipboardItem({ 'image/png': cachedBlobEntry.blob });
+        await navigator.clipboard.write([clipboardItem]);
+        showToast('おみくじ画像をクリップボードにコピーしました！');
+        return;
+      }
+
+      const blobPromise = getOrBuildOmikujiImageBlob(
+        resultData,
+        finishOrder,
+        spriteSrc
+      ).then(blob => {
+        if (!blob) throw new Error('BLOB_GENERATION_FAILED');
+        return blob;
+      });
+
       const clipboardItem = new ClipboardItem({
-        'image/png': blob
+        'image/png': blobPromise
       });
 
       await navigator.clipboard.write([clipboardItem]);
-
       showToast('おみくじ画像をクリップボードにコピーしました！');
       return;
     }
-  } catch {
-    // 端末やブラウザの制限で画像コピーできない場合は案内へ
+  } catch (err) {
+    console.error('おみくじ画像のコピー中にエラーが発生しました。', err);
+  }
+
+  const fallbackBlob = await getOrBuildOmikujiImageBlob(resultData, finishOrder, spriteSrc);
+  if (!fallbackBlob) {
+    showToast('画像の生成に失敗しました。時間をおいて再度お試しください。');
+    return;
   }
 
   showToast('この環境では画像コピーに非対応のため、画像のダウンロードをご利用ください。');
