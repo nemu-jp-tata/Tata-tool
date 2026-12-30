@@ -10,6 +10,8 @@ const ELEMENT_ASSET_FALLBACK = {
 };
 
 const CRAZY_DOCTOR_ASSET = './assets/emoji_crazy_doctor.webp';
+const BIPAPI_ASSET = './assets/emoji_bipapi.webp';
+const BIRIMO_ASSET = './assets/emoji_birimo.webp';
 
 const POP_DISPLAY_FONT = '"Dela Gothic One", "M PLUS Rounded 1c", "Noto Sans JP", sans-serif';
 const POP_BODY_FONT = '"M PLUS Rounded 1c", "Noto Sans JP", sans-serif';
@@ -72,6 +74,43 @@ function drawCrispImage(ctx, img, dx, dy, dw, dh, filterCss = 'contrast(1.09) sa
     // filter未対応環境は無視
   }
   ctx.drawImage(img, x, y, w, h);
+  ctx.restore();
+}
+
+function drawMascotBadge(ctx, img, cx, cy, size, bgFill = '#fff7ed', fallbackText = '★') {
+  const r = size / 2;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx + 2.5, cy + 3, r, 0, Math.PI * 2);
+  ctx.fillStyle = COLORS.ink;
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = bgFill;
+  ctx.fill();
+  ctx.clip();
+
+  if (img) {
+    const ratio = Math.max(size / img.width, size / img.height);
+    const dw = img.width * ratio;
+    const dh = img.height * ratio;
+    drawCrispImage(ctx, img, cx - dw / 2, cy - dh / 2, dw, dh, 'contrast(1.1) saturate(1.08)');
+  } else {
+    ctx.fillStyle = COLORS.ink;
+    ctx.font = `900 ${Math.round(size * 0.5)}px ${POP_BODY_FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(fallbackText, cx, cy);
+  }
+  ctx.restore();
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.strokeStyle = COLORS.ink;
+  ctx.lineWidth = 3;
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -192,7 +231,7 @@ function extractStreakInfo(resultData) {
   return { current, best, displayCount: current, isStreakRecord };
 }
 
-function getFortuneGradient(ctx, title, x, y, height = 84) {
+function getFortuneGradient(ctx, title, x, y, height = 96) {
   const t = String(title || '');
   const grad = ctx.createLinearGradient(
     x,
@@ -494,9 +533,9 @@ function drawMultilineFittedText(
     displayLines[1] = `${displayLines[1].slice(0, Math.max(0, displayLines[1].length - 1))}…`;
   }
 
-  const lineSize = Math.max(minSize, baseSize - 2);
+  const lineSize = Math.max(minSize, baseSize - 1);
   ctx.font = `${weight} ${lineSize}px ${POP_BODY_FONT}`;
-  const lineHeight = 31;
+  const lineHeight = 32;
   const startY = centerY - lineHeight * 0.5;
   displayLines.forEach((line, idx) => {
     ctx.fillText(line, Math.round(x), Math.round(startY + idx * lineHeight), maxWidth);
@@ -679,12 +718,29 @@ export async function generateOmikujiImageBlob(
   drawSparkle(ctx, 20, height - 20, 12, 4.5, COLORS.popPink);
   drawSparkle(ctx, width - 20, height - 20, 12, 4.5, COLORS.popMint);
 
+  const imageSpriteSrc = spriteSrc || resultData.spriteSrc || '';
+  const elementAsset = getAssetUrl(resolveElementAsset(resultData));
+  const itemAsset = getAssetUrl(resolveItemAsset(resultData));
+
+  const [charImg, elementImg, itemImg, doctorImg, bipapiImg, birimoImg] = await Promise.all([
+    loadImageSafe(imageSpriteSrc),
+    loadImageSafe(elementAsset),
+    loadImageSafe(itemAsset),
+    loadImageSafe(CRAZY_DOCTOR_ASSET),
+    loadImageSafe(BIPAPI_ASSET),
+    loadImageSafe(BIRIMO_ASSET)
+  ]);
+
   const headerGrad = ctx.createLinearGradient(88, 88, width - 88, 212);
-  headerGrad.addColorStop(0, '#f43f5e');
-  headerGrad.addColorStop(0.55, '#fb7185');
-  headerGrad.addColorStop(1, '#fb923c');
+  headerGrad.addColorStop(0, '#9f1239');
+  headerGrad.addColorStop(0.55, '#e11d48');
+  headerGrad.addColorStop(1, '#ea580c');
   drawPopBox(ctx, 88, 88, width - 176, 124, 22, headerGrad, COLORS.ink, 4, 5);
 
+  drawMascotBadge(ctx, bipapiImg, 148, 150, 74, '#fef3c7', '🐣');
+  drawMascotBadge(ctx, birimoImg, width - 148, 150, 74, '#ffe4e6', '✨');
+
+  const headerTextMaxW = width - 416;
   ctx.textAlign = 'center';
   ctx.fillStyle = '#fef08a';
   drawFittedText(
@@ -692,9 +748,9 @@ export async function generateOmikujiImageBlob(
     `★ ${playerHeading} ★`,
     Math.round(width / 2),
     124,
-    width - 216,
-    28,
-    20,
+    headerTextMaxW,
+    26,
+    19,
     '900',
     'center'
   );
@@ -702,10 +758,10 @@ export async function generateOmikujiImageBlob(
   ctx.save();
   ctx.fillStyle = '#ffffff';
   ctx.strokeStyle = COLORS.ink;
-  ctx.lineWidth = 6.5;
-  ctx.font = `38px ${POP_DISPLAY_FONT}`;
-  ctx.strokeText('モンスターサバイバル 新年タタおみくじ大レース', Math.round(width / 2), 178, width - 216);
-  ctx.fillText('モンスターサバイバル 新年タタおみくじ大レース', Math.round(width / 2), 178, width - 216);
+  ctx.lineWidth = 7;
+  ctx.font = `36px ${POP_DISPLAY_FONT}`;
+  ctx.strokeText('モンスターサバイバル 新年タタおみくじ大レース', Math.round(width / 2), 178, headerTextMaxW);
+  ctx.fillText('モンスターサバイバル 新年タタおみくじ大レース', Math.round(width / 2), 178, headerTextMaxW);
   ctx.restore();
 
   const rarityText = String(fortune.rarity || '新春開運');
@@ -736,17 +792,6 @@ export async function generateOmikujiImageBlob(
   thumbGrad.addColorStop(0.55, '#bae6fd');
   thumbGrad.addColorStop(1, '#fbcfe8');
   drawPopBox(ctx, 120, mainY + 24, 216, mainH - 48, 20, thumbGrad, COLORS.ink, 3.5, 4);
-
-  const imageSpriteSrc = spriteSrc || resultData.spriteSrc || '';
-  const elementAsset = getAssetUrl(resolveElementAsset(resultData));
-  const itemAsset = getAssetUrl(resolveItemAsset(resultData));
-
-  const [charImg, elementImg, itemImg, doctorImg] = await Promise.all([
-    loadImageSafe(imageSpriteSrc),
-    loadImageSafe(elementAsset),
-    loadImageSafe(itemAsset),
-    loadImageSafe(CRAZY_DOCTOR_ASSET)
-  ]);
 
   if (charImg) {
     const pad = 14;
@@ -789,10 +834,10 @@ export async function generateOmikujiImageBlob(
     ctx,
     resultData.triggerText || '',
     textX,
-    mainY + 50,
+    mainY + 48,
     contentMaxW,
     25,
-    17,
+    18,
     '900',
     'left'
   );
@@ -800,24 +845,29 @@ export async function generateOmikujiImageBlob(
   const fortuneTitle = String(fortune.title || '吉');
 
   ctx.save();
-  ctx.font = `76px ${POP_DISPLAY_FONT}`;
+  let titleSize = 88;
+  ctx.font = `${titleSize}px ${POP_DISPLAY_FONT}`;
+  while (titleSize > 56 && ctx.measureText(fortuneTitle).width > contentMaxW) {
+    titleSize -= 2;
+    ctx.font = `${titleSize}px ${POP_DISPLAY_FONT}`;
+  }
   ctx.textAlign = 'left';
 
   ctx.shadowColor = 'rgba(44, 24, 16, 0.35)';
   ctx.shadowBlur = 0;
-  ctx.shadowOffsetX = 3.5;
-  ctx.shadowOffsetY = 4;
-  ctx.lineWidth = 13;
+  ctx.shadowOffsetX = 4;
+  ctx.shadowOffsetY = 4.5;
+  ctx.lineWidth = 14;
   ctx.strokeStyle = COLORS.ink;
   ctx.strokeText(fortuneTitle, textX, Math.round(mainY + 136), contentMaxW);
 
   ctx.shadowOffsetX = 0;
   ctx.shadowOffsetY = 0;
-  ctx.lineWidth = 6;
+  ctx.lineWidth = 6.5;
   ctx.strokeStyle = '#ffffff';
   ctx.strokeText(fortuneTitle, textX, Math.round(mainY + 136), contentMaxW);
 
-  ctx.fillStyle = getFortuneGradient(ctx, fortuneTitle, textX, mainY + 136, 92);
+  ctx.fillStyle = getFortuneGradient(ctx, fortuneTitle, textX, mainY + 136, 104);
   ctx.fillText(fortuneTitle, textX, Math.round(mainY + 136), contentMaxW);
   ctx.restore();
 
@@ -853,7 +903,7 @@ export async function generateOmikujiImageBlob(
 
   ctx.fillStyle = COLORS.ink;
   const skillLabel = `${resultData.element || ''}属性 / ${resultData.skill || ''}`;
-  drawFittedText(ctx, skillLabel, textX + 54, skillY, contentMaxW - 68, 22, 16, '900', 'left');
+  drawFittedText(ctx, skillLabel, textX + 54, skillY, contentMaxW - 68, 23, 17, '900', 'left');
 
   const poemBoxX = 96;
   const poemBoxY = 614;
@@ -863,7 +913,7 @@ export async function generateOmikujiImageBlob(
   drawPopBox(ctx, poemBoxX, poemBoxY, poemBoxW, poemBoxH, 22, '#f5f3ff', COLORS.ink, 3.5, 5);
 
   const poemHeadingLabel = 'クレイジー博士のポエム';
-  ctx.font = `900 24px ${POP_BODY_FONT}`;
+  ctx.font = `900 25px ${POP_BODY_FONT}`;
   const headingTextW = ctx.measureText(poemHeadingLabel).width;
   const headingY = poemBoxY + 34;
 
@@ -874,26 +924,7 @@ export async function generateOmikujiImageBlob(
     const docCx = width / 2 - totalHeadingW / 2 + docSize / 2;
     const docCy = headingY;
 
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(docCx, docCy, docSize / 2, 0, Math.PI * 2);
-    ctx.fillStyle = '#ede9fe';
-    ctx.fill();
-    ctx.clip();
-
-    const ratio = Math.max(docSize / doctorImg.width, docSize / doctorImg.height);
-    const dw = doctorImg.width * ratio;
-    const dh = doctorImg.height * ratio;
-    drawCrispImage(ctx, doctorImg, docCx - dw / 2, docCy - dh / 2, dw, dh, 'contrast(1.1) saturate(1.07)');
-    ctx.restore();
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(docCx, docCy, docSize / 2, 0, Math.PI * 2);
-    ctx.strokeStyle = '#6b21a8';
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-    ctx.restore();
+    drawMascotBadge(ctx, doctorImg, docCx, docCy, docSize, '#ede9fe', '🧪');
 
     ctx.textAlign = 'left';
     ctx.fillStyle = '#6b21a8';
@@ -913,14 +944,14 @@ export async function generateOmikujiImageBlob(
 
   ctx.textAlign = 'center';
   ctx.fillStyle = '#3b0764';
-  ctx.font = `900 29px ${POP_BODY_FONT}`;
-  const poemLines = wrapTextLines(ctx, poemBody, poemBoxW - 76).slice(0, 2);
+  ctx.font = `900 30px ${POP_BODY_FONT}`;
+  const poemLines = wrapTextLines(ctx, poemBody, poemBoxW - 92).slice(0, 2);
 
   if (poemLines.length === 1) {
-    ctx.fillText(poemLines[0], Math.round(width / 2), poemBoxY + 94, poemBoxW - 76);
+    ctx.fillText(poemLines[0], Math.round(width / 2), poemBoxY + 95, poemBoxW - 92);
   } else {
     poemLines.forEach((line, i) => {
-      ctx.fillText(line, Math.round(width / 2), Math.round(poemBoxY + 78 + i * 38), poemBoxW - 76);
+      ctx.fillText(line, Math.round(width / 2), Math.round(poemBoxY + 78 + i * 39), poemBoxW - 92);
     });
   }
 
@@ -943,7 +974,7 @@ export async function generateOmikujiImageBlob(
 
   ctx.textAlign = 'center';
   ctx.fillStyle = COLORS.ink;
-  ctx.font = `900 28px ${POP_BODY_FONT}`;
+  ctx.font = `900 29px ${POP_BODY_FONT}`;
   ctx.fillText('今年の運勢', Math.round(width / 2), sectionY + 29);
 
   let yCursor = sectionY + sectionHeaderH + 4;
@@ -967,7 +998,7 @@ export async function generateOmikujiImageBlob(
     ctx.stroke();
 
     ctx.fillStyle = it.badgeText;
-    ctx.font = `900 23px ${POP_BODY_FONT}`;
+    ctx.font = `900 24px ${POP_BODY_FONT}`;
     ctx.textAlign = 'center';
     ctx.fillText(it.label, Math.round(sectionX + 28 + badgeW / 2), Math.round(yCursor + rowHeight / 2));
 
@@ -978,8 +1009,8 @@ export async function generateOmikujiImageBlob(
       itemTextX,
       yCursor + rowHeight / 2,
       itemTextMaxW,
-      24,
-      18,
+      25,
+      19,
       '900'
     );
 
@@ -997,15 +1028,15 @@ export async function generateOmikujiImageBlob(
   drawPopBox(ctx, 96, itemBoxY, width - 192, itemBoxH, 22, itemGrad, COLORS.ink, 4, 5);
 
   ctx.fillStyle = COLORS.ink;
-  ctx.font = `900 22px ${POP_BODY_FONT}`;
+  ctx.font = `900 23px ${POP_BODY_FONT}`;
   ctx.textAlign = 'center';
   ctx.fillText('✦ 開運アイテム ✦', Math.round(width / 2), itemBoxY + 29);
 
   const itemName = String(fortune.itemName || '');
-  const iconSize = 40;
+  const iconSize = 42;
   const gap = 14;
 
-  ctx.font = `900 32px ${POP_BODY_FONT}`;
+  ctx.font = `900 34px ${POP_BODY_FONT}`;
   const maxInnerW = 816;
   const maxTextW = maxInnerW - iconSize - gap;
   const textW = Math.min(ctx.measureText(itemName).width, maxTextW);
@@ -1023,24 +1054,24 @@ export async function generateOmikujiImageBlob(
   }
 
   ctx.fillStyle = COLORS.ink;
-  drawFittedText(ctx, itemName, startX + iconSize + gap, centerY, maxTextW, 32, 23, '900', 'left');
+  drawFittedText(ctx, itemName, startX + iconSize + gap, centerY, maxTextW, 34, 24, '900', 'left');
 
   const footerY = height - 104;
   const rankSummary = buildTopRankSummary(finishOrder);
 
   if (rankSummary) {
     ctx.save();
-    ctx.font = `900 21px ${POP_BODY_FONT}`;
+    ctx.font = `900 22px ${POP_BODY_FONT}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = COLORS.muted;
-    drawFittedText(ctx, rankSummary, 96, footerY, 610, 21, 16, '900', 'left');
+    drawFittedText(ctx, rankSummary, 96, footerY, 610, 22, 17, '900', 'left');
     ctx.restore();
   }
 
   if (creditText) {
     ctx.save();
-    ctx.font = `900 21px ${POP_BODY_FONT}`;
+    ctx.font = `900 22px ${POP_BODY_FONT}`;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = COLORS.muted;
