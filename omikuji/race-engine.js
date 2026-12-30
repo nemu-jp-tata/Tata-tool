@@ -244,11 +244,18 @@ export function createRaceEngine(
     state.particles = [];
     state.floatingTexts = [];
     state.trackFlashes = [];
+    state.kagamimochiBarrier = {
+      active: false,
+      x: state.trackLength - 45,
+      lane: 0,
+      life: 0,
+      maxLife: 2.0
+    };
 
     state.slowMoFactor = 1.0;
     state.commentaryCooldown = 0;
 
-    const dramaChancePerRace = 0.22;
+    const dramaChancePerRace = 0.28;
     state.dramaScheduled = Math.random() < dramaChancePerRace;
     state.dramaTriggered = false;
     state.guaranteedWinnerId = null;
@@ -387,6 +394,13 @@ export function createRaceEngine(
       state.commentaryCooldown = Math.max(0, state.commentaryCooldown - dt);
     }
 
+    if (state.kagamimochiBarrier?.active) {
+      state.kagamimochiBarrier.life = Math.max(0, state.kagamimochiBarrier.life - dt);
+      if (state.kagamimochiBarrier.life <= 0) {
+        state.kagamimochiBarrier.active = false;
+      }
+    }
+
     let leaderX = -Infinity;
     let activeCount = 0;
     for (let i = 0; i < racers.length; i++) {
@@ -422,9 +436,48 @@ export function createRaceEngine(
 
       if (gap >= 22) {
         const roll = Math.random();
-        const allowThunderOnOshi = !isOshiRacer(frontRunner) || (state.streak?.current || 0) === 0;
+        const allowHazardOnOshi = !isOshiRacer(frontRunner) || (state.streak?.current || 0) === 0;
 
-        if (roll < 0.48 && allowThunderOnOshi) {
+        if (roll < 0.38 && allowHazardOnOshi) {
+          state.dramaTriggered = true;
+
+          const barrierX = Math.min(state.trackLength - 18, frontRunner.x + 14);
+          state.kagamimochiBarrier = {
+            active: true,
+            x: barrierX,
+            lane: frontRunner.lane,
+            life: 2.1,
+            maxLife: 2.1
+          };
+
+          frontRunner.stateEffect = 'MOCHI';
+          frontRunner.effectTimer = 1.0;
+          triggerRacerMotion(frontRunner, 'RECOIL', 0.8, { pullMeters: 16 });
+
+          state.screenShake = {
+            active: true,
+            intensity: 16,
+            remaining: 0.38,
+            duration: 0.38
+          };
+
+          playSound('playTrap');
+          spawnTrackFlash(barrierX, frontRunner.lane, '#ffffff', 0.5, 'MOCHI');
+          spawnFloatingText(frontRunner.x, frontRunner.lane, '🍡 巨大鏡餅でボヨヨン！！', '#fde68a');
+          spawnParticles(barrierX, frontRunner.lane, '#ffffff', 14);
+          cutin.showMidRaceCutin(
+            `<span>🍡 ゴール前に巨大鏡餅バリア！「${escapeHtml(frontRunner.name)}」がボヨヨン弾かれた！</span>`,
+            'brake',
+            1050
+          );
+          updateCommentary(
+            `<span>🍡</span><span>ゴール直前に巨大鏡餅バリアが出現！「${escapeHtml(frontRunner.name)}」が弾かれて大混戦！</span>`,
+            2.2
+          );
+          return;
+        }
+
+        if (roll < 0.66 && allowHazardOnOshi) {
           state.dramaTriggered = true;
 
           frontRunner.stateEffect = 'THUNDER_STUN';
@@ -459,7 +512,7 @@ export function createRaceEngine(
         } else {
           state.dramaTriggered = true;
 
-          if (roll < 0.72) {
+          if (roll < 0.84) {
             const nonOshiCandidates = sortedActive.filter((r, idx) => idx > 0 && !isOshiRacer(r));
             const challenger = nonOshiCandidates.length > 0
               ? nonOshiCandidates[Math.floor(Math.random() * nonOshiCandidates.length)]
