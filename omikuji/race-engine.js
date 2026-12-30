@@ -163,7 +163,7 @@ export function createRaceEngine(
     } else if (racer.motionType === 'SPIN') {
       const eased = smoothstep(0, 1, progress);
       racer.spinAngle = eased * Math.PI * 2 * (racer.spinTurns || 1);
-      racer.jumpHeight = Math.sin(progress * Math.PI) * 0.45;
+      racer.jumpHeight = Math.sin(progress * Math.PI) * (racer.jumpPeak || 0.75);
     } else if (racer.motionType === 'RECOIL') {
       racer.jumpHeight = Math.sin(progress * Math.PI) * 0.15;
     }
@@ -190,6 +190,20 @@ export function createRaceEngine(
         size: 4 + Math.random() * 4
       });
     }
+  }
+
+  function spawnTrackFlash(meterX, lane, color, maxLife = 0.45, type = 'DEFAULT') {
+    if (!Array.isArray(state.trackFlashes)) {
+      state.trackFlashes = [];
+    }
+    state.trackFlashes.push({
+      x: meterX,
+      lane,
+      color,
+      life: maxLife,
+      maxLife,
+      type
+    });
   }
 
   function spawnFloatingText(meterX, lane, text, color) {
@@ -229,11 +243,12 @@ export function createRaceEngine(
 
     state.particles = [];
     state.floatingTexts = [];
+    state.trackFlashes = [];
 
     state.slowMoFactor = 1.0;
     state.commentaryCooldown = 0;
 
-    const dramaChancePerRace = 0.12;
+    const dramaChancePerRace = 0.22;
     state.dramaScheduled = Math.random() < dramaChancePerRace;
     state.dramaTriggered = false;
     state.guaranteedWinnerId = null;
@@ -395,8 +410,8 @@ export function createRaceEngine(
       !state.dramaTriggered &&
       state.racersFinishedCount === 0 &&
       activeCount >= 2 &&
-      leaderX >= 780 &&
-      leaderX < state.trackLength - 20
+      leaderX >= state.trackLength - 135 &&
+      leaderX < state.trackLength - 35
     ) {
       const sortedActive = racers
         .filter(r => !r.finished)
@@ -405,13 +420,46 @@ export function createRaceEngine(
       const lastRunner = sortedActive[sortedActive.length - 1];
       const gap = frontRunner.x - lastRunner.x;
 
-      if (gap >= 35) {
+      if (gap >= 22) {
+        const roll = Math.random();
+        const allowThunderOnOshi = !isOshiRacer(frontRunner) || (state.streak?.current || 0) === 0;
+
+        if (roll < 0.48 && allowThunderOnOshi) {
+          state.dramaTriggered = true;
+
+          frontRunner.stateEffect = 'THUNDER_STUN';
+          frontRunner.effectTimer = 0.72;
+          triggerRacerMotion(frontRunner, 'RECOIL', 0.45, { pullMeters: 4 });
+
+          state.screenShake = {
+            active: true,
+            intensity: 18,
+            remaining: 0.36,
+            duration: 0.36
+          };
+
+          playSound('playTrap');
+          spawnTrackFlash(frontRunner.x, frontRunner.lane, '#fde047', 0.55, 'THUNDER');
+          spawnFloatingText(frontRunner.x, frontRunner.lane, '⚡ ゴール直前落雷停止！！', '#fef08a');
+          spawnParticles(frontRunner.x, frontRunner.lane, '#facc15', 14);
+          cutin.showMidRaceCutin(
+            `<span>⚡ ゴール直前で落雷直撃！「${escapeHtml(frontRunner.name)}」ビリビリ停止！！</span>`,
+            'brake',
+            1050
+          );
+          updateCommentary(
+            `<span>⚡</span><span>ゴール直前で「${escapeHtml(frontRunner.name)}」に落雷！一瞬の停止で後続が一気に迫る！</span>`,
+            2.2
+          );
+          return;
+        }
+
         if (isOshiRacer(frontRunner)) {
           state.dramaTriggered = true;
         } else {
           state.dramaTriggered = true;
 
-          if (Math.random() < 0.35) {
+          if (roll < 0.72) {
             const nonOshiCandidates = sortedActive.filter((r, idx) => idx > 0 && !isOshiRacer(r));
             const challenger = nonOshiCandidates.length > 0
               ? nonOshiCandidates[Math.floor(Math.random() * nonOshiCandidates.length)]
@@ -423,7 +471,7 @@ export function createRaceEngine(
 
             challenger.stateEffect = 'SUPER_SURGE';
             challenger.effectTimer = 999;
-            triggerRacerMotion(challenger, 'JUMP', 0.85, { jumpPeak: 1.35 });
+            triggerRacerMotion(challenger, 'SPIN', 1.05, { spinTurns: 2, jumpPeak: 1.35 });
             lockFirstPlaceToRacer(challenger.id);
 
             playSound('playTrap');
@@ -447,7 +495,7 @@ export function createRaceEngine(
 
             surgeTarget.stateEffect = 'SUPER_SURGE';
             surgeTarget.effectTimer = 999;
-            triggerRacerMotion(surgeTarget, 'SPIN', 0.9, { spinTurns: 2, jumpPeak: 1.2 });
+            triggerRacerMotion(surgeTarget, 'SPIN', 1.1, { spinTurns: 3, jumpPeak: 1.25 });
             lockFirstPlaceToRacer(surgeTarget.id);
 
             playSound('playBoost');
@@ -493,7 +541,12 @@ export function createRaceEngine(
         r.effectTimer -= effectiveDt;
         if (r.effectTimer <= 0) {
           r.effectTimer = 0;
+          const wasStun = r.stateEffect === 'THUNDER_STUN';
           r.stateEffect = null;
+          if (wasStun) {
+            triggerRacerMotion(r, 'JUMP', 0.55, { jumpPeak: 0.9 });
+            spawnFloatingText(r.x, r.lane, '⚡ 復帰ダッシュ！', '#fef08a');
+          }
         }
       }
 
@@ -507,9 +560,13 @@ export function createRaceEngine(
       const boostChance = Math.max(0.05, (isOshi ? 0.37 : 0.25) + boostBonus) * effectiveDt;
 
       if (!r.stateEffect && r.id !== state.guaranteedWinnerId && Math.random() < boostChance) {
+        const doSpin = Math.random() < 0.45;
         r.stateEffect = 'T3_BOOST';
         r.effectTimer = 1.25;
-        triggerRacerMotion(r, 'JUMP', 0.65, { jumpPeak: 1.0 });
+        triggerRacerMotion(r, doSpin ? 'SPIN' : 'JUMP', doSpin ? 0.85 : 0.65, {
+          spinTurns: doSpin ? 1 : 0,
+          jumpPeak: 1.05
+        });
         playSound('playBoost');
         spawnFloatingText(r.x, r.lane, `🎍${r.skill}！`, '#fef08a');
         spawnParticles(r.x, r.lane, r.color, 10);
@@ -544,7 +601,7 @@ export function createRaceEngine(
             r.stateEffect = 'T3_BOOST';
             r.effectTimer = 0.85;
           }
-          triggerRacerMotion(r, 'JUMP', 0.55, { jumpPeak: 0.95 });
+          triggerRacerMotion(r, 'SPIN', 0.72, { spinTurns: 1, jumpPeak: 0.95 });
           playSound('playBoost');
           spawnFloatingText(r.x, r.lane, `${r.elementIcon || '⚡'}相性◎！${r.element}→${advantageTarget.element}`, '#bbf7d0');
           spawnParticles(r.x, r.lane, r.color || '#38bdf8', 8);
@@ -562,7 +619,9 @@ export function createRaceEngine(
 
       let currentSpeed = r.baseSpeed + catchupBonus + oshiBonus + randomSwing + elementMatchDelta;
 
-      if (r.stateEffect === 'SUPER_SURGE') {
+      if (r.stateEffect === 'THUNDER_STUN') {
+        currentSpeed = 0;
+      } else if (r.stateEffect === 'SUPER_SURGE') {
         const aheadGap = guaranteedWinner
           ? Math.max(0, maxOtherAheadX - r.x)
           : 0;
@@ -580,7 +639,7 @@ export function createRaceEngine(
         currentSpeed *= 0.57;
       }
 
-      r.speed = Math.max(18, currentSpeed);
+      r.speed = r.stateEffect === 'THUNDER_STUN' ? 0 : Math.max(18, currentSpeed);
       r.x += r.speed * effectiveDt;
 
       if (guaranteedWinner && r.id !== guaranteedWinner.id && !guaranteedWinner.finished && r.x >= state.trackLength) {
@@ -600,7 +659,7 @@ export function createRaceEngine(
             r.effectTimer = 0;
           }
           r.shieldCharges = 1;
-          triggerRacerMotion(r, 'JUMP', 0.5, { jumpPeak: 0.75 });
+          triggerRacerMotion(r, 'SPIN', 0.65, { spinTurns: 1, jumpPeak: 0.8 });
           playSound('playBoost');
           spawnFloatingText(r.x, r.lane, '🧧お守りガード付与！', '#a7f3d0');
           spawnParticles(r.x, r.lane, '#34d399', 10);
@@ -640,8 +699,8 @@ export function createRaceEngine(
           r.effectTimer = (resolvedEffect === 'T3_BOOST' ? 1.4 : 1.05) * durationScale;
 
           if (resolvedEffect === 'T3_BOOST') {
-            triggerRacerMotion(r, obs.effect === 'RANDOM_DARUMA' ? 'SPIN' : 'JUMP', 0.7, {
-              spinTurns: 1,
+            triggerRacerMotion(r, 'SPIN', 0.8, {
+              spinTurns: obs.effect === 'RANDOM_DARUMA' ? 2 : 1,
               jumpPeak: 1.05
             });
             playSound('playBoost');
@@ -671,7 +730,7 @@ export function createRaceEngine(
         }
 
         if (r.finishRank === 1) {
-          triggerRacerMotion(r, 'SPIN', 0.95, { spinTurns: 2, jumpPeak: 1.15 });
+          triggerRacerMotion(r, 'SPIN', 1.15, { spinTurns: 3, jumpPeak: 1.2 });
           playSound('playTaiko', 145, 0.4);
           spawnFloatingText(r.x, r.lane, '👑 1着ゴール！！', '#fde047');
           updateCommentary(`<span>🎉</span><span>1位は「${escapeHtml(r.name)}」！開運神社ゲートを突破！</span>`, 2.5);
