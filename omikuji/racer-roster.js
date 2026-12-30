@@ -413,7 +413,7 @@ export function createRacerRoster(state, dom, renderer) {
     let label = '';
 
     if (r.finished && r.finishRank) {
-      key = `rank-${r.finishRank}`;
+      key = `rank-${r.finishRank}${r.pinballActive ? '-pb' : ''}`;
       className =
         'absolute -top-4 left-1/2 -translate-x-1/2 text-[9px] sm:text-[11px] font-pop-title px-1.5 py-0.5 rounded-full border border-[#2c1810] whitespace-nowrap z-20 inline-flex items-center gap-0.5 ' +
         (r.finishRank === 1
@@ -422,9 +422,9 @@ export function createRacerRoster(state, dom, renderer) {
 
       if (r.finishRank === 1) {
         icon = ['emoji_crown.webp', '👑', 'w-3 h-3'];
-        label = '1位！';
+        label = r.pinballActive ? '1位！🎱' : '1位！';
       } else {
-        label = `${r.finishRank}位`;
+        label = r.pinballActive ? `${r.finishRank}位🎱` : `${r.finishRank}位`;
       }
     } else if (r.stateEffect === 'THUNDER_STUN') {
       key = 'thunder-stun';
@@ -586,6 +586,35 @@ export function createRacerRoster(state, dom, renderer) {
     state.racers.forEach(r => {
       if (!r.domEl) return;
 
+      const unzoomedPx = baseCharPx * (r.scale || 1.0);
+
+      // ゴール後ピンボール暴走中
+      if (r.pinballActive) {
+        if (r.domEl.style.display !== 'flex') r.domEl.style.display = 'flex';
+        if (r.domEl.style.zIndex !== '45') r.domEl.style.zIndex = '45';
+
+        const scaledPx = unzoomedPx;
+        const wrapperWidth = Math.max(116, Math.round(scaledPx * 2.1));
+        r.domEl.style.width = `${wrapperWidth}px`;
+        r.domEl.style.marginLeft = `${-Math.round(wrapperWidth / 2)}px`;
+
+        const px = Number(r.pinballX) || 0;
+        const py = (Number(r.pinballY) || 0) - scaledPx * 0.5;
+        r.domEl.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0)`;
+
+        const width = `${scaledPx.toFixed(1)}px`;
+        if (r.imgEl.style.width !== width) r.imgEl.style.width = width;
+        if (r.imgEl.style.height !== width) r.imgEl.style.height = width;
+
+        const flipScale = r.flipX ? -1 : 1;
+        const deg = (((Number(r.pinballAngle) || 0) * 180) / Math.PI).toFixed(1);
+        r.imgEl.style.transform = `scaleX(${flipScale}) rotate(${deg}deg)`;
+
+        updateNamePlate(r);
+        updateRacerBadge(r);
+        return;
+      }
+
       const duelOffset = duelActive ? (duel.offsets?.[r.id] || { dx: 0, dy: 0 }) : { dx: 0, dy: 0 };
       const recoilVisualOffset = (r.recoilRemaining || 0) > 0 ? -Math.min(18, (r.recoilRemaining || 0) * 1.4) : 0;
       const isStunned = r.stateEffect === 'THUNDER_STUN' || r.stateEffect === 'PITFALL_DROP';
@@ -598,7 +627,6 @@ export function createRacerRoster(state, dom, renderer) {
         trackHeight / 2 +
         (r.lane - (state.racers.length - 1) / 2) * laneHeight * laneSpacing;
 
-      const unzoomedPx = baseCharPx * (r.scale || 1.0);
       const jumpPx = (Number(r.jumpHeight) || 0) * laneHeight * 0.62;
       let screenY = laneCenterY - unzoomedPx * 0.5 - jumpPx + stunJitterY;
       const minY = trackTop - 16;
@@ -1003,6 +1031,15 @@ export function createRacerRoster(state, dom, renderer) {
         elementMatchCooldown: 2.2 + Math.random() * 1.8,
         finished: false,
         finishRank: null,
+
+        pinballActive: false,
+        pinballX: 0,
+        pinballY: 0,
+        pinballVx: 0,
+        pinballVy: 0,
+        pinballAngle: 0,
+        pinballSpinSpeed: 0,
+        pinballBounces: 0,
 
         domEl: null,
         imgEl: null,
