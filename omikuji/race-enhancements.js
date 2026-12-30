@@ -45,17 +45,30 @@ export function createRaceEnhancements(STATE, DOM, sound) {
     }
   }
 
+  function spawnTrackFlash(meterX, lane, color, maxLife = 0.5, type = 'FESTIVAL') {
+    if (!Array.isArray(STATE.trackFlashes)) return;
+    STATE.trackFlashes.push({
+      x: meterX,
+      lane,
+      color,
+      life: maxLife,
+      maxLife,
+      type
+    });
+  }
+
   function applyRacerBoost(racer, amount, label, color) {
     if (!racer || racer.finished) return;
     racer.speed = (racer.speed || 1) + amount;
     racer.stateEffect = 'T3_BOOST';
-    racer.effectTimer = Math.max(racer.effectTimer || 0, 1.15);
+    racer.effectTimer = Math.max(racer.effectTimer || 0, 1.2);
     racer.motionType = 'JUMP';
-    racer.motionDuration = 0.68;
-    racer.motionTimer = 0.68;
-    racer.jumpPeak = 1.15;
+    racer.motionDuration = 0.72;
+    racer.motionTimer = 0.72;
+    racer.jumpPeak = 1.2;
     spawnFloatingText(racer, label, color);
-    spawnBurstParticles(racer.x || 120, racer.lane ?? 0, 10);
+    spawnBurstParticles(racer.x || 120, racer.lane ?? 0, 12);
+    spawnTrackFlash(racer.x || 120, racer.lane ?? 0, 'rgba(250, 204, 21, 0.45)', 0.5, 'BOOST');
   }
 
   function applyRacerSlow(racer, amount, label) {
@@ -68,6 +81,7 @@ export function createRaceEnhancements(STATE, DOM, sound) {
     racer.motionTimer = 0.65;
     racer.recoilRemaining = Math.max(racer.recoilRemaining || 0, 9);
     spawnFloatingText(racer, label, '#fda4af');
+    spawnTrackFlash(racer.x || 120, racer.lane ?? 0, 'rgba(251, 113, 133, 0.42)', 0.45, 'MOCHI');
   }
 
   function triggerMilestoneEvent(distance) {
@@ -147,7 +161,7 @@ export function createRaceEnhancements(STATE, DOM, sound) {
     const leader = sorted[0];
     const leadMeters = Math.min(
       trackLength,
-      Math.max(0, Math.floor(((leader?.x || 0) / Math.max(1, viewWidth || 800)) * trackLength))
+      Math.max(0, Math.floor(leader?.x || 0))
     );
 
     if (leader && leader.id !== lastLeadId && leadMeters > 80 && leadMeters < trackLength - 60) {
