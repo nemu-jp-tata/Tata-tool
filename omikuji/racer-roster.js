@@ -18,6 +18,28 @@ const ELEMENT_ADVANTAGE = Object.freeze({
   雷: '水'
 });
 
+const BOOST_EFFECTS = new Set([
+  'T3_BOOST',
+  'SUPER_SURGE',
+  'PACK_BURST',
+  'SHINY_AURA',
+  'PANIC_DASH',
+  'COIN_SHOWER',
+  'ROYAL_SURGE',
+  'HAGOITA_SMASH',
+  'KOMA_DRIFT',
+  'NEKO_FEVER',
+  'KITE_GALE',
+  'ENERGY_OVERDRIVE'
+]);
+
+const FREEZE_LIKE_EFFECTS = new Set([
+  'FREEZE',
+  'BRAKE',
+  'THUNDER_STUN',
+  'PITFALL_DROP'
+]);
+
 const ELEMENT_CARD_THEMES = Object.freeze({
   草: {
     cardBg: 'linear-gradient(180deg, #f0fdf4 0%, #fffdf7 42%, #dcfce7 100%)',
@@ -409,6 +431,16 @@ export function createRacerRoster(state, dom, renderer) {
       className =
         'absolute -top-4 left-1/2 -translate-x-1/2 text-[8.5px] sm:text-[10px] font-extrabold bg-yellow-300 text-[#2c1810] border border-[#2c1810] px-1.5 py-0.5 rounded-full whitespace-nowrap z-20 inline-flex items-center gap-0.5';
       label = '⚡落雷ビリビリ停止！';
+    } else if (r.stateEffect === 'PITFALL_DROP') {
+      key = 'pitfall-drop';
+      className =
+        'absolute -top-4 left-1/2 -translate-x-1/2 text-[8.5px] sm:text-[10px] font-extrabold bg-slate-700 text-white border border-[#2c1810] px-1.5 py-0.5 rounded-full whitespace-nowrap z-20 inline-flex items-center gap-0.5';
+      label = '🕳️落とし穴ズボッ！';
+    } else if (r.stateEffect === 'BANANA_SLIP') {
+      key = 'banana-slip';
+      className =
+        'absolute -top-4 left-1/2 -translate-x-1/2 text-[8.5px] sm:text-[10px] font-extrabold bg-yellow-200 text-[#2c1810] border border-[#2c1810] px-1.5 py-0.5 rounded-full whitespace-nowrap z-20 inline-flex items-center gap-0.5';
+      label = '🍌バナナでクルッ！';
     } else if (r.stateEffect === 'BRAKE') {
       key = 'brake';
       className =
@@ -420,6 +452,66 @@ export function createRacerRoster(state, dom, renderer) {
         'absolute -top-4 left-1/2 -translate-x-1/2 text-[8.5px] sm:text-[10px] font-extrabold bg-orange-400 text-[#2c1810] border border-[#2c1810] px-1.5 py-0.5 rounded-full whitespace-nowrap z-20 inline-flex items-center gap-0.5';
       icon = ['emoji_fire.webp', '🔥', 'w-3 h-3'];
       label = '爆走ごぼう抜き！！';
+    } else if (r.stateEffect === 'PACK_BURST') {
+      key = 'pack-burst';
+      className =
+        'absolute -top-4 left-1/2 -translate-x-1/2 text-[8.5px] sm:text-[10px] font-extrabold bg-rose-300 text-[#2c1810] border border-[#2c1810] px-1.5 py-0.5 rounded-full whitespace-nowrap z-20 inline-flex items-center gap-0.5';
+      icon = ['envelope', '🧧', 'w-3 h-3'];
+      label = 'パック炸裂！';
+    } else if (r.stateEffect === 'SHINY_AURA') {
+      key = 'shiny-aura';
+      className =
+        'absolute -top-4 left-1/2 -translate-x-1/2 text-[8.5px] sm:text-[10px] font-extrabold bg-orange-200 text-[#2c1810] border border-[#2c1810] px-1.5 py-0.5 rounded-full whitespace-nowrap z-20 inline-flex items-center gap-0.5';
+      icon = ['tangerine', '🍊', 'w-3 h-3'];
+      label = 'ピカピカ覚醒！';
+    } else if (r.stateEffect === 'PANIC_DASH') {
+      key = 'panic-dash';
+      className =
+        'absolute -top-4 left-1/2 -translate-x-1/2 text-[8.5px] sm:text-[10px] font-extrabold bg-purple-300 text-[#2c1810] border border-[#2c1810] px-1.5 py-0.5 rounded-full whitespace-nowrap z-20 inline-flex items-center gap-0.5';
+      icon = ['lion', '🦁', 'w-3 h-3'];
+      label = 'パニック走！';
+    } else if (r.stateEffect === 'COIN_SHOWER') {
+      key = 'coin-shower';
+      className =
+        'absolute -top-4 left-1/2 -translate-x-1/2 text-[8.5px] sm:text-[10px] font-extrabold bg-yellow-300 text-[#2c1810] border border-[#2c1810] px-1.5 py-0.5 rounded-full whitespace-nowrap z-20 inline-flex items-center gap-0.5';
+      icon = ['coin', '🪙', 'w-3 h-3'];
+      label = 'コインシャワー！';
+    } else if (r.stateEffect === 'ROYAL_SURGE') {
+      key = 'royal-surge';
+      className =
+        'absolute -top-4 left-1/2 -translate-x-1/2 text-[8.5px] sm:text-[10px] font-extrabold bg-amber-300 text-[#2c1810] border border-[#2c1810] px-1.5 py-0.5 rounded-full whitespace-nowrap z-20 inline-flex items-center gap-0.5';
+      icon = ['crown', '👑', 'w-3 h-3'];
+      label = '王冠フィーバー！';
+    } else if (r.stateEffect === 'HAGOITA_SMASH') {
+      key = 'hagoita-smash';
+      className =
+        'absolute -top-4 left-1/2 -translate-x-1/2 text-[8.5px] sm:text-[10px] font-extrabold bg-pink-300 text-[#2c1810] border border-[#2c1810] px-1.5 py-0.5 rounded-full whitespace-nowrap z-20 inline-flex items-center gap-0.5';
+      icon = ['hagoita', '🏓', 'w-3 h-3'];
+      label = '羽子板大跳躍！';
+    } else if (r.stateEffect === 'KOMA_DRIFT') {
+      key = 'koma-drift';
+      className =
+        'absolute -top-4 left-1/2 -translate-x-1/2 text-[8.5px] sm:text-[10px] font-extrabold bg-teal-300 text-[#2c1810] border border-[#2c1810] px-1.5 py-0.5 rounded-full whitespace-nowrap z-20 inline-flex items-center gap-0.5';
+      icon = ['koma', '🌀', 'w-3 h-3'];
+      label = 'コマドリフト！';
+    } else if (r.stateEffect === 'NEKO_FEVER') {
+      key = 'neko-fever';
+      className =
+        'absolute -top-4 left-1/2 -translate-x-1/2 text-[8.5px] sm:text-[10px] font-extrabold bg-rose-200 text-[#2c1810] border border-[#2c1810] px-1.5 py-0.5 rounded-full whitespace-nowrap z-20 inline-flex items-center gap-0.5';
+      icon = ['luckyCat', '🐱', 'w-3 h-3'];
+      label = '招き猫フィーバー！';
+    } else if (r.stateEffect === 'KITE_GALE') {
+      key = 'kite-gale';
+      className =
+        'absolute -top-4 left-1/2 -translate-x-1/2 text-[8.5px] sm:text-[10px] font-extrabold bg-sky-200 text-[#2c1810] border border-[#2c1810] px-1.5 py-0.5 rounded-full whitespace-nowrap z-20 inline-flex items-center gap-0.5';
+      icon = ['kite', '🪁', 'w-3 h-3'];
+      label = 'たこ揚げ突風！';
+    } else if (r.stateEffect === 'ENERGY_OVERDRIVE') {
+      key = 'energy-overdrive';
+      className =
+        'absolute -top-4 left-1/2 -translate-x-1/2 text-[8.5px] sm:text-[10px] font-extrabold bg-emerald-300 text-[#2c1810] border border-[#2c1810] px-1.5 py-0.5 rounded-full whitespace-nowrap z-20 inline-flex items-center gap-0.5';
+      icon = ['cans', '🥫', 'w-3 h-3'];
+      label = 'エナドリ突破！';
     } else if (r.stateEffect === 'FREEZE') {
       key = 'freeze';
       className =
@@ -496,8 +588,9 @@ export function createRacerRoster(state, dom, renderer) {
 
       const duelOffset = duelActive ? (duel.offsets?.[r.id] || { dx: 0, dy: 0 }) : { dx: 0, dy: 0 };
       const recoilVisualOffset = (r.recoilRemaining || 0) > 0 ? -Math.min(18, (r.recoilRemaining || 0) * 1.4) : 0;
-      const stunJitterX = r.stateEffect === 'THUNDER_STUN' ? (Math.random() - 0.5) * 9 : 0;
-      const stunJitterY = r.stateEffect === 'THUNDER_STUN' ? (Math.random() - 0.5) * 5 : 0;
+      const isStunned = r.stateEffect === 'THUNDER_STUN' || r.stateEffect === 'PITFALL_DROP';
+      const stunJitterX = isStunned ? (Math.random() - 0.5) * 9 : 0;
+      const stunJitterY = isStunned ? (Math.random() - 0.5) * 5 : 0;
 
       let screenX = renderer.meterToScreenX(r.x) + 18 + recoilVisualOffset + stunJitterX;
       const laneCenterY =
@@ -527,7 +620,7 @@ export function createRacerRoster(state, dom, renderer) {
 
       if (r.domEl.style.display !== 'flex') r.domEl.style.display = 'flex';
 
-      const isBoosting = r.stateEffect === 'T3_BOOST' || r.stateEffect === 'SUPER_SURGE';
+      const isBoosting = BOOST_EFFECTS.has(r.stateEffect);
       const isOshi = r.id === state.selectedOshiId;
       const zIndex = isBoosting ? 30 : (r.finished ? 25 : (isOshi ? 20 : 10 + (r.lane || 0)));
       if (r.domEl.style.zIndex !== String(zIndex)) r.domEl.style.zIndex = String(zIndex);
@@ -571,14 +664,8 @@ export function createRacerRoster(state, dom, renderer) {
       if (r._displayCache.imageClassKey !== imageClassKey) {
         r.imgEl.dataset.shielded = hasShield ? 'true' : 'false';
         r.imgEl.classList.toggle('blend-remove-black', !!r.removeBlackBg);
-        r.imgEl.classList.toggle(
-          'aura-t3',
-          r.stateEffect === 'T3_BOOST' || r.stateEffect === 'SUPER_SURGE'
-        );
-        r.imgEl.classList.toggle(
-          'state-frozen',
-          r.stateEffect === 'FREEZE' || r.stateEffect === 'BRAKE' || r.stateEffect === 'THUNDER_STUN'
-        );
+        r.imgEl.classList.toggle('aura-t3', BOOST_EFFECTS.has(r.stateEffect));
+        r.imgEl.classList.toggle('state-frozen', FREEZE_LIKE_EFFECTS.has(r.stateEffect));
         r.imgEl.classList.toggle('state-mochi', r.stateEffect === 'MOCHI');
         r._displayCache.imageClassKey = imageClassKey;
       }
