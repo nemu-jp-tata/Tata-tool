@@ -7,6 +7,48 @@ const ELEMENT_ADVANTAGE = Object.freeze({
   雷: '水'
 });
 
+const EFFECT_SPEED_MULTIPLIER = Object.freeze({
+  T3_BOOST: 1.42,
+  PACK_BURST: 1.46,
+  SHINY_AURA: 1.52,
+  PANIC_DASH: 1.64,
+  COIN_SHOWER: 1.48,
+  ROYAL_SURGE: 1.68,
+  HAGOITA_SMASH: 1.72,
+  KOMA_DRIFT: 1.56,
+  NEKO_FEVER: 1.58,
+  KITE_GALE: 1.62,
+  ENERGY_OVERDRIVE: 1.82,
+  FREEZE: 0.4,
+  MOCHI: 0.4,
+  BANANA_SLIP: 0.28,
+  PITFALL_DROP: 0.0
+});
+
+const NEGATIVE_EFFECTS = new Set([
+  'FREEZE',
+  'MOCHI',
+  'BANANA_SLIP',
+  'PITFALL_DROP',
+  'BRAKE',
+  'THUNDER_STUN'
+]);
+
+const BOOST_LIKE_EFFECTS = new Set([
+  'T3_BOOST',
+  'SUPER_SURGE',
+  'PACK_BURST',
+  'SHINY_AURA',
+  'PANIC_DASH',
+  'COIN_SHOWER',
+  'ROYAL_SURGE',
+  'HAGOITA_SMASH',
+  'KOMA_DRIFT',
+  'NEKO_FEVER',
+  'KITE_GALE',
+  'ENERGY_OVERDRIVE'
+]);
+
 function clamp01(value) {
   if (!Number.isFinite(value)) return 0;
   return Math.max(0, Math.min(1, value));
@@ -223,6 +265,239 @@ export function createRaceEngine(
       maxLife: 1.65,
       offsetY: -10
     });
+  }
+
+  function resolveObstacleFestivalEffect(r, obs) {
+    const hazardResist = r.conditionMods?.hazardResist ?? 0;
+    const resistScale = Math.max(0.65, 1.0 - hazardResist);
+
+    switch (obs.effect) {
+      case 'PACK_BURST':
+        return {
+          effect: 'PACK_BURST',
+          duration: 1.35,
+          label: '🧧 お年玉パック炸裂！＋加速！',
+          color: '#fde047',
+          particleColor: '#f43f5e',
+          flashColor: 'rgba(251, 113, 133, 0.48)',
+          motion: 'JUMP',
+          motionOpts: { jumpPeak: 1.2 },
+          sound: 'playBoost',
+          commentary: `<span>🧧</span><span>${escapeHtml(r.name)} がお年玉パックを爆開！大歓声で加速！</span>`
+        };
+
+      case 'SHINY_AURA':
+        r.shieldCharges = Math.max(r.shieldCharges || 0, 1);
+        return {
+          effect: 'SHINY_AURA',
+          duration: 1.6,
+          label: '🍊 ピカピカ覚醒＋ガード！',
+          color: '#fef08a',
+          particleColor: '#fb923c',
+          flashColor: 'rgba(250, 204, 21, 0.52)',
+          motion: 'SPIN',
+          motionOpts: { spinTurns: 1, jumpPeak: 1.05 },
+          sound: 'playBoost',
+          commentary: `<span>🍊</span><span>${escapeHtml(r.name)} がピカピカの実で覚醒＆お守りオーラ！</span>`
+        };
+
+      case 'PANIC_DASH':
+        return {
+          effect: 'PANIC_DASH',
+          duration: 1.5,
+          label: '🦁 ゾンビ襲来！パニック爆走！',
+          color: '#f5d0fe',
+          particleColor: '#a855f7',
+          flashColor: 'rgba(168, 85, 247, 0.45)',
+          motion: 'SPIN',
+          motionOpts: { spinTurns: 2, jumpPeak: 1.15 },
+          sound: 'playBoost',
+          commentary: `<span>🦁</span><span>コースにゾンビ出現！${escapeHtml(r.name)} が悲鳴の猛ダッシュ！</span>`
+        };
+
+      case 'COIN_SHOWER':
+        return {
+          effect: 'COIN_SHOWER',
+          duration: 1.4,
+          label: '🪙 黄金コインシャワー！',
+          color: '#fde047',
+          particleColor: '#facc15',
+          flashColor: 'rgba(250, 204, 21, 0.5)',
+          motion: 'JUMP',
+          motionOpts: { jumpPeak: 1.1 },
+          sound: 'playBoost',
+          commentary: `<span>🪙</span><span>チャリンチャリン！${escapeHtml(r.name)} に黄金コインの雨！</span>`
+        };
+
+      case 'ROYAL_SURGE':
+        return {
+          effect: 'ROYAL_SURGE',
+          duration: 1.55,
+          label: '👑 王冠フィーバー突撃！',
+          color: '#fef08a',
+          particleColor: '#f59e0b',
+          flashColor: 'rgba(245, 158, 11, 0.55)',
+          motion: 'SPIN',
+          motionOpts: { spinTurns: 2, jumpPeak: 1.3 },
+          sound: 'playBoost',
+          commentary: `<span>👑</span><span>王冠のオーラが炸裂！${escapeHtml(r.name)} がお祭り先頭へ！</span>`
+        };
+
+      case 'HAGOITA_SMASH':
+        return {
+          effect: 'HAGOITA_SMASH',
+          duration: 1.35,
+          label: '🏓 羽子板スマッシュ大跳躍！',
+          color: '#fbcfe8',
+          particleColor: '#ec4899',
+          flashColor: 'rgba(236, 72, 153, 0.48)',
+          motion: 'JUMP',
+          motionOpts: { jumpPeak: 1.75 },
+          sound: 'playBoost',
+          commentary: `<span>🏓</span><span>カーンッ！羽子板スマッシュで${escapeHtml(r.name)} が空を飛ぶ！</span>`
+        };
+
+      case 'KOMA_DRIFT':
+        return {
+          effect: 'KOMA_DRIFT',
+          duration: 1.45,
+          label: '🌀 コマ独楽ドリフト加速！',
+          color: '#99f6e4',
+          particleColor: '#14b8a6',
+          flashColor: 'rgba(20, 184, 166, 0.48)',
+          motion: 'SPIN',
+          motionOpts: { spinTurns: 3, jumpPeak: 0.9 },
+          sound: 'playBoost',
+          commentary: `<span>🌀</span><span>${escapeHtml(r.name)} がコマ回転ドリフトでレーンを切り裂く！</span>`
+        };
+
+      case 'NEKO_FEVER':
+        return {
+          effect: 'NEKO_FEVER',
+          duration: 1.5,
+          label: '🐱 招き猫フィーバー招来！',
+          color: '#fef9c3',
+          particleColor: '#fb7185',
+          flashColor: 'rgba(251, 113, 133, 0.45)',
+          motion: 'JUMP',
+          motionOpts: { jumpPeak: 1.25 },
+          sound: 'playBoost',
+          commentary: `<span>🐱</span><span>福よ来い！招き猫フィーバーで${escapeHtml(r.name)} が急上昇！</span>`
+        };
+
+      case 'KITE_GALE':
+        return {
+          effect: 'KITE_GALE',
+          duration: 1.45,
+          label: '🪁 たこ揚げ突風ライド！',
+          color: '#bae6fd',
+          particleColor: '#38bdf8',
+          flashColor: 'rgba(56, 189, 248, 0.48)',
+          motion: 'JUMP',
+          motionOpts: { jumpPeak: 1.5 },
+          sound: 'playBoost',
+          commentary: `<span>🪁</span><span>春一番ならぬ初夢突風！${escapeHtml(r.name)} がカイト加速！</span>`
+        };
+
+      case 'ENERGY_OVERDRIVE':
+        return {
+          effect: 'ENERGY_OVERDRIVE',
+          duration: 1.75,
+          label: '🥫 エナドリ限界突破！！',
+          color: '#bbf7d0',
+          particleColor: '#22c55e',
+          flashColor: 'rgba(34, 197, 94, 0.52)',
+          motion: 'SPIN',
+          motionOpts: { spinTurns: 2, jumpPeak: 1.2 },
+          sound: 'playBoost',
+          commentary: `<span>🥫</span><span>翼を授かった！？${escapeHtml(r.name)} がエナドリ超加速！</span>`
+        };
+
+      case 'DARUMA_LOT': {
+        const hitBoost = Math.random() < 0.65;
+        if (hitBoost) {
+          return {
+            effect: 'T3_BOOST',
+            duration: 1.4,
+            label: '🏮 だるま大当たり！開運加速！',
+            color: '#fde047',
+            particleColor: '#f59e0b',
+            flashColor: 'rgba(250, 204, 21, 0.5)',
+            motion: 'SPIN',
+            motionOpts: { spinTurns: 2, jumpPeak: 1.15 },
+            sound: 'playBoost',
+            commentary: `<span>🏮</span><span>だるま抽選で大当たり！${escapeHtml(r.name)} が一気に前へ！</span>`
+          };
+        }
+        return {
+          effect: 'MOCHI',
+          duration: 1.05 * resistScale,
+          label: '🏮 だるまコロコロ減速…',
+          color: '#fda4af',
+          particleColor: '#fb7185',
+          flashColor: 'rgba(251, 113, 133, 0.42)',
+          motion: 'RECOIL',
+          motionOpts: { pullMeters: 7 },
+          sound: 'playTrap',
+          commentary: `<span>🏮</span><span>だるまがゴロン！${escapeHtml(r.name)} が足を取られた！</span>`
+        };
+      }
+
+      case 'BANANA_SLIP':
+        return {
+          effect: 'BANANA_SLIP',
+          duration: 1.0 * resistScale,
+          label: '🍌 バナナでクルッと後退！',
+          color: '#fef08a',
+          particleColor: '#facc15',
+          flashColor: 'rgba(250, 204, 21, 0.42)',
+          motion: 'RECOIL',
+          motionOpts: { pullMeters: 11 },
+          sound: 'playTrap',
+          commentary: `<span>🍌</span><span>すってんコロリン！${escapeHtml(r.name)} がバナナでスリップ！</span>`
+        };
+
+      case 'PITFALL_DROP':
+        return {
+          effect: 'PITFALL_DROP',
+          duration: 0.72 * resistScale,
+          label: '🕳️ 落とし穴ズボッ！停止！',
+          color: '#cbd5e1',
+          particleColor: '#64748b',
+          flashColor: 'rgba(71, 85, 105, 0.55)',
+          motion: 'RECOIL',
+          motionOpts: { pullMeters: 5 },
+          sound: 'playTrap',
+          commentary: `<span>🕳️</span><span>${escapeHtml(r.name)} が落とし穴にズボッ！すぐ這い上がれ！</span>`
+        };
+
+      case 'MOCHI':
+        return {
+          effect: 'MOCHI',
+          duration: 1.1 * resistScale,
+          label: '🍡 のび〜るお餅トラップ！',
+          color: '#fbcfe8',
+          particleColor: '#ffffff',
+          flashColor: 'rgba(255, 255, 255, 0.48)',
+          motion: 'RECOIL',
+          motionOpts: { pullMeters: 8 },
+          sound: 'playTrap'
+        };
+
+      case 'FREEZE':
+      default:
+        return {
+          effect: 'FREEZE',
+          duration: 1.05 * resistScale,
+          label: '❄️ 初雪ひんやり減速！',
+          color: '#bae6fd',
+          particleColor: '#e0f2fe',
+          flashColor: 'rgba(125, 211, 252, 0.45)',
+          motion: 'RECOIL',
+          motionOpts: { pullMeters: 6 },
+          sound: 'playTrap'
+        };
+    }
   }
 
   function resetRacePositions() {
@@ -594,11 +869,11 @@ export function createRaceEngine(
         r.effectTimer -= effectiveDt;
         if (r.effectTimer <= 0) {
           r.effectTimer = 0;
-          const wasStun = r.stateEffect === 'THUNDER_STUN';
+          const wasStun = r.stateEffect === 'THUNDER_STUN' || r.stateEffect === 'PITFALL_DROP';
           r.stateEffect = null;
           if (wasStun) {
-            triggerRacerMotion(r, 'JUMP', 0.55, { jumpPeak: 0.9 });
-            spawnFloatingText(r.x, r.lane, '⚡ 復帰ダッシュ！', '#fef08a');
+            triggerRacerMotion(r, 'JUMP', 0.55, { jumpPeak: 0.95 });
+            spawnFloatingText(r.x, r.lane, '🎉 復帰ダッシュ！', '#fef08a');
           }
         }
       }
@@ -672,7 +947,7 @@ export function createRaceEngine(
 
       let currentSpeed = r.baseSpeed + catchupBonus + oshiBonus + randomSwing + elementMatchDelta;
 
-      if (r.stateEffect === 'THUNDER_STUN') {
+      if (r.stateEffect === 'THUNDER_STUN' || r.stateEffect === 'PITFALL_DROP') {
         currentSpeed = 0;
       } else if (r.stateEffect === 'SUPER_SURGE') {
         const aheadGap = guaranteedWinner
@@ -682,17 +957,16 @@ export function createRaceEngine(
         currentSpeed = Math.max(currentSpeed * surgeBoost, r.baseSpeed * surgeBoost);
       } else if (r.stateEffect === 'BRAKE') {
         currentSpeed = Math.max(22, currentSpeed * 0.32);
-      } else if (r.stateEffect === 'T3_BOOST') {
-        currentSpeed *= 1.42;
-      } else if (r.stateEffect === 'FREEZE' || r.stateEffect === 'MOCHI') {
-        currentSpeed *= 0.4;
+      } else if (r.stateEffect && EFFECT_SPEED_MULTIPLIER[r.stateEffect] !== undefined) {
+        currentSpeed *= EFFECT_SPEED_MULTIPLIER[r.stateEffect];
       }
 
       if (guaranteedWinner && r.id !== guaranteedWinner.id && state.racersFinishedCount === 0) {
         currentSpeed *= 0.57;
       }
 
-      r.speed = r.stateEffect === 'THUNDER_STUN' ? 0 : Math.max(18, currentSpeed);
+      const isStopped = r.stateEffect === 'THUNDER_STUN' || r.stateEffect === 'PITFALL_DROP';
+      r.speed = isStopped ? 0 : Math.max(18, currentSpeed);
       r.x += r.speed * effectiveDt;
 
       if (guaranteedWinner && r.id !== guaranteedWinner.id && !guaranteedWinner.finished && r.x >= state.trackLength) {
@@ -707,67 +981,52 @@ export function createRaceEngine(
         obs.triggeredBy.add(r.id);
 
         if (obs.effect === 'SHIELD') {
-          if (r.stateEffect === 'FREEZE' || r.stateEffect === 'MOCHI') {
+          if (NEGATIVE_EFFECTS.has(r.stateEffect)) {
             r.stateEffect = null;
             r.effectTimer = 0;
           }
           r.shieldCharges = 1;
-          triggerRacerMotion(r, 'SPIN', 0.65, { spinTurns: 1, jumpPeak: 0.8 });
+          triggerRacerMotion(r, 'SPIN', 0.65, { spinTurns: 1, jumpPeak: 0.85 });
           playSound('playBoost');
-          spawnFloatingText(r.x, r.lane, '🧧お守りガード付与！', '#a7f3d0');
+          spawnTrackFlash(obs.x, r.lane, 'rgba(52, 211, 153, 0.45)', 0.45, 'SHIELD');
+          spawnFloatingText(r.x, r.lane, '🧧 お守りガード付与！', '#a7f3d0');
           spawnParticles(r.x, r.lane, '#34d399', 10);
           continue;
         }
 
-        let resolvedEffect = obs.effect;
-        let resolvedLabel = obs.label;
+        const spec = resolveObstacleFestivalEffect(r, obs);
+        const isNegative = NEGATIVE_EFFECTS.has(spec.effect);
 
-        if (obs.effect === 'RANDOM_DARUMA') {
-          const hitBoost = Math.random() < 0.65;
-          resolvedEffect = hitBoost ? 'T3_BOOST' : 'MOCHI';
-          resolvedLabel = hitBoost
-            ? '🏮だるま大当たり！急加速！'
-            : '🏮だるま転がり！お餅減速…';
-        }
-
-        if (r.id === state.guaranteedWinnerId && resolvedEffect !== 'T3_BOOST') {
-          spawnFloatingText(r.x, r.lane, '🛡️開運オーラで弾いた！', '#38bdf8');
+        if (r.id === state.guaranteedWinnerId && isNegative) {
+          spawnFloatingText(r.x, r.lane, '🛡️ 開運オーラで弾いた！', '#38bdf8');
           continue;
         }
 
         if (
-          (resolvedEffect === 'FREEZE' || resolvedEffect === 'MOCHI') &&
-          ((r.shieldCharges || 0) > 0 || r.stateEffect === 'T3_BOOST' || r.stateEffect === 'SUPER_SURGE')
+          isNegative &&
+          ((r.shieldCharges || 0) > 0 || BOOST_LIKE_EFFECTS.has(r.stateEffect))
         ) {
           if ((r.shieldCharges || 0) > 0) {
             r.shieldCharges = 0;
-            spawnFloatingText(r.x, r.lane, '🧧お守りで完全ガード！', '#34d399');
+            spawnFloatingText(r.x, r.lane, '🧧 お守りで完全ガード！', '#34d399');
           } else {
-            spawnFloatingText(r.x, r.lane, '🛡️開運オーラで弾いた！', '#38bdf8');
+            spawnFloatingText(r.x, r.lane, '🛡️ 開運オーラで弾いた！', '#38bdf8');
           }
-        } else {
-          const hazardResist = r.conditionMods?.hazardResist ?? 0;
-          const durationScale = resolvedEffect === 'T3_BOOST' ? 1.0 : Math.max(0.65, 1.0 - hazardResist);
-          r.stateEffect = resolvedEffect;
-          r.effectTimer = (resolvedEffect === 'T3_BOOST' ? 1.4 : 1.05) * durationScale;
+          continue;
+        }
 
-          if (resolvedEffect === 'T3_BOOST') {
-            triggerRacerMotion(r, 'SPIN', 0.8, {
-              spinTurns: obs.effect === 'RANDOM_DARUMA' ? 2 : 1,
-              jumpPeak: 1.05
-            });
-            playSound('playBoost');
-            spawnFloatingText(r.x, r.lane, resolvedLabel, '#fde047');
-            spawnParticles(r.x, r.lane, '#f59e0b', 10);
-            if (obs.type === 'ZOMBIE_APPEAR') {
-              updateCommentary(`<span>🦁</span><span>コースにゾンビが登場！${escapeHtml(r.name)} が猛ダッシュ！</span>`);
-            }
-          } else {
-            triggerRacerMotion(r, 'RECOIL', 0.6, { pullMeters: 8 });
-            playSound('playTrap');
-            spawnFloatingText(r.x, r.lane, resolvedLabel, '#bae6fd');
-            spawnParticles(r.x, r.lane, '#ffffff', 8);
-          }
+        r.stateEffect = spec.effect;
+        r.effectTimer = spec.duration;
+
+        if (spec.motion) {
+          triggerRacerMotion(r, spec.motion, isNegative ? 0.62 : 0.86, spec.motionOpts || {});
+        }
+        playSound(spec.sound || (isNegative ? 'playTrap' : 'playBoost'));
+        spawnTrackFlash(obs.x, r.lane, spec.flashColor || '#fef08a', 0.48, spec.effect);
+        spawnFloatingText(r.x, r.lane, spec.label, spec.color || '#fde047');
+        spawnParticles(r.x, r.lane, spec.particleColor || '#f59e0b', isNegative ? 9 : 14);
+        if (spec.commentary) {
+          updateCommentary(spec.commentary, 1.6);
         }
       }
 
