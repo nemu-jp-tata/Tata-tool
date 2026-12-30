@@ -90,12 +90,37 @@ function drawCrispImage(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh, filterCss = 'c
 }
 
 function getObstacleGlowColor(obs) {
-  if (obs?.type === 'ZOMBIE_APPEAR') return 'rgba(168, 85, 247, 0.42)';
+  if (obs?.type === 'ZOMBIE_APPEAR') return 'rgba(168, 85, 247, 0.46)';
   switch (obs?.effect) {
     case 'SHIELD':
       return 'rgba(52, 211, 153, 0.46)';
+    case 'PACK_BURST':
+      return 'rgba(244, 63, 94, 0.48)';
+    case 'SHINY_AURA':
+      return 'rgba(251, 146, 60, 0.52)';
+    case 'PANIC_DASH':
+      return 'rgba(168, 85, 247, 0.50)';
+    case 'COIN_SHOWER':
+      return 'rgba(250, 204, 21, 0.54)';
+    case 'ROYAL_SURGE':
+      return 'rgba(245, 158, 11, 0.58)';
+    case 'HAGOITA_SMASH':
+      return 'rgba(236, 72, 153, 0.50)';
+    case 'KOMA_DRIFT':
+      return 'rgba(20, 184, 166, 0.50)';
+    case 'NEKO_FEVER':
+      return 'rgba(251, 113, 133, 0.48)';
+    case 'KITE_GALE':
+      return 'rgba(56, 189, 248, 0.50)';
+    case 'ENERGY_OVERDRIVE':
+      return 'rgba(34, 197, 94, 0.54)';
+    case 'DARUMA_LOT':
     case 'RANDOM_DARUMA':
       return 'rgba(251, 146, 60, 0.48)';
+    case 'BANANA_SLIP':
+      return 'rgba(250, 204, 21, 0.45)';
+    case 'PITFALL_DROP':
+      return 'rgba(71, 85, 105, 0.52)';
     case 'T3_BOOST':
       return 'rgba(250, 204, 21, 0.52)';
     case 'MOCHI':
@@ -427,13 +452,11 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     ctx.save();
     ctx.globalAlpha = alpha;
 
-    // 地面の影
     ctx.fillStyle = 'rgba(44, 24, 16, 0.28)';
     ctx.beginPath();
     ctx.ellipse(bx, centerY + drawSize * 0.38, drawSize * 0.48, drawSize * 0.14, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 白金バリアリング
     const ringRadius = drawSize * 0.56;
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
     ctx.lineWidth = 5;
@@ -605,6 +628,18 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       ctx.fillStyle = fl.color || '#fef08a';
       drawRoundedRect(fx - bandW * 0.5, fy - laneHeight * 0.34, bandW, laneHeight * 0.68, 12);
       ctx.fill();
+
+      if (fl.type === 'ROYAL_SURGE' || fl.type === 'ENERGY_OVERDRIVE' || fl.type === 'HAGOITA_SMASH') {
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+      } else if (fl.type === 'PITFALL_DROP') {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+        ctx.beginPath();
+        ctx.ellipse(fx, fy + laneHeight * 0.14, 24, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       if (fl.type === 'THUNDER') {
         drawLightningBolt(fx, fy, 12);
       }
@@ -617,12 +652,20 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
 
     const racers = Array.isArray(state.racers) ? state.racers : [];
     racers.forEach(r => {
-      if (!r || r.finished || r.stateEffect !== 'THUNDER_STUN') return;
+      if (!r || r.finished) return;
       const rx = meterToScreenX(r.x) + 18;
       if (rx < -80 || rx > w + 80) return;
       const ry = trackTop + ((Number(r.lane) || 0) + 0.5) * laneHeight;
-      if (Math.random() < 0.55) {
+
+      if (r.stateEffect === 'THUNDER_STUN' && Math.random() < 0.55) {
         drawLightningBolt(rx, ry, Math.max(12, trackTop - 52));
+      } else if (r.stateEffect === 'PITFALL_DROP') {
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
+        ctx.beginPath();
+        ctx.ellipse(rx, ry + laneHeight * 0.25, 22, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
     });
 
