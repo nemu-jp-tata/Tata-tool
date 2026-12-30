@@ -217,6 +217,73 @@ export function createRaceEngine(
     }
   }
 
+  function startPinballCelebration(r, w, h) {
+    const layout = renderer.getTrackLayout?.();
+    const laneCount = Math.max(1, state.racers.length);
+    const laneHeight = layout ? layout.laneHeight : (h - 120) / laneCount;
+    const trackTop = layout ? layout.trackTop : 80;
+    const startX = Math.max(60, Math.min(w - 60, renderer.meterToScreenX(r.x) + 18));
+    const startY = trackTop + ((r.lane ?? 0) + 0.5) * laneHeight;
+
+    const speed = 360 + Math.random() * 190;
+    const angle = (Math.PI * 0.65) + Math.random() * (Math.PI * 0.7); // 左・斜め方向へ勢いよく跳ねる
+
+    r.pinballActive = true;
+    r.pinballX = startX;
+    r.pinballY = startY;
+    r.pinballVx = Math.cos(angle) * speed * (Math.random() < 0.7 ? -1 : 1);
+    r.pinballVy = Math.sin(angle) * speed * (Math.random() < 0.5 ? -1 : 1);
+    if (Math.abs(r.pinballVx) < 160) r.pinballVx = r.pinballVx < 0 ? -240 : 240;
+    if (Math.abs(r.pinballVy) < 140) r.pinballVy = r.pinballVy < 0 ? -210 : 210;
+    r.pinballAngle = 0;
+    r.pinballSpinSpeed = (Math.random() < 0.5 ? -1 : 1) * (10 + Math.random() * 8);
+    r.pinballBounces = 0;
+  }
+
+  function updatePinball(r, dt, w, h) {
+    if (!r.pinballActive || w <= 0 || h <= 0) return;
+
+    const margin = 32;
+    const minX = margin;
+    const maxX = Math.max(minX + 10, w - margin);
+    const minY = margin + 12;
+    const maxY = Math.max(minY + 10, h - margin);
+
+    r.pinballX += r.pinballVx * dt;
+    r.pinballY += r.pinballVy * dt;
+    r.pinballAngle += r.pinballSpinSpeed * dt;
+
+    let bounced = false;
+    if (r.pinballX <= minX) {
+      r.pinballX = minX;
+      r.pinballVx = Math.abs(r.pinballVx);
+      bounced = true;
+    } else if (r.pinballX >= maxX) {
+      r.pinballX = maxX;
+      r.pinballVx = -Math.abs(r.pinballVx);
+      bounced = true;
+    }
+
+    if (r.pinballY <= minY) {
+      r.pinballY = minY;
+      r.pinballVy = Math.abs(r.pinballVy);
+      bounced = true;
+    } else if (r.pinballY >= maxY) {
+      r.pinballY = maxY;
+      r.pinballVy = -Math.abs(r.pinballVy);
+      bounced = true;
+    }
+
+    if (bounced) {
+      r.pinballBounces = (r.pinballBounces || 0) + 1;
+      r.pinballSpinSpeed = -r.pinballSpinSpeed * (0.94 + Math.random() * 0.14);
+      if (r.pinballBounces <= 8) {
+        playSound('playBoost');
+        spawnParticles(r.x, r.lane, r.color || '#facc15', 5);
+      }
+    }
+  }
+
   function spawnParticles(meterX, lane, color, count) {
     if (!Array.isArray(state.particles)) {
       state.particles = [];
@@ -577,6 +644,15 @@ export function createRaceEngine(
       r.spinTurns = 1;
       r.jumpPeak = 1.0;
 
+      r.pinballActive = false;
+      r.pinballX = 0;
+      r.pinballY = 0;
+      r.pinballVx = 0;
+      r.pinballVy = 0;
+      r.pinballAngle = 0;
+      r.pinballSpinSpeed = 0;
+      r.pinballBounces = 0;
+
       r.finished = false;
       r.finishRank = null;
     }
@@ -861,7 +937,11 @@ export function createRaceEngine(
     for (let i = 0; i < racers.length; i++) {
       const r = racers[i];
       if (r.finished) {
-        updateRacerMotion(r, effectiveDt);
+        if (r.pinballActive) {
+          updatePinball(r, dt, w, h);
+        } else {
+          updateRacerMotion(r, effectiveDt);
+        }
         continue;
       }
 
@@ -1046,6 +1126,14 @@ export function createRaceEngine(
           playSound('playTaiko', 145, 0.4);
           spawnFloatingText(r.x, r.lane, '👑 1着ゴール！！', '#fde047');
           updateCommentary(`<span>🎉</span><span>1位は「${escapeHtml(r.name)}」！開運神社ゲートを突破！</span>`, 2.5);
+        }
+
+        // たまにゴール後のピンボール暴走モード発動！
+        const pinballChance = r.finishRank === 1 ? 0.55 : 0.35;
+        if (Math.random() < pinballChance) {
+          startPinballCelebration(r, w, h);
+          spawnFloatingText(r.x, r.lane, '🎱 喜びのピンボール暴走！！', '#fde047');
+          updateCommentary(`<span>🎱</span><span>ゴールした「${escapeHtml(r.name)}」が嬉しすぎてピンボールみたいに跳ね回っている！！</span>`, 2.0);
         }
       }
     }
