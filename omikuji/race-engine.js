@@ -21,7 +21,6 @@ function smoothstep(edge0, edge1, x) {
 function computePreRaceInspect(t) {
   const clampedT = clamp01(t);
 
-  // 0.00 -> 0.16: ズームイン、0.16 -> 0.80: レーン間を滑らかにパン、0.80 -> 1.00: ズームアウト
   const zoomIn = smoothstep(0.0, 0.16, clampedT);
   const zoomOut = smoothstep(0.80, 1.0, clampedT);
   const zoom = 1.0 + 1.15 * (zoomIn - zoomOut);
@@ -122,6 +121,60 @@ export function createRaceEngine(
     }
   }
 
+  function triggerRacerMotion(racer, type, duration = 0.65, options = {}) {
+    if (!racer || racer.finished) return;
+    racer.motionType = type;
+    racer.motionTimer = duration;
+    racer.motionDuration = duration;
+    racer.spinTurns = options.spinTurns ?? 1;
+    racer.jumpPeak = options.jumpPeak ?? 1.0;
+
+    if (type === 'RECOIL') {
+      const pullMeters = options.pullMeters ?? 8;
+      racer.recoilRemaining = Math.max(racer.recoilRemaining || 0, pullMeters);
+    }
+  }
+
+  function updateRacerMotion(racer, dt) {
+    racer.jumpHeight = 0;
+    racer.spinAngle = 0;
+    racer.motionOffsetX = 0;
+
+    if ((racer.recoilRemaining || 0) > 0 && !racer.finished) {
+      const step = Math.min(racer.recoilRemaining, 28 * dt);
+      const minX = 10;
+      const nextX = Math.max(minX, racer.x - step);
+      racer.motionOffsetX = nextX - racer.x;
+      racer.x = nextX;
+      racer.recoilRemaining = Math.max(0, racer.recoilRemaining - step);
+    }
+
+    if ((racer.motionTimer || 0) <= 0 || (racer.motionDuration || 0) <= 0) {
+      racer.motionType = null;
+      return;
+    }
+
+    racer.motionTimer = Math.max(0, racer.motionTimer - dt);
+    const progress = clamp01(1 - racer.motionTimer / racer.motionDuration);
+
+    if (racer.motionType === 'JUMP') {
+      const parabola = 4 * progress * (1 - progress);
+      racer.jumpHeight = parabola * (racer.jumpPeak || 1.0);
+    } else if (racer.motionType === 'SPIN') {
+      const eased = smoothstep(0, 1, progress);
+      racer.spinAngle = eased * Math.PI * 2 * (racer.spinTurns || 1);
+      racer.jumpHeight = Math.sin(progress * Math.PI) * 0.45;
+    } else if (racer.motionType === 'RECOIL') {
+      racer.jumpHeight = Math.sin(progress * Math.PI) * 0.15;
+    }
+
+    if (racer.motionTimer <= 0) {
+      racer.motionType = null;
+      racer.jumpHeight = 0;
+      racer.spinAngle = 0;
+    }
+  }
+
   function spawnParticles(meterX, lane, color, count) {
     if (!Array.isArray(state.particles)) {
       state.particles = [];
@@ -216,6 +269,16 @@ export function createRaceEngine(
       r.effectTimer = 0;
       r.shieldCharges = 0;
       r.elementMatchCooldown = 2.2 + Math.random() * 1.8;
+
+      r.motionType = null;
+      r.motionTimer = 0;
+      r.motionDuration = 0;
+      r.motionOffsetX = 0;
+      r.recoilRemaining = 0;
+      r.jumpHeight = 0;
+      r.spinAngle = 0;
+      r.spinTurns = 1;
+      r.jumpPeak = 1.0;
 
       r.finished = false;
       r.finishRank = null;
@@ -356,8 +419,11 @@ export function createRaceEngine(
 
             frontRunner.stateEffect = 'BRAKE';
             frontRunner.effectTimer = 999;
+            triggerRacerMotion(frontRunner, 'RECOIL', 0.75, { pullMeters: 14 });
+
             challenger.stateEffect = 'SUPER_SURGE';
             challenger.effectTimer = 999;
+            triggerRacerMotion(challenger, 'JUMP', 0.85, { jumpPeak: 1.35 });
             lockFirstPlaceToRacer(challenger.id);
 
             playSound('playTrap');
@@ -381,6 +447,7 @@ export function createRaceEngine(
 
             surgeTarget.stateEffect = 'SUPER_SURGE';
             surgeTarget.effectTimer = 999;
+            triggerRacerMotion(surgeTarget, 'SPIN', 0.9, { spinTurns: 2, jumpPeak: 1.2 });
             lockFirstPlaceToRacer(surgeTarget.id);
 
             playSound('playBoost');
@@ -417,7 +484,10 @@ export function createRaceEngine(
 
     for (let i = 0; i < racers.length; i++) {
       const r = racers[i];
-      if (r.finished) continue;
+      if (r.finished) {
+        updateRacerMotion(r, effectiveDt);
+        continue;
+      }
 
       if (r.effectTimer > 0 && r.effectTimer < 100) {
         r.effectTimer -= effectiveDt;
@@ -439,6 +509,7 @@ export function createRaceEngine(
       if (!r.stateEffect && r.id !== state.guaranteedWinnerId && Math.random() < boostChance) {
         r.stateEffect = 'T3_BOOST';
         r.effectTimer = 1.25;
+        triggerRacerMotion(r, 'JUMP', 0.65, { jumpPeak: 1.0 });
         playSound('playBoost');
         spawnFloatingText(r.x, r.lane, `🎍${r.skill}！`, '#fef08a');
         spawnParticles(r.x, r.lane, r.color, 10);
@@ -473,6 +544,7 @@ export function createRaceEngine(
             r.stateEffect = 'T3_BOOST';
             r.effectTimer = 0.85;
           }
+          triggerRacerMotion(r, 'JUMP', 0.55, { jumpPeak: 0.95 });
           playSound('playBoost');
           spawnFloatingText(r.x, r.lane, `${r.elementIcon || '⚡'}相性◎！${r.element}→${advantageTarget.element}`, '#bbf7d0');
           spawnParticles(r.x, r.lane, r.color || '#38bdf8', 8);
@@ -483,6 +555,7 @@ export function createRaceEngine(
         } else if (disadvantageTarget && r.id !== state.guaranteedWinnerId && r.stateEffect !== 'SUPER_SURGE') {
           r.elementMatchCooldown = 6.0;
           elementMatchDelta = -5.5;
+          triggerRacerMotion(r, 'RECOIL', 0.45, { pullMeters: 4 });
           spawnFloatingText(r.x, r.lane, `💦相性△…(${disadvantageTarget.element}に注意)`, '#fecdd3');
         }
       }
@@ -527,6 +600,7 @@ export function createRaceEngine(
             r.effectTimer = 0;
           }
           r.shieldCharges = 1;
+          triggerRacerMotion(r, 'JUMP', 0.5, { jumpPeak: 0.75 });
           playSound('playBoost');
           spawnFloatingText(r.x, r.lane, '🧧お守りガード付与！', '#a7f3d0');
           spawnParticles(r.x, r.lane, '#34d399', 10);
@@ -566,6 +640,10 @@ export function createRaceEngine(
           r.effectTimer = (resolvedEffect === 'T3_BOOST' ? 1.4 : 1.05) * durationScale;
 
           if (resolvedEffect === 'T3_BOOST') {
+            triggerRacerMotion(r, obs.effect === 'RANDOM_DARUMA' ? 'SPIN' : 'JUMP', 0.7, {
+              spinTurns: 1,
+              jumpPeak: 1.05
+            });
             playSound('playBoost');
             spawnFloatingText(r.x, r.lane, resolvedLabel, '#fde047');
             spawnParticles(r.x, r.lane, '#f59e0b', 10);
@@ -573,12 +651,15 @@ export function createRaceEngine(
               updateCommentary(`<span>🦁</span><span>コースにゾンビが登場！${escapeHtml(r.name)} が猛ダッシュ！</span>`);
             }
           } else {
+            triggerRacerMotion(r, 'RECOIL', 0.6, { pullMeters: 8 });
             playSound('playTrap');
             spawnFloatingText(r.x, r.lane, resolvedLabel, '#bae6fd');
             spawnParticles(r.x, r.lane, '#ffffff', 8);
           }
         }
       }
+
+      updateRacerMotion(r, effectiveDt);
 
       if (r.x >= state.trackLength && !r.finished) {
         r.finished = true;
@@ -590,6 +671,7 @@ export function createRaceEngine(
         }
 
         if (r.finishRank === 1) {
+          triggerRacerMotion(r, 'SPIN', 0.95, { spinTurns: 2, jumpPeak: 1.15 });
           playSound('playTaiko', 145, 0.4);
           spawnFloatingText(r.x, r.lane, '👑 1着ゴール！！', '#fde047');
           updateCommentary(`<span>🎉</span><span>1位は「${escapeHtml(r.name)}」！開運神社ゲートを突破！</span>`, 2.5);
