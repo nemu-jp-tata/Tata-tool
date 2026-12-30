@@ -281,7 +281,7 @@ export function createCutinController(state, dom, sound) {
       { delay: PRE_RACE_INSPECT_MS, dots: '・', pitch: 122 },
       { delay: PRE_RACE_INSPECT_MS + DOT_STEP_MS, dots: '・・', pitch: 112 },
       { delay: PRE_RACE_INSPECT_MS + DOT_STEP_MS * 2, dots: '・・・', pitch: 102 },
-      { delay: PRE_RACE_INSPECT_MS + DOT_STEP_MS * 3, dots: '・・・！', pitch: 92 }
+      { delay: PRE_RACE_INSPECT_MS + DOT_STEP_MS * 3, dots: '・・・', pitch: 92 }
     ];
 
     dotSteps.forEach((step, idx) => {
