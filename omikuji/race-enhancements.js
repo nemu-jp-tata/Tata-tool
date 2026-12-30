@@ -8,6 +8,7 @@ export function createRaceEnhancements(STATE, DOM, sound) {
   let cameraShake = 0;
   let lastLeadId = null;
   let lastFinishCount = 0;
+  let lastShakeRemaining = 0;
 
   function setStatusAndCommentary(statusText, commentaryText) {
     const statusEl = document.getElementById('raceStatusText');
@@ -20,30 +21,26 @@ export function createRaceEnhancements(STATE, DOM, sound) {
     if (!racer || !Array.isArray(STATE.floatingTexts)) return;
     STATE.floatingTexts.push({
       x: racer.x ?? 0,
-      y: racer.y ?? 0,
+      lane: racer.lane ?? 0,
       text,
       color,
       life: 1.05,
       maxLife: 1.05,
-      vy: -42
+      offsetY: -10
     });
   }
 
-  function spawnBurstParticles(x, y, count = 12) {
+  function spawnBurstParticles(meterX, lane, count = 12) {
     if (!Array.isArray(STATE.particles)) return;
     const palette = ['#f43f5e', '#facc15', '#38bdf8', '#a7f3d0', '#fb923c'];
     for (let i = 0; i < count; i++) {
-      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
-      const speed = 70 + Math.random() * 140;
       STATE.particles.push({
-        x,
-        y,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 40,
+        x: meterX,
+        lane,
+        vx: (Math.random() - 0.5) * 45,
         size: 4 + Math.random() * 5,
         color: palette[i % palette.length],
-        life: 0.65 + Math.random() * 0.35,
-        maxLife: 1.0
+        life: 0.65 + Math.random() * 0.35
       });
     }
   }
@@ -51,15 +48,25 @@ export function createRaceEnhancements(STATE, DOM, sound) {
   function applyRacerBoost(racer, amount, label, color) {
     if (!racer || racer.finished) return;
     racer.speed = (racer.speed || 1) + amount;
-    racer.boostTimer = Math.max(racer.boostTimer || 0, 1.1);
+    racer.stateEffect = 'T3_BOOST';
+    racer.effectTimer = Math.max(racer.effectTimer || 0, 1.15);
+    racer.motionType = 'JUMP';
+    racer.motionDuration = 0.68;
+    racer.motionTimer = 0.68;
+    racer.jumpPeak = 1.15;
     spawnFloatingText(racer, label, color);
-    spawnBurstParticles(racer.x || 120, racer.y || 160, 10);
+    spawnBurstParticles(racer.x || 120, racer.lane ?? 0, 10);
   }
 
   function applyRacerSlow(racer, amount, label) {
     if (!racer || racer.finished) return;
     racer.speed = Math.max(0.45, (racer.speed || 1) - amount);
-    racer.slowTimer = Math.max(racer.slowTimer || 0, 0.9);
+    racer.stateEffect = 'MOCHI';
+    racer.effectTimer = Math.max(racer.effectTimer || 0, 0.95);
+    racer.motionType = 'RECOIL';
+    racer.motionDuration = 0.65;
+    racer.motionTimer = 0.65;
+    racer.recoilRemaining = Math.max(racer.recoilRemaining || 0, 9);
     spawnFloatingText(racer, label, '#fda4af');
   }
 
@@ -83,7 +90,7 @@ export function createRaceEnhancements(STATE, DOM, sound) {
         applyRacerSlow(leader, 0.22, '🍡 鏡餅トラップ!');
         applyRacerBoost(trailer, 0.34, '🔥 追い上げ!', '#fb7185');
         setStatusAndCommentary('中間地点の波乱！', `先頭「${leader.name}」が鏡餅で減速、後方「${trailer.name}」が猛追！`);
-        cameraShake = Math.max(cameraShake, 6);
+        cameraShake = Math.max(cameraShake, 10);
       }
     } else if (distance === 750) {
       const oshi = racers.find(r => r.id === STATE.selectedOshiId);
@@ -91,7 +98,7 @@ export function createRaceEnhancements(STATE, DOM, sound) {
         applyRacerBoost(oshi, 0.32, '⛩️ 推し祈願!', '#fef08a');
       }
       setStatusAndCommentary('初日の出フィーバー！', '残り250m！全タタが開運ゲートへ突入！');
-      cameraShake = Math.max(cameraShake, 7);
+      cameraShake = Math.max(cameraShake, 10);
     } else if (distance === 900) {
       setStatusAndCommentary('ラストスパート！', 'ゴールまであと100m！写真判定レベルの接戦！');
       const badge = DOM?.photoFinishBadge;
@@ -100,15 +107,30 @@ export function createRaceEnhancements(STATE, DOM, sound) {
   }
 
   function update(dt, viewWidth = 0, viewHeight = 0) {
-    if (cameraShake > 0) {
-      cameraShake = Math.max(0, cameraShake - dt * 24);
+    const shakeState = STATE.screenShake;
+    if (shakeState?.active && shakeState.remaining > 0) {
+      shakeState.remaining = Math.max(0, shakeState.remaining - dt);
+      const ratio = shakeState.duration > 0 ? shakeState.remaining / shakeState.duration : 0;
+      const cutinShake = (shakeState.intensity || 0) * Math.pow(ratio, 0.65);
+      if (shakeState.remaining > lastShakeRemaining) {
+        cameraShake = Math.max(cameraShake, cutinShake);
+      } else {
+        cameraShake = Math.max(cameraShake * Math.exp(-9 * dt), cutinShake);
+      }
+      lastShakeRemaining = shakeState.remaining;
+      if (shakeState.remaining <= 0) {
+        shakeState.active = false;
+        lastShakeRemaining = 0;
+      }
+    } else if (cameraShake > 0) {
+      cameraShake = Math.max(0, cameraShake - dt * 28);
     }
 
     const viewport = document.getElementById('raceViewport');
     if (viewport) {
-      if (cameraShake > 0.2) {
-        const dx = (Math.random() - 0.5) * cameraShake;
-        const dy = (Math.random() - 0.5) * cameraShake;
+      if (cameraShake > 0.25) {
+        const dx = (Math.random() - 0.5) * cameraShake * 1.4;
+        const dy = (Math.random() - 0.5) * cameraShake * 0.95;
         viewport.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
       } else if (viewport.style.transform) {
         viewport.style.transform = '';
@@ -149,14 +171,14 @@ export function createRaceEnhancements(STATE, DOM, sound) {
     const finishedCount = racers.filter(r => r.finished).length;
     if (finishedCount > lastFinishCount) {
       lastFinishCount = finishedCount;
-      cameraShake = Math.max(cameraShake, 5);
+      cameraShake = Math.max(cameraShake, 6);
       const latest = Array.isArray(STATE.finishOrder)
         ? STATE.finishOrder[STATE.finishOrder.length - 1]
         : null;
       if (latest) {
         spawnBurstParticles(
           latest.x || (viewWidth ? viewWidth * 0.85 : 640),
-          latest.y || (viewHeight ? viewHeight * 0.5 : 200),
+          latest.lane ?? 0,
           16
         );
       }
@@ -177,6 +199,7 @@ export function createRaceEnhancements(STATE, DOM, sound) {
     triggeredMilestones.clear();
     eventTimer = 0;
     cameraShake = 0;
+    lastShakeRemaining = 0;
     lastLeadId = null;
     lastFinishCount = 0;
 
