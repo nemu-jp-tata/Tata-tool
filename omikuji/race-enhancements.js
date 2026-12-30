@@ -1,0 +1,194 @@
+// race-enhancements.js
+
+const MILESTONE_THRESHOLDS = [250, 500, 750, 900];
+
+export function createRaceEnhancements(STATE, DOM, sound) {
+  const triggeredMilestones = new Set();
+  let eventTimer = 0;
+  let cameraShake = 0;
+  let lastLeadId = null;
+  let lastFinishCount = 0;
+
+  function setStatusAndCommentary(statusText, commentaryText) {
+    const statusEl = document.getElementById('raceStatusText');
+    const commentaryEl = document.getElementById('raceCommentaryText');
+    if (statusEl && statusText) statusEl.textContent = statusText;
+    if (commentaryEl && commentaryText) commentaryEl.textContent = commentaryText;
+  }
+
+  function spawnFloatingText(racer, text, color = '#fef08a') {
+    if (!racer || !Array.isArray(STATE.floatingTexts)) return;
+    STATE.floatingTexts.push({
+      x: racer.x ?? 0,
+      y: racer.y ?? 0,
+      text,
+      color,
+      life: 1.05,
+      maxLife: 1.05,
+      vy: -42
+    });
+  }
+
+  function spawnBurstParticles(x, y, count = 12) {
+    if (!Array.isArray(STATE.particles)) return;
+    const palette = ['#f43f5e', '#facc15', '#38bdf8', '#a7f3d0', '#fb923c'];
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const speed = 70 + Math.random() * 140;
+      STATE.particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 40,
+        size: 4 + Math.random() * 5,
+        color: palette[i % palette.length],
+        life: 0.65 + Math.random() * 0.35,
+        maxLife: 1.0
+      });
+    }
+  }
+
+  function applyRacerBoost(racer, amount, label, color) {
+    if (!racer || racer.finished) return;
+    racer.speed = (racer.speed || 1) + amount;
+    racer.boostTimer = Math.max(racer.boostTimer || 0, 1.1);
+    spawnFloatingText(racer, label, color);
+    spawnBurstParticles(racer.x || 120, racer.y || 160, 10);
+  }
+
+  function applyRacerSlow(racer, amount, label) {
+    if (!racer || racer.finished) return;
+    racer.speed = Math.max(0.45, (racer.speed || 1) - amount);
+    racer.slowTimer = Math.max(racer.slowTimer || 0, 0.9);
+    spawnFloatingText(racer, label, '#fda4af');
+  }
+
+  function triggerMilestoneEvent(distance) {
+    const racers = Array.isArray(STATE.racers) ? STATE.racers : [];
+    if (racers.length === 0) return;
+
+    const activeRacers = racers.filter(r => !r.finished);
+    if (activeRacers.length === 0) return;
+
+    if (distance === 250) {
+      const lucky = activeRacers[Math.floor(Math.random() * activeRacers.length)];
+      applyRacerBoost(lucky, 0.28, '🧧 お年玉ブースト!', '#fde047');
+      setStatusAndCommentary('お年玉チャンス！', `「${lucky.name}」がお年玉を拾って加速！`);
+      if (sound && typeof sound.playBoost === 'function') sound.playBoost();
+    } else if (distance === 500) {
+      const sorted = [...activeRacers].sort((a, b) => (b.x || 0) - (a.x || 0));
+      const leader = sorted[0];
+      const trailer = sorted[sorted.length - 1];
+      if (leader && trailer && leader.id !== trailer.id) {
+        applyRacerSlow(leader, 0.22, '🍡 鏡餅トラップ!');
+        applyRacerBoost(trailer, 0.34, '🔥 追い上げ!', '#fb7185');
+        setStatusAndCommentary('中間地点の波乱！', `先頭「${leader.name}」が鏡餅で減速、後方「${trailer.name}」が猛追！`);
+        cameraShake = Math.max(cameraShake, 6);
+      }
+    } else if (distance === 750) {
+      const oshi = racers.find(r => r.id === STATE.selectedOshiId);
+      if (oshi && !oshi.finished) {
+        applyRacerBoost(oshi, 0.32, '⛩️ 推し祈願!', '#fef08a');
+      }
+      setStatusAndCommentary('初日の出フィーバー！', '残り250m！全タタが開運ゲートへ突入！');
+      cameraShake = Math.max(cameraShake, 7);
+    } else if (distance === 900) {
+      setStatusAndCommentary('ラストスパート！', 'ゴールまであと100m！写真判定レベルの接戦！');
+      const badge = DOM?.photoFinishBadge;
+      if (badge) badge.classList.remove('hidden');
+    }
+  }
+
+  function update(dt, viewWidth = 0, viewHeight = 0) {
+    if (cameraShake > 0) {
+      cameraShake = Math.max(0, cameraShake - dt * 24);
+    }
+
+    const viewport = document.getElementById('raceViewport');
+    if (viewport) {
+      if (cameraShake > 0.2) {
+        const dx = (Math.random() - 0.5) * cameraShake;
+        const dy = (Math.random() - 0.5) * cameraShake;
+        viewport.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+      } else if (viewport.style.transform) {
+        viewport.style.transform = '';
+      }
+    }
+
+    if (STATE.status !== 'RACING') return;
+
+    const racers = Array.isArray(STATE.racers) ? STATE.racers : [];
+    if (racers.length === 0) return;
+
+    const trackLength = Number(STATE.trackLength) || 1000;
+    const sorted = [...racers].sort((a, b) => (b.x || 0) - (a.x || 0));
+    const leader = sorted[0];
+    const leadMeters = Math.min(
+      trackLength,
+      Math.max(0, Math.floor(((leader?.x || 0) / Math.max(1, viewWidth || 800)) * trackLength))
+    );
+
+    if (leader && leader.id !== lastLeadId && leadMeters > 80 && leadMeters < trackLength - 60) {
+      lastLeadId = leader.id;
+      const isOshi = leader.id === STATE.selectedOshiId;
+      setStatusAndCommentary(
+        isOshi ? '推しタタ先頭！' : '先頭交代！',
+        isOshi
+          ? `推しタタ「${leader.name}」が堂々の先頭をキープ！`
+          : `「${leader.name}」が先頭に浮上！逆転なるか！？`
+      );
+    }
+
+    for (const threshold of MILESTONE_THRESHOLDS) {
+      if (leadMeters >= threshold && !triggeredMilestones.has(threshold)) {
+        triggeredMilestones.add(threshold);
+        triggerMilestoneEvent(threshold);
+      }
+    }
+
+    const finishedCount = racers.filter(r => r.finished).length;
+    if (finishedCount > lastFinishCount) {
+      lastFinishCount = finishedCount;
+      cameraShake = Math.max(cameraShake, 5);
+      const latest = Array.isArray(STATE.finishOrder)
+        ? STATE.finishOrder[STATE.finishOrder.length - 1]
+        : null;
+      if (latest) {
+        spawnBurstParticles(
+          latest.x || (viewWidth ? viewWidth * 0.85 : 640),
+          latest.y || (viewHeight ? viewHeight * 0.5 : 200),
+          16
+        );
+      }
+    }
+
+    eventTimer += dt;
+    if (eventTimer >= 2.6) {
+      eventTimer = 0;
+      const oshi = racers.find(r => r.id === STATE.selectedOshiId);
+      const oshiRank = sorted.findIndex(r => r.id === STATE.selectedOshiId) + 1;
+      if (oshi && !oshi.finished && oshiRank >= Math.ceil(racers.length * 0.65) && leadMeters < trackLength - 120) {
+        applyRacerBoost(oshi, 0.18, '✨ 根性ダッシュ!', '#a7f3d0');
+      }
+    }
+  }
+
+  function resetEnhancements() {
+    triggeredMilestones.clear();
+    eventTimer = 0;
+    cameraShake = 0;
+    lastLeadId = null;
+    lastFinishCount = 0;
+
+    const viewport = document.getElementById('raceViewport');
+    if (viewport) viewport.style.transform = '';
+
+    const badge = DOM?.photoFinishBadge;
+    if (badge) badge.classList.add('hidden');
+  }
+
+  return {
+    update,
+    resetEnhancements
+  };
+}
