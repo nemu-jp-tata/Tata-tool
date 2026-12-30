@@ -32,7 +32,16 @@ export const EMOJI_ASSETS = Object.freeze({
   reset: Object.freeze({ file: 'emoji_reset.webp', fallback: '🔄' }),
   crazyDoctor: Object.freeze({ file: 'emoji_crazy_doctor.webp', fallback: '🧪' }),
   bipapi: Object.freeze({ file: 'emoji_bipapi.webp', fallback: '🐶' }),
-  birimo: Object.freeze({ file: 'emoji_birimo.webp', fallback: '🦇' })
+  birimo: Object.freeze({ file: 'emoji_birimo.webp', fallback: '🦇' }),
+
+  // 通常ステージ追加ギミック
+  hagoita: Object.freeze({ file: 'emoji_hagoita.webp', fallback: '🏓' }),
+  koma: Object.freeze({ file: 'emoji_koma.webp', fallback: '🌀' }),
+  luckyCat: Object.freeze({ file: 'emoji_lucky_cat.webp', fallback: '🐱' }),
+  kite: Object.freeze({ file: 'emoji_kite.webp', fallback: '🪁' }),
+  cans: Object.freeze({ file: 'emoji_cans.webp', fallback: '🥫' }),
+  banana: Object.freeze({ file: 'emoji_banana.webp', fallback: '🍌' }),
+  pitfall: Object.freeze({ file: 'emoji_pitfall.webp', fallback: '🕳️' })
 });
 
 const FILE_TO_KEY = Object.freeze(
