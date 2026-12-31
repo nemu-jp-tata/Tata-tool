@@ -9,6 +9,7 @@ export class SoundEngine {
     this.delayFeedback = null;
     this.delayWet = null;
     this.noiseBuffer = null;
+    this.lastRockmanBurstAt = 0;
   }
 
   init() {
@@ -616,6 +617,43 @@ export class SoundEngine {
       this.createNoiseBurst(now, 0.09, 0.12, { filterType: 'bandpass', cutoff: 950, q: 1.5 });
     } catch (error) {
       console.warn('トラップ音の再生に失敗しました:', error);
+    }
+  }
+
+  playRockmanBurst() {
+    if (!this.enabled) return;
+    const ctx = this.init();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      if (now - this.lastRockmanBurstAt < 0.28) return;
+      this.lastRockmanBurstAt = now;
+
+      // 「ティウンティウンティウン」風の短い粒を階段状に降下させる
+      const steps = [
+        { offset: 0.00, startFreq: 1320, endFreq: 880,  dur: 0.065, vol: 0.11 },
+        { offset: 0.07, startFreq: 1180, endFreq: 760,  dur: 0.070, vol: 0.11 },
+        { offset: 0.14, startFreq: 1020, endFreq: 640,  dur: 0.075, vol: 0.10 },
+        { offset: 0.22, startFreq: 880,  endFreq: 520,  dur: 0.085, vol: 0.095 },
+        { offset: 0.31, startFreq: 740,  endFreq: 410,  dur: 0.100, vol: 0.085 },
+        { offset: 0.42, startFreq: 580,  endFreq: 260,  dur: 0.130, vol: 0.075 }
+      ];
+
+      steps.forEach((s) => {
+        this.createSoundNode('square', s.startFreq, now + s.offset, s.vol, s.dur, 'exponential', s.endFreq, {
+          attack: 0.002,
+          cutoff: 3600,
+          endCutoff: 1200,
+          q: 1.0
+        });
+        this.createSoundNode('sine', s.startFreq * 0.5, now + s.offset, s.vol * 0.55, s.dur * 1.1, 'exponential', s.endFreq * 0.5, {
+          attack: 0.002,
+          cutoff: 1800
+        });
+      });
+    } catch (error) {
+      console.warn('ティウンティウン音の再生に失敗しました:', error);
     }
   }
 
