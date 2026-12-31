@@ -210,7 +210,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     return ((value % divisor) + divisor) % divisor;
   }
 
-  function drawCanvasEmoji(key, cx, cy, size) {
+  function drawCanvasEmoji(key, cx, cy, size, fallbackOverride = '') {
     if (!ctx || !Number.isFinite(cx) || !Number.isFinite(cy)) return;
     const src = getCachedEmojiImage(key);
 
@@ -250,7 +250,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
         filterCss
       );
     } else {
-      const fallback = EMOJI_ASSETS[key]?.fallback || '✨';
+      const fallback = fallbackOverride || EMOJI_ASSETS[key]?.fallback || '✨';
       ctx.font = `${Math.round(size)}px "M PLUS Rounded 1c", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -687,7 +687,7 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       ctx.ellipse(ox, isDango ? oy + itemSize * 0.34 : oy + itemSize * 0.42, itemSize * (isDango ? 0.48 : 0.62), itemSize * (isDango ? 0.16 : 0.22), 0, 0, Math.PI * 2);
       ctx.fill();
 
-      drawCanvasEmoji(obs.canvasKey, ox, oy, itemSize);
+      drawCanvasEmoji(obs.canvasKey, ox, oy, itemSize, obs.icon || '');
     });
 
     const particles = Array.isArray(state.particles) ? state.particles : [];
