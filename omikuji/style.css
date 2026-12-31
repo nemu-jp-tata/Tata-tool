@@ -349,7 +349,7 @@ img { max-width: 100%; }
 }
 
 /* サブボタンの市松を少し濃くして和のアクセントを強調 */
-.btn-monsaba-sm:not(.is-selected) {
+.btn-monsaba-sm:not(.is-selected):not(.roster-oshi-btn) {
   background-image:
     linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.04)),
     repeating-conic-gradient(rgba(44, 24, 16, 0.09) 0% 25%, transparent 0% 50%) !important;
@@ -467,9 +467,6 @@ img { max-width: 100%; }
   position: relative;
   border-radius: 18px !important;
   border: 2.5px solid var(--pop-ink) !important;
-  background:
-    radial-gradient(circle at 100% 0%, rgba(254, 240, 138, 0.45), transparent 9rem),
-    linear-gradient(180deg, #fffdf9 0%, #f6ebd6 100%) !important;
   box-shadow: 4px 4px 0 var(--pop-ink) !important;
   overflow: hidden;
   transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
@@ -484,18 +481,12 @@ img { max-width: 100%; }
   border-bottom: 1.5px solid var(--pop-ink);
 }
 
-/* 属性ごとのトップ帯＆サムネ背景 */
+/* 属性ごとのトップ帯 */
 .roster-card[data-element="炎"]::before { background: linear-gradient(90deg, #991b1b, #ef4444, #fb923c); }
 .roster-card[data-element="水"]::before { background: linear-gradient(90deg, #1e3a8a, #0284c7, #38bdf8); }
 .roster-card[data-element="草"]::before { background: linear-gradient(90deg, #14532d, #16a34a, #4ade80); }
 .roster-card[data-element="岩"]::before { background: linear-gradient(90deg, #44403c, #a16207, #eab308); }
 .roster-card[data-element="雷"]::before { background: linear-gradient(90deg, #854d0e, #facc15, #fef08a); }
-
-.roster-card[data-element="炎"] .roster-thumb-wrap { background: linear-gradient(180deg, #fee2e2 0%, #fed7aa 100%); }
-.roster-card[data-element="水"] .roster-thumb-wrap { background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 100%); }
-.roster-card[data-element="草"] .roster-thumb-wrap { background: linear-gradient(180deg, #dcfce7 0%, #bbf7d0 100%); }
-.roster-card[data-element="岩"] .roster-thumb-wrap { background: linear-gradient(180deg, #f5f5f4 0%, #fde68a 100%); }
-.roster-card[data-element="雷"] .roster-thumb-wrap { background: linear-gradient(180deg, #fef9c3 0%, #fde047 100%); }
 
 #racerListGrid > .roster-card:hover {
   transform: translateY(-3px);
@@ -503,9 +494,6 @@ img { max-width: 100%; }
 }
 
 #racerListGrid > .roster-card.is-oshi {
-  background:
-    radial-gradient(circle at 50% 0%, rgba(250, 204, 21, 0.55), transparent 12rem),
-    linear-gradient(180deg, #fffbeb 0%, #fef3c7 55%, #fde68a 100%) !important;
   box-shadow: 0 0 0 3px #f43f5e, 5px 6px 0 var(--pop-ink) !important;
 }
 
@@ -551,7 +539,7 @@ img { max-width: 100%; }
 
 .roster-card-head {
   padding: 8px 10px;
-  background: rgba(255, 253, 247, 0.88);
+  background: rgba(255, 253, 247, 0.9);
   border: 1.5px solid rgba(44, 24, 16, 0.25);
   border-radius: 14px;
 }
@@ -561,22 +549,25 @@ img { max-width: 100%; }
 }
 
 .roster-skill-box {
-  background: linear-gradient(90deg, #fffbeb 0%, #fef3c7 100%);
-  border: 1.5px solid var(--pop-ink);
-  border-left: 4px solid #f59e0b;
+  border-left-width: 4px !important;
   box-shadow: 1.5px 1.5px 0 rgba(44, 24, 16, 0.14);
 }
 
 .roster-motto-box {
-  color: #881337;
-  background: linear-gradient(90deg, #fff1f2 0%, #ffe4e6 100%);
-  border: 1.5px solid #e11d48;
-  border-left: 4px solid #e11d48;
+  border-left-width: 4px !important;
   box-shadow: 1.5px 1.5px 0 rgba(44, 24, 16, 0.14);
 }
 
+/* 「推しタタにする」ボタン：太く押しやすい和POPボタン */
 .roster-oshi-btn {
-  background: linear-gradient(180deg, #fffdf7 0%, #fef3c7 100%) !important;
+  min-height: 48px !important;
+  padding: 12px 16px !important;
+  font-size: 14px !important;
+  font-weight: 900 !important;
+  border: 2.5px solid var(--pop-ink) !important;
+  border-radius: 15px !important;
+  box-shadow: 0 3px 0 var(--pop-ink) !important;
+  background: linear-gradient(180deg, #fffdf7 0%, #fef08a 100%) !important;
   color: #2c1810 !important;
 }
 
@@ -585,8 +576,21 @@ img { max-width: 100%; }
 }
 
 .roster-oshi-btn.is-selected {
-  background: linear-gradient(180deg, #f43f5e 0%, #e11d48 100%) !important;
+  background: linear-gradient(180deg, #fb7185 0%, #e11d48 100%) !important;
   color: #fffbeb !important;
+}
+
+/* 全タタ未実装の注意書き */
+.roster-disclaimer-note {
+  margin: 4px 0 0;
+  padding: 11px 14px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #672c35;
+  text-align: center;
+  background: #fff7ed;
+  border: 2px dashed #2c1810;
+  border-radius: 14px;
 }
 
 /* Omikuji modal */
