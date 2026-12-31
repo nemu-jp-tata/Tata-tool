@@ -14,7 +14,7 @@ export const EMOJI_ASSETS = Object.freeze({
   bow: Object.freeze({ file: 'emoji_bow.webp', fallback: '🏹' }),
   daruma: Object.freeze({ file: 'emoji_daruma.webp', fallback: '🏮' }),
   cat: Object.freeze({ file: 'emoji_cat.webp', fallback: '🐱' }),
-  coin: Object.freeze({ file: 'emoji_coin.webp', fallback: '🪙' }),
+  coin: Object.freeze({ file: 'emoji_hunt_coin.webp', fallback: '🪙' }),
   taiko: Object.freeze({ file: 'emoji_taiko.webp', fallback: '🥁' }),
   sparkles: Object.freeze({ file: 'emoji_sparkles.webp', fallback: '✨' }),
   scroll: Object.freeze({ file: 'emoji_scroll.webp', fallback: '📜' }),
