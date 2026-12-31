@@ -245,6 +245,7 @@ export function createRaceEngine(
     });
 
     playSound('playBoost');
+    playSound('playRockmanBurst');
     spawnParticles(r.x, r.lane, r.color || '#fef08a', 14);
   }
 
