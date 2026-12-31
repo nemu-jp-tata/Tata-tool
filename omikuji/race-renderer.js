@@ -514,46 +514,34 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       ring.life -= dt;
       if (ring.life <= 0) { rings.splice(i, 1); continue; }
 
-      const maxLife = Math.max(0.08, ring.maxLife || 0.78);
-      const progress = 1 - ring.life / maxLife;
-      const easeOut = 1 - Math.pow(1 - progress, 3);
-      const alpha = Math.max(0, 1 - progress);
+      const maxLife = Math.max(0.08, ring.maxLife || 1.15);
+      const elapsed = maxLife - ring.life;
+      const ringCount = Math.max(6, Math.min(8, Number(ring.ringCount) || 6));
+      const maxRadius = ring.maxRadius || 175;
 
       const cx = meterToScreenX(ring.x) + 18;
       const cy = trackTop + ((Number(ring.lane) || 0) + 0.5) * laneHeight;
-      if (cx < -240 || cx > w + 240) continue;
-
-      const maxRadius = ring.maxRadius || 145;
-      const radius = 10 + easeOut * maxRadius;
+      if (cx < -280 || cx > w + 280) continue;
 
       ctx.save();
-      ctx.globalAlpha = alpha;
+      for (let rIdx = 0; rIdx < ringCount; rIdx++) {
+        const stagger = rIdx * 0.085;
+        const ringDur = 0.62;
+        const localT = (elapsed - stagger) / ringDur;
+        if (localT < 0 || localT > 1) continue;
 
-      ctx.strokeStyle = ring.color || '#fef08a';
-      ctx.lineWidth = Math.max(1.5, (1 - progress) * 8);
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.stroke();
+        const easeOut = 1 - Math.pow(1 - localT, 2.4);
+        const radius = 12 + easeOut * maxRadius;
+        const blink = 0.45 + 0.55 * Math.abs(Math.sin(elapsed * 28 + rIdx * 1.4));
+        const alpha = Math.max(0, (1 - localT) * blink);
 
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = Math.max(1, (1 - progress) * 3.5);
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius * 0.72, 0, Math.PI * 2);
-      ctx.stroke();
-
-      const rays = 12;
-      for (let rIdx = 0; rIdx < rays; rIdx++) {
-        const theta = (rIdx / rays) * Math.PI * 2 + (ring.spinOffset || 0);
-        const innerR = radius * 0.55;
-        const outerR = radius * 1.18;
-        ctx.strokeStyle = rIdx % 2 === 0 ? '#ffffff' : (ring.color || '#fde047');
-        ctx.lineWidth = Math.max(1.2, (1 - progress) * 3.2);
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = rIdx % 2 === 0 ? '#ffffff' : (ring.color || '#fef08a');
+        ctx.lineWidth = Math.max(1.4, (1 - localT) * 6.5);
         ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(theta) * innerR, cy + Math.sin(theta) * innerR);
-        ctx.lineTo(cx + Math.cos(theta) * outerR, cy + Math.sin(theta) * outerR);
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
         ctx.stroke();
       }
-
       ctx.restore();
     }
   }
