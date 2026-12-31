@@ -295,7 +295,7 @@ export function createRaceEngine(
     if (bounced) {
       r.pinballBounces = (r.pinballBounces || 0) + 1;
       r.pinballSpinSpeed = -r.pinballSpinSpeed * (0.94 + Math.random() * 0.14);
-      if (r.pinballBounces <= 10) {
+      if (r.pinballBounces <= 14) {
         playSound('playBoost');
         spawnParticles(r.x, r.lane, r.color || '#facc15', 5);
       }
@@ -724,7 +724,6 @@ export function createRaceEngine(
   function startRaceSequence() {
     if (!cutin?.startCountdown) return;
 
-    // すでにスタンバイ中の障害物配置を維持したままカウントダウンへ移行する
     cutin.startCountdown(() => {
       resetRacePositions();
     });
@@ -1173,7 +1172,7 @@ export function createRaceEngine(
         if (Math.random() < pinballChance) {
           startPinballCelebration(r, w, h);
           spawnFloatingText(r.x, r.lane, '🎱 喜びのピンボール暴走！！', '#fde047');
-          updateCommentary(`<span>🎱</span><span>ゴールした「${escapeHtml(r.name)}」が嬉しすぎてピンボールみたいに跳ね回っている！！</span>`, 2.0);
+          updateCommentary(`<span>🎱</span><span>ゴールした「${escapeHtml(r.name)}」が嬉しすぎてピンボールみたいに跳ね回っている！！</span>`, 2.6);
         }
       }
     }
@@ -1211,12 +1210,13 @@ export function createRaceEngine(
           finishCallbackTimer = null;
           if (typeof onAllFinished === 'function') onAllFinished();
 
+          // モーダルが完全に表示されてからさらに余韻を残して停止
           if (pinballStopTimer !== null) clearTimeout(pinballStopTimer);
           pinballStopTimer = setTimeout(() => {
             pinballStopTimer = null;
             stopAllPinballCelebrations();
-          }, 550);
-        }, 1550);
+          }, 1150);
+        }, 2400);
       }
     }
   }
