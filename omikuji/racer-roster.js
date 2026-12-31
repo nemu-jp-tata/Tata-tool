@@ -40,6 +40,14 @@ const FREEZE_LIKE_EFFECTS = new Set([
   'PITFALL_DROP'
 ]);
 
+const ELEMENT_BURST_COLORS = Object.freeze({
+  炎: 'rgba(251, 146, 60, 0.92)',
+  水: 'rgba(56, 189, 248, 0.92)',
+  草: 'rgba(74, 222, 128, 0.92)',
+  岩: 'rgba(217, 119, 6, 0.92)',
+  雷: 'rgba(250, 204, 21, 0.95)'
+});
+
 const SVG_SEIGAIHA =
   `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='22' viewBox='0 0 44 22'%3E%3Cg fill='none' stroke='%230284c7' stroke-opacity='0.22' stroke-width='1.3'%3E%3Ccircle cx='22' cy='22' r='18'/%3E%3Ccircle cx='22' cy='22' r='12'/%3E%3Ccircle cx='22' cy='22' r='6'/%3E%3Ccircle cx='0' cy='22' r='18'/%3E%3Ccircle cx='44' cy='22' r='18'/%3E%3C/g%3E%3C/svg%3E")`;
 
@@ -173,6 +181,42 @@ export function createRacerRoster(state, dom, renderer) {
     span.textContent = String(text ?? '');
     if (className) span.className = className;
     return span;
+  }
+
+  function triggerBurstBeam(racer, originX, originY, angleRad) {
+    if (!racerDomLayer) return;
+
+    const accent = ELEMENT_BURST_COLORS[racer.element] || 'rgba(251, 191, 36, 0.94)';
+    const beam = document.createElement('div');
+    const deg = (angleRad * 180) / Math.PI;
+
+    beam.style.position = 'absolute';
+    beam.style.left = `${originX.toFixed(1)}px`;
+    beam.style.top = `${originY.toFixed(1)}px`;
+    beam.style.width = '2200px';
+    beam.style.height = '76px';
+    beam.style.marginTop = '-38px';
+    beam.style.transformOrigin = '0% 50%';
+    beam.style.transform = `translate3d(0, 0, 0) rotate(${deg.toFixed(1)}deg) scaleX(0.05)`;
+    beam.style.background = `linear-gradient(90deg, #ffffff 0%, ${accent} 18%, rgba(255, 255, 255, 0.78) 45%, transparent 100%)`;
+    beam.style.boxShadow = `0 0 28px ${accent}, 0 0 60px rgba(255, 255, 255, 0.85)`;
+    beam.style.borderRadius = '999px';
+    beam.style.pointerEvents = 'none';
+    beam.style.zIndex = '42';
+    beam.style.opacity = '1';
+    beam.style.transition =
+      'transform 120ms cubic-bezier(0.08, 0.92, 0.2, 1), opacity 360ms ease-out 120ms';
+
+    racerDomLayer.appendChild(beam);
+
+    requestAnimationFrame(() => {
+      beam.style.transform = `translate3d(0, 0, 0) rotate(${deg.toFixed(1)}deg) scaleX(1.15)`;
+      beam.style.opacity = '0';
+    });
+
+    window.setTimeout(() => {
+      beam.remove();
+    }, 560);
   }
 
   function isOshiLocked() {
@@ -662,6 +706,54 @@ export function createRacerRoster(state, dom, renderer) {
         screenY = camTransform.originY + (centerY - camTransform.originY) * camZoom - scaledPx * 0.5 + (duelOffset.dy || 0);
       }
 
+      if (r.finishMotion === 'burst' && r.finished) {
+        const progress = Math.min(1, Math.max(0, Number(r.burstProgress) || 0));
+        const angle = typeof r.burstAngle === 'number' ? r.burstAngle : -Math.PI * 0.24;
+        const hitstopEnd = 0.16;
+
+        if (r.domEl.style.display !== 'flex') r.domEl.style.display = 'flex';
+        if (r.domEl.style.zIndex !== '46') r.domEl.style.zIndex = '46';
+
+        const wrapperWidth = Math.max(116, Math.round(scaledPx * 2.1));
+        r.domEl.style.width = `${wrapperWidth}px`;
+        r.domEl.style.marginLeft = `${-Math.round(wrapperWidth / 2)}px`;
+
+        const width = `${scaledPx.toFixed(1)}px`;
+        if (r.imgEl.style.width !== width) r.imgEl.style.width = width;
+        if (r.imgEl.style.height !== width) r.imgEl.style.height = width;
+
+        const flipScale = r.flipX ? -1 : 1;
+
+        if (progress < hitstopEnd) {
+          const jx = (Math.random() - 0.5) * 14;
+          const jy = (Math.random() - 0.5) * 14;
+          r.domEl.style.opacity = '1';
+          r.domEl.style.transform = `translate3d(${(screenX + jx).toFixed(1)}px, ${(screenY + jy).toFixed(1)}px, 0)`;
+          r.imgEl.style.transform = `scaleX(${flipScale}) scale(1.22)`;
+        } else {
+          if (!r.burstTriggered) {
+            r.burstTriggered = true;
+            triggerBurstBeam(r, screenX, screenY + scaledPx * 0.5, angle);
+          }
+
+          const t = (progress - hitstopEnd) / (1 - hitstopEnd);
+          const eased = t * t * t;
+          const distance = Math.max(w, h) * 1.45 * eased;
+          const bx = screenX + Math.cos(angle) * distance;
+          const by = screenY + Math.sin(angle) * distance;
+          const rotDeg = t * 1440;
+          const scale = Math.max(0.18, 1.25 - t * 0.95);
+
+          r.domEl.style.opacity = String(Math.max(0, 1 - Math.pow(t, 1.6)));
+          r.domEl.style.transform = `translate3d(${bx.toFixed(1)}px, ${by.toFixed(1)}px, 0)`;
+          r.imgEl.style.transform = `scaleX(${flipScale}) rotate(${rotDeg.toFixed(1)}deg) scale(${scale.toFixed(2)})`;
+        }
+
+        updateNamePlate(r);
+        updateRacerBadge(r);
+        return;
+      }
+
       if (screenX < -160 || screenX > w + 160) {
         if (r.domEl.style.display !== 'none') r.domEl.style.display = 'none';
         return;
@@ -1071,6 +1163,10 @@ export function createRacerRoster(state, dom, renderer) {
         finishMotion: null,
         lightRingProgress: 0,
         lightRingDuration: 0.78,
+        burstProgress: 0,
+        burstDuration: 0.85,
+        burstAngle: -Math.PI * 0.24,
+        burstTriggered: false,
 
         pinballActive: false,
         pinballX: 0,
