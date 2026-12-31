@@ -99,6 +99,7 @@ export function createRaceEngine(
   } = dom;
 
   let finishCallbackTimer = null;
+  let pinballStopTimer = null;
 
   function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, char => {
@@ -226,7 +227,7 @@ export function createRaceEngine(
     const startY = trackTop + ((r.lane ?? 0) + 0.5) * laneHeight;
 
     const speed = 360 + Math.random() * 190;
-    const angle = (Math.PI * 0.65) + Math.random() * (Math.PI * 0.7); // 左・斜め方向へ勢いよく跳ねる
+    const angle = (Math.PI * 0.65) + Math.random() * (Math.PI * 0.7);
 
     r.pinballActive = true;
     r.pinballX = startX;
@@ -238,6 +239,23 @@ export function createRaceEngine(
     r.pinballAngle = 0;
     r.pinballSpinSpeed = (Math.random() < 0.5 ? -1 : 1) * (10 + Math.random() * 8);
     r.pinballBounces = 0;
+  }
+
+  function stopAllPinballCelebrations() {
+    if (pinballStopTimer !== null) {
+      clearTimeout(pinballStopTimer);
+      pinballStopTimer = null;
+    }
+    if (!Array.isArray(state.racers)) return;
+    for (let i = 0; i < state.racers.length; i++) {
+      const r = state.racers[i];
+      r.pinballActive = false;
+      r.pinballVx = 0;
+      r.pinballVy = 0;
+      r.pinballAngle = 0;
+      r.pinballSpinSpeed = 0;
+    }
+    roster.syncRacerDomPositions();
   }
 
   function updatePinball(r, dt, w, h) {
@@ -277,7 +295,7 @@ export function createRaceEngine(
     if (bounced) {
       r.pinballBounces = (r.pinballBounces || 0) + 1;
       r.pinballSpinSpeed = -r.pinballSpinSpeed * (0.94 + Math.random() * 0.14);
-      if (r.pinballBounces <= 8) {
+      if (r.pinballBounces <= 10) {
         playSound('playBoost');
         spawnParticles(r.x, r.lane, r.color || '#facc15', 5);
       }
@@ -572,6 +590,10 @@ export function createRaceEngine(
       clearTimeout(finishCallbackTimer);
       finishCallbackTimer = null;
     }
+    if (pinballStopTimer !== null) {
+      clearTimeout(pinballStopTimer);
+      pinballStopTimer = null;
+    }
 
     if (cutin?.clearAllBannersAndTimers) {
       cutin.clearAllBannersAndTimers();
@@ -733,6 +755,22 @@ export function createRaceEngine(
       const next = computePreRaceInspect(t);
       insp.zoom = next.zoom;
       insp.focusLaneRatio = next.focusLaneRatio;
+      return;
+    }
+
+    // 全員ゴール後もピンボール暴走中だけは継続させる
+    if (state.status === 'FINISHED') {
+      let anyPinball = false;
+      for (let i = 0; i < racersLength(state.racers); i++) {
+        const r = state.racers[i];
+        if (r.pinballActive) {
+          anyPinball = true;
+          updatePinball(r, dt, w, h);
+        }
+      }
+      if (anyPinball) {
+        roster.syncRacerDomPositions();
+      }
       return;
     }
 
@@ -1128,7 +1166,6 @@ export function createRaceEngine(
           updateCommentary(`<span>🎉</span><span>1位は「${escapeHtml(r.name)}」！開運神社ゲートを突破！</span>`, 2.5);
         }
 
-        // たまにゴール後のピンボール暴走モード発動！
         const pinballChance = r.finishRank === 1 ? 0.55 : 0.35;
         if (Math.random() < pinballChance) {
           startPinballCelebration(r, w, h);
@@ -1170,14 +1207,26 @@ export function createRaceEngine(
         finishCallbackTimer = setTimeout(() => {
           finishCallbackTimer = null;
           if (typeof onAllFinished === 'function') onAllFinished();
-        }, 650);
+
+          // モーダルが開いた状態で少し余韻を残してから停止
+          if (pinballStopTimer !== null) clearTimeout(pinballStopTimer);
+          pinballStopTimer = setTimeout(() => {
+            pinballStopTimer = null;
+            stopAllPinballCelebrations();
+          }, 550);
+        }, 1550);
       }
     }
+  }
+
+  function racersLength(arr) {
+    return Array.isArray(arr) ? arr.length : 0;
   }
 
   return {
     resetRacePositions,
     startRaceSequence,
-    updateRace
+    updateRace,
+    stopAllPinballCelebrations
   };
 }
