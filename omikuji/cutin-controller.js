@@ -74,83 +74,72 @@ export function createCutinController(state, dom, sound) {
     const w = layer.clientWidth || 360;
     const h = layer.clientHeight || 360;
 
-    // 0:左→右, 1:右→左, 2:上→下, 3:下→上, 4:左上→右下, 5:右上→左下
-    const dir = Math.floor(Math.random() * 6);
-    let startX = 0;
-    let startY = 0;
-    let endX = 0;
-    let endY = 0;
+    // 角度と進行方向を一致させる（0:右, 1:左, 2:下, 3:上, 4:右下, 5:左下, 6:右上, 7:左上）
+    const dir = Math.floor(Math.random() * 8);
     let angleDeg = 0;
 
-    if (dir === 0) {
-      startX = -180;
-      startY = Math.random() * h;
-      endX = w + 180;
-      endY = startY + (Math.random() - 0.5) * 32;
-      angleDeg = (Math.random() - 0.5) * 8;
-    } else if (dir === 1) {
-      startX = w + 180;
-      startY = Math.random() * h;
-      endX = -180;
-      endY = startY + (Math.random() - 0.5) * 32;
-      angleDeg = (Math.random() - 0.5) * 8;
-    } else if (dir === 2) {
-      startX = Math.random() * w;
-      startY = -70;
-      endX = startX + (Math.random() - 0.5) * 32;
-      endY = h + 70;
-      angleDeg = 90 + (Math.random() - 0.5) * 10;
-    } else if (dir === 3) {
-      startX = Math.random() * w;
-      startY = h + 70;
-      endX = startX + (Math.random() - 0.5) * 32;
-      endY = -70;
-      angleDeg = -90 + (Math.random() - 0.5) * 10;
-    } else if (dir === 4) {
-      startX = -180;
-      startY = Math.random() * h * 0.7 - h * 0.1;
-      endX = w + 180;
-      endY = startY + h * (0.45 + Math.random() * 0.55);
-      angleDeg = 28 + (Math.random() - 0.5) * 18;
-    } else {
-      startX = w + 180;
-      startY = Math.random() * h * 0.7 - h * 0.1;
-      endX = -180;
-      endY = startY + h * (0.45 + Math.random() * 0.55);
-      angleDeg = -28 + (Math.random() - 0.5) * 18;
-    }
+    if (dir === 0) angleDeg = (Math.random() - 0.5) * 6;
+    else if (dir === 1) angleDeg = 180 + (Math.random() - 0.5) * 6;
+    else if (dir === 2) angleDeg = 90 + (Math.random() - 0.5) * 6;
+    else if (dir === 3) angleDeg = -90 + (Math.random() - 0.5) * 6;
+    else if (dir === 4) angleDeg = 26 + (Math.random() - 0.5) * 10;
+    else if (dir === 5) angleDeg = 154 + (Math.random() - 0.5) * 10;
+    else if (dir === 6) angleDeg = -26 + (Math.random() - 0.5) * 10;
+    else angleDeg = -154 + (Math.random() - 0.5) * 10;
+
+    const rad = (angleDeg * Math.PI) / 180;
+    const dirX = Math.cos(rad);
+    const dirY = Math.sin(rad);
+
+    const diagonal = Math.hypot(w, h);
+    const travel = diagonal + 280;
+    const anchorX = Math.random() * w;
+    const anchorY = Math.random() * h;
+
+    const startX = anchorX - dirX * (travel * 0.5);
+    const startY = anchorY - dirY * (travel * 0.5);
+    const endX = anchorX + dirX * (travel * 0.5);
+    const endY = anchorY + dirY * (travel * 0.5);
+
+    // 逆向きの文字が上下逆さまになりすぎないよう、表示上の傾きは読みやすい範囲に抑える
+    const displayAngleDeg =
+      angleDeg > 90 ? angleDeg - 180 :
+      angleDeg < -90 ? angleDeg + 180 :
+      angleDeg;
 
     const el = document.createElement('div');
-    const peakOpacity = 0.24 + Math.random() * 0.34;
+    const peakOpacity = 0.28 + Math.random() * 0.34;
+    const fontSize = 16 + Math.floor(Math.random() * 13);
     el.textContent = pickConditionText();
     el.style.position = 'absolute';
     el.style.left = '0';
     el.style.top = '0';
     el.style.whiteSpace = 'nowrap';
     el.style.fontWeight = '900';
-    el.style.fontSize = `${11 + Math.floor(Math.random() * 11)}px`;
-    el.style.letterSpacing = '0.06em';
+    el.style.fontSize = `${fontSize}px`;
+    el.style.letterSpacing = '0.07em';
     el.style.color = Math.random() < 0.5 ? '#fef08a' : '#ffffff';
-    el.style.textShadow = '0 2px 6px rgba(44, 24, 16, 0.75)';
+    el.style.textShadow = '0 2px 8px rgba(44, 24, 16, 0.82)';
     el.style.opacity = '0.05';
     el.style.willChange = 'transform, opacity';
 
     layer.appendChild(el);
 
+    const durationMs = 1450 + Math.floor(Math.random() * 1000);
+
     if (typeof el.animate === 'function') {
-      const durationMs = 520 + Math.floor(Math.random() * 580);
       const anim = el.animate(
         [
           {
-            transform: `translate3d(${startX}px, ${startY}px, 0) rotate(${angleDeg}deg)`,
+            transform: `translate3d(${startX}px, ${startY}px, 0) rotate(${displayAngleDeg}deg)`,
             opacity: 0.05
           },
           {
-            transform: `translate3d(${(startX + endX) * 0.5}px, ${(startY + endY) * 0.5}px, 0) rotate(${angleDeg}deg)`,
+            transform: `translate3d(${(startX + endX) * 0.5}px, ${(startY + endY) * 0.5}px, 0) rotate(${displayAngleDeg}deg)`,
             opacity: peakOpacity
           },
           {
-            transform: `translate3d(${endX}px, ${endY}px, 0) rotate(${angleDeg}deg)`,
+            transform: `translate3d(${endX}px, ${endY}px, 0) rotate(${displayAngleDeg}deg)`,
             opacity: 0
           }
         ],
@@ -163,8 +152,8 @@ export function createCutinController(state, dom, sound) {
       anim.onfinish = () => el.remove();
       anim.oncancel = () => el.remove();
     } else {
-      el.style.transform = `translate3d(${startX}px, ${startY}px, 0) rotate(${angleDeg}deg)`;
-      setTimeout(() => el.remove(), 700);
+      el.style.transform = `translate3d(${startX}px, ${startY}px, 0) rotate(${displayAngleDeg}deg)`;
+      setTimeout(() => el.remove(), durationMs);
     }
   }
 
@@ -174,7 +163,7 @@ export function createCutinController(state, dom, sound) {
     const layer = ensureConditionStreamLayer();
     if (!layer) return;
 
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 6; i++) {
       spawnConditionStreamItem(layer);
     }
 
@@ -183,11 +172,11 @@ export function createCutinController(state, dom, sound) {
         stopConditionStream();
         return;
       }
-      const burst = 2 + Math.floor(Math.random() * 3);
+      const burst = 1 + Math.floor(Math.random() * 2);
       for (let i = 0; i < burst; i++) {
         spawnConditionStreamItem(layer);
       }
-    }, 95);
+    }, 190);
   }
 
   function stopConditionStream() {
