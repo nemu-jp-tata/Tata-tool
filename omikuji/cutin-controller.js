@@ -12,6 +12,10 @@ export function createCutinController(state, dom, sound) {
     raceStatusLabel
   } = dom || {};
 
+  let conditionStreamLayer = null;
+  let conditionStreamTimer = null;
+  let conditionStreamActive = false;
+
   function ensureCountdownTimers() {
     if (!Array.isArray(state.countdownTimers)) {
       state.countdownTimers = [];
@@ -22,6 +26,179 @@ export function createCutinController(state, dom, sound) {
     if (state[timerName]) {
       clearTimeout(state[timerName]);
       state[timerName] = null;
+    }
+  }
+
+  function getStreamHost() {
+    if (overlayBanner?.parentElement) return overlayBanner.parentElement;
+    return document.getElementById('raceViewport') || document.body;
+  }
+
+  function ensureConditionStreamLayer() {
+    const host = getStreamHost();
+    if (!host) return null;
+
+    if (conditionStreamLayer && conditionStreamLayer.isConnected && conditionStreamLayer.parentElement === host) {
+      return conditionStreamLayer;
+    }
+
+    if (conditionStreamLayer) {
+      conditionStreamLayer.remove();
+    }
+
+    const layer = document.createElement('div');
+    layer.id = 'countdownConditionStreamLayer';
+    layer.className = 'pointer-events-none absolute inset-0 overflow-hidden z-10';
+    host.insertBefore(layer, overlayBanner || null);
+    conditionStreamLayer = layer;
+    return layer;
+  }
+
+  function pickConditionText() {
+    const racers = Array.isArray(state.racers) ? state.racers : [];
+    if (racers.length === 0) return '絶好調！';
+
+    const r = racers[Math.floor(Math.random() * racers.length)];
+    const pool = [
+      r?.fakeConditionBadge,
+      r?.fakeMotto,
+      r?.name ? `${r.name} ${r.fakeConditionBadge || ''}` : ''
+    ].filter(Boolean);
+
+    return pool[Math.floor(Math.random() * pool.length)] || 'ノリノリ';
+  }
+
+  function spawnConditionStreamItem(layer) {
+    if (!conditionStreamActive || !layer) return;
+
+    const w = layer.clientWidth || 360;
+    const h = layer.clientHeight || 360;
+
+    // 0:左→右, 1:右→左, 2:上→下, 3:下→上, 4:左上→右下, 5:右上→左下
+    const dir = Math.floor(Math.random() * 6);
+    let startX = 0;
+    let startY = 0;
+    let endX = 0;
+    let endY = 0;
+    let angleDeg = 0;
+
+    if (dir === 0) {
+      startX = -180;
+      startY = Math.random() * h;
+      endX = w + 180;
+      endY = startY + (Math.random() - 0.5) * 32;
+      angleDeg = (Math.random() - 0.5) * 8;
+    } else if (dir === 1) {
+      startX = w + 180;
+      startY = Math.random() * h;
+      endX = -180;
+      endY = startY + (Math.random() - 0.5) * 32;
+      angleDeg = (Math.random() - 0.5) * 8;
+    } else if (dir === 2) {
+      startX = Math.random() * w;
+      startY = -70;
+      endX = startX + (Math.random() - 0.5) * 32;
+      endY = h + 70;
+      angleDeg = 90 + (Math.random() - 0.5) * 10;
+    } else if (dir === 3) {
+      startX = Math.random() * w;
+      startY = h + 70;
+      endX = startX + (Math.random() - 0.5) * 32;
+      endY = -70;
+      angleDeg = -90 + (Math.random() - 0.5) * 10;
+    } else if (dir === 4) {
+      startX = -180;
+      startY = Math.random() * h * 0.7 - h * 0.1;
+      endX = w + 180;
+      endY = startY + h * (0.45 + Math.random() * 0.55);
+      angleDeg = 28 + (Math.random() - 0.5) * 18;
+    } else {
+      startX = w + 180;
+      startY = Math.random() * h * 0.7 - h * 0.1;
+      endX = -180;
+      endY = startY + h * (0.45 + Math.random() * 0.55);
+      angleDeg = -28 + (Math.random() - 0.5) * 18;
+    }
+
+    const el = document.createElement('div');
+    const peakOpacity = 0.24 + Math.random() * 0.34;
+    el.textContent = pickConditionText();
+    el.style.position = 'absolute';
+    el.style.left = '0';
+    el.style.top = '0';
+    el.style.whiteSpace = 'nowrap';
+    el.style.fontWeight = '900';
+    el.style.fontSize = `${11 + Math.floor(Math.random() * 11)}px`;
+    el.style.letterSpacing = '0.06em';
+    el.style.color = Math.random() < 0.5 ? '#fef08a' : '#ffffff';
+    el.style.textShadow = '0 2px 6px rgba(44, 24, 16, 0.75)';
+    el.style.opacity = '0.05';
+    el.style.willChange = 'transform, opacity';
+
+    layer.appendChild(el);
+
+    if (typeof el.animate === 'function') {
+      const durationMs = 520 + Math.floor(Math.random() * 580);
+      const anim = el.animate(
+        [
+          {
+            transform: `translate3d(${startX}px, ${startY}px, 0) rotate(${angleDeg}deg)`,
+            opacity: 0.05
+          },
+          {
+            transform: `translate3d(${(startX + endX) * 0.5}px, ${(startY + endY) * 0.5}px, 0) rotate(${angleDeg}deg)`,
+            opacity: peakOpacity
+          },
+          {
+            transform: `translate3d(${endX}px, ${endY}px, 0) rotate(${angleDeg}deg)`,
+            opacity: 0
+          }
+        ],
+        {
+          duration: durationMs,
+          easing: 'linear',
+          fill: 'forwards'
+        }
+      );
+      anim.onfinish = () => el.remove();
+      anim.oncancel = () => el.remove();
+    } else {
+      el.style.transform = `translate3d(${startX}px, ${startY}px, 0) rotate(${angleDeg}deg)`;
+      setTimeout(() => el.remove(), 700);
+    }
+  }
+
+  function startConditionStream() {
+    stopConditionStream();
+    conditionStreamActive = true;
+    const layer = ensureConditionStreamLayer();
+    if (!layer) return;
+
+    for (let i = 0; i < 10; i++) {
+      spawnConditionStreamItem(layer);
+    }
+
+    conditionStreamTimer = setInterval(() => {
+      if (!conditionStreamActive || state.status !== 'COUNTDOWN') {
+        stopConditionStream();
+        return;
+      }
+      const burst = 2 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < burst; i++) {
+        spawnConditionStreamItem(layer);
+      }
+    }, 95);
+  }
+
+  function stopConditionStream() {
+    conditionStreamActive = false;
+    if (conditionStreamTimer !== null) {
+      clearInterval(conditionStreamTimer);
+      conditionStreamTimer = null;
+    }
+    if (conditionStreamLayer) {
+      conditionStreamLayer.getAnimations?.().forEach(anim => anim.cancel());
+      conditionStreamLayer.replaceChildren();
     }
   }
 
@@ -63,6 +240,7 @@ export function createCutinController(state, dom, sound) {
   function clearAllBannersAndTimers() {
     clearTimer('cutinTimer');
     clearTimer('hideBannerTimer');
+    stopConditionStream();
 
     ensureCountdownTimers();
 
@@ -271,6 +449,8 @@ export function createCutinController(state, dom, sound) {
         `${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-5 h-5')}<span>スタート位置につきました…！</span>`;
     }
 
+    startConditionStream();
+
     showBanner(
       `${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-11 h-11 sm:w-12 sm:h-12')}<span>よーい…</span>`,
       'default',
@@ -304,6 +484,7 @@ export function createCutinController(state, dom, sound) {
 
     const goDelay = PRE_RACE_INSPECT_MS + DOT_STEP_MS * 3 + FINAL_HOLD_BEFORE_GO_MS;
     scheduleCountdownStep(goDelay, () => {
+      stopConditionStream();
       state.status = 'RACING';
       triggerScreenShake(28, 0.62);
       playDonImpactSafely();
