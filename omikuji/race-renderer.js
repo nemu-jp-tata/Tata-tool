@@ -514,33 +514,54 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       ring.life -= dt;
       if (ring.life <= 0) { rings.splice(i, 1); continue; }
 
-      const maxLife = Math.max(0.08, ring.maxLife || 1.15);
+      const maxLife = Math.max(0.08, ring.maxLife || 1.45);
       const elapsed = maxLife - ring.life;
-      const ringCount = Math.max(6, Math.min(8, Number(ring.ringCount) || 6));
-      const maxRadius = ring.maxRadius || 175;
+      const progress = Math.max(0, Math.min(1, elapsed / maxLife));
+      const orbCount = (Number(ring.orbCount) === 8 || Number(ring.orbCount) === 6)
+        ? Number(ring.orbCount)
+        : 6;
+      const startRadius = Number(ring.startRadius) || 24;
+      const travelDistance = Number(ring.travelDistance) || 135;
+      const angleOffset = Number(ring.angleOffset) || 0;
+      const baseColor = ring.color || '#fef08a';
 
       const cx = meterToScreenX(ring.x) + 18;
       const cy = trackTop + ((Number(ring.lane) || 0) + 0.5) * laneHeight;
-      if (cx < -280 || cx > w + 280) continue;
+      if (cx < -320 || cx > w + 320) continue;
+
+      const easeOut = 1 - Math.pow(1 - progress, 2.2);
+      const radius = startRadius + easeOut * travelDistance;
+      const fadeOut = progress < 0.15
+        ? progress / 0.15
+        : Math.max(0, 1 - (progress - 0.15) / 0.85);
 
       ctx.save();
-      for (let rIdx = 0; rIdx < ringCount; rIdx++) {
-        const stagger = rIdx * 0.085;
-        const ringDur = 0.62;
-        const localT = (elapsed - stagger) / ringDur;
-        if (localT < 0 || localT > 1) continue;
+      for (let idx = 0; idx < orbCount; idx++) {
+        const angle = angleOffset + (Math.PI * 2 * idx) / orbCount;
+        const ox = cx + Math.cos(angle) * radius;
+        const oy = cy + Math.sin(angle) * radius;
 
-        const easeOut = 1 - Math.pow(1 - localT, 2.4);
-        const radius = 12 + easeOut * maxRadius;
-        const blink = 0.45 + 0.55 * Math.abs(Math.sin(elapsed * 28 + rIdx * 1.4));
-        const alpha = Math.max(0, (1 - localT) * blink);
+        // 各○が外へ移動しながら点滅（波紋の輪ではなく個別の光の丸）
+        const blinkWave = 0.5 + 0.5 * Math.sin(elapsed * 24 + idx * 1.35);
+        const alpha = Math.max(0, Math.min(1, fadeOut * (0.22 + 0.78 * blinkWave)));
+        const orbRadius = Math.max(4.5, (1 - progress * 0.45) * (9.5 + 3.2 * blinkWave));
+
+        const glow = ctx.createRadialGradient(ox, oy, 1, ox, oy, orbRadius * 2.2);
+        glow.addColorStop(0, `rgba(255, 255, 255, ${0.95 * alpha})`);
+        glow.addColorStop(0.45, baseColor);
+        glow.addColorStop(1, 'rgba(254, 240, 138, 0)');
+
+        ctx.globalAlpha = alpha * 0.75;
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(ox, oy, orbRadius * 2.2, 0, Math.PI * 2);
+        ctx.fill();
 
         ctx.globalAlpha = alpha;
-        ctx.strokeStyle = rIdx % 2 === 0 ? '#ffffff' : (ring.color || '#fef08a');
-        ctx.lineWidth = Math.max(1.4, (1 - localT) * 6.5);
+        ctx.fillStyle = idx % 2 === 0 ? '#ffffff' : baseColor;
         ctx.beginPath();
-        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-        ctx.stroke();
+        ctx.arc(ox, oy, orbRadius * 0.65, 0, Math.PI * 2);
+        ctx.fill();
       }
       ctx.restore();
     }
