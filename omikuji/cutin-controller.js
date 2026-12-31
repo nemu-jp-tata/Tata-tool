@@ -373,6 +373,10 @@ export function createCutinController(state, dom, sound) {
     if (!sound) return;
 
     try {
+      if (typeof sound.playYoiDon === 'function') {
+        sound.playYoiDon();
+        return;
+      }
       if (typeof sound.playDonImpact === 'function') {
         sound.playDonImpact();
       }
@@ -431,7 +435,7 @@ export function createCutinController(state, dom, sound) {
       resultButton.classList.add('hidden');
     }
 
-    playTaikoSafely(140, 0.25);
+    playTaikoSafely(156, 0.18);
 
     if (raceStatusLabel) {
       raceStatusLabel.innerHTML =
@@ -447,10 +451,10 @@ export function createCutinController(state, dom, sound) {
     );
 
     const dotSteps = [
-      { delay: PRE_RACE_INSPECT_MS, dots: '・', pitch: 122 },
-      { delay: PRE_RACE_INSPECT_MS + DOT_STEP_MS, dots: '・・', pitch: 112 },
-      { delay: PRE_RACE_INSPECT_MS + DOT_STEP_MS * 2, dots: '・・・', pitch: 102 },
-      { delay: PRE_RACE_INSPECT_MS + DOT_STEP_MS * 3, dots: '・・・', pitch: 92 }
+      { delay: PRE_RACE_INSPECT_MS, dots: '・', pitch: 122, playSound: true },
+      { delay: PRE_RACE_INSPECT_MS + DOT_STEP_MS, dots: '・・', pitch: 112, playSound: true },
+      { delay: PRE_RACE_INSPECT_MS + DOT_STEP_MS * 2, dots: '・・・', pitch: 102, playSound: true },
+      { delay: PRE_RACE_INSPECT_MS + DOT_STEP_MS * 3, dots: '・・・', pitch: 92, playSound: false }
     ];
 
     dotSteps.forEach((step, idx) => {
@@ -462,7 +466,9 @@ export function createCutinController(state, dom, sound) {
               `${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-5 h-5')}<span>息を合わせて…！</span>`;
           }
         }
-        playTaikoSafely(step.pitch, 0.16);
+        if (step.playSound) {
+          playTaikoSafely(step.pitch, 0.16);
+        }
         showBanner(
           `${getEmojiImgHtml('emoji_kadomatsu.webp', '🎍', 'w-11 h-11 sm:w-12 sm:h-12')}<span>${step.dots}</span>`,
           'default',
