@@ -223,16 +223,20 @@ export function createRaceEngine(
     if (!Array.isArray(state.finishRings)) {
       state.finishRings = [];
     }
+    const ringCount = Math.random() < 0.5 ? 6 : 8;
+    const duration = 1.15;
+
     r.finishMotion = 'light_ring';
     r.lightRingProgress = 0;
-    r.lightRingDuration = 0.78;
+    r.lightRingDuration = duration;
 
     state.finishRings.push({
       x: r.x,
       lane: r.lane,
-      life: 0.78,
-      maxLife: 0.78,
-      maxRadius: 145,
+      life: duration,
+      maxLife: duration,
+      ringCount,
+      maxRadius: 175,
       color: r.color || '#fef08a',
       spinOffset: Math.random() * Math.PI
     });
@@ -693,7 +697,7 @@ export function createRaceEngine(
 
       r.finishMotion = null;
       r.lightRingProgress = 0;
-      r.lightRingDuration = 0.78;
+      r.lightRingDuration = 1.15;
 
       r.pinballActive = false;
       r.pinballX = 0;
@@ -764,7 +768,7 @@ export function createRaceEngine(
       return true;
     }
     if (r.finishMotion === 'light_ring' && (r.lightRingProgress || 0) < 1) {
-      const dur = Math.max(0.1, r.lightRingDuration || 0.78);
+      const dur = Math.max(0.1, r.lightRingDuration || 1.15);
       r.lightRingProgress = Math.min(1, (r.lightRingProgress || 0) + dt / dur);
       return true;
     }
