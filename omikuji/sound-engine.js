@@ -11,6 +11,8 @@ export class SoundEngine {
     this.noiseBuffer = null;
     this.lastRockmanBurstAt = 0;
     this.lastBurstDokanAt = 0;
+    this.lastPinballBounceAt = 0;
+    this.lastItemPickupAt = 0;
   }
 
   init() {
@@ -54,7 +56,6 @@ export class SoundEngine {
     const masterGain = this.ctx.createGain();
     masterGain.gain.setValueAtTime(0.86, this.ctx.currentTime);
 
-    // 社殿・境内の残響をイメージしたステレオ空間ディレイ
     const delayNode = this.ctx.createDelay(1.2);
     delayNode.delayTime.setValueAtTime(0.19, this.ctx.currentTime);
 
@@ -277,7 +278,6 @@ export class SoundEngine {
 
     try {
       const now = ctx.currentTime;
-      // 雅な拍子木・木札タッチ音
       this.createSoundNode('triangle', 1174.66, now, 0.11, 0.065, 'exponential', 880, {
         attack: 0.002,
         cutoff: 5200,
@@ -331,10 +331,52 @@ export class SoundEngine {
         attack: 0.002,
         cutoff: 3200
       });
-      // スタート合図に神楽鈴のひと振り
       this.playSuzu(now + 0.03, 0.12);
     } catch (error) {
       console.warn('ドン！効果音の再生に失敗しました:', error);
+    }
+  }
+
+  playYoiDon() {
+    if (!this.enabled) return;
+    const ctx = this.init();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      // 「よーい」：拍子木＋高めの締太鼓で緊張感を作る
+      this.createSoundNode('triangle', 1567.98, now, 0.16, 0.08, 'exponential', 1174.66, {
+        attack: 0.002,
+        cutoff: 5600,
+        q: 2.5
+      });
+      this.createSoundNode('sine', 240, now + 0.08, 0.36, 0.26, 'exponential', 82, {
+        attack: 0.003,
+        cutoff: 880
+      });
+
+      // 「ドン！」：重低音インパクト＋和太鼓＋神楽鈴＋琴の立ち上がり
+      const donAt = now + 0.34;
+      this.createSoundNode('sine', 185, donAt, 0.78, 0.72, 'exponential', 30, {
+        attack: 0.002,
+        cutoff: 620
+      });
+      this.createSoundNode('triangle', 420, donAt, 0.28, 0.18, 'exponential', 85, {
+        attack: 0.002,
+        cutoff: 3400
+      });
+      this.createNoiseBurst(donAt, 0.14, 0.24, {
+        filterType: 'bandpass',
+        cutoff: 1800,
+        endCutoff: 420,
+        q: 1.1
+      });
+      this.playSuzu(donAt + 0.02, 0.16);
+      this.playKotoPluck(587.33, donAt + 0.04, 0.16, 0.36);
+      this.playKotoPluck(880.0, donAt + 0.10, 0.16, 0.38);
+      this.playKotoPluck(1174.66, donAt + 0.16, 0.18, 0.48);
+    } catch (error) {
+      console.warn('よーいドン効果音の再生に失敗しました:', error);
     }
   }
 
@@ -372,7 +414,6 @@ export class SoundEngine {
 
     try {
       const now = ctx.currentTime;
-      // 六角おみくじ筒を振る木音シャカシャカ
       for (let i = 0; i < 7; i++) {
         const t = now + i * 0.075;
         const f = 540 + (i % 2 === 0 ? 180 : -90) + Math.random() * 70;
@@ -401,16 +442,13 @@ export class SoundEngine {
       const key = String(fortune || 'kichi');
 
       if (key.includes('大吉') || key === 'daikichi') {
-        // 陽旋法（D E F# A B D6）の華やかな琴＋鈴
         const scale = [587.33, 659.25, 739.99, 880.0, 987.77, 1174.66];
         scale.forEach((f, i) => this.playKotoPluck(f, now + i * 0.065, 0.15, 0.55, i === scale.length - 1 ? 1 : 0));
         this.playSuzu(now + 0.22, 0.16);
       } else if (key.includes('凶') || key === 'kyo') {
-        // 少し沈む雅な琵琶・尺八風
         this.playKotoPluck(440, now, 0.13, 0.45, -2);
         this.playKotoPluck(392, now + 0.14, 0.12, 0.55, -1);
       } else {
-        // 中吉・吉・末吉
         const scale = [587.33, 739.99, 880.0, 1174.66];
         scale.forEach((f, i) => this.playKotoPluck(f, now + i * 0.075, 0.13, 0.45));
         this.playSuzu(now + 0.18, 0.10);
@@ -427,7 +465,6 @@ export class SoundEngine {
 
     try {
       const now = ctx.currentTime;
-      // 梵鐘・除夜の鐘の重厚な倍音
       const partials = [
         { freq: 146.83, vol: 0.32, dur: 1.8 },
         { freq: 293.66, vol: 0.16, dur: 1.3 },
@@ -452,7 +489,6 @@ export class SoundEngine {
 
     try {
       const now = ctx.currentTime;
-      // 龍笛・篠笛風の雅なフレーズ
       const notes = [
         { f: 659.25, t: 0.0, d: 0.24 },
         { f: 783.99, t: 0.18, d: 0.26 },
@@ -481,7 +517,6 @@ export class SoundEngine {
 
     try {
       const now = ctx.currentTime;
-      // 未年モチーフ：ひつじの「メェ〜」風ビブラート
       const osc = ctx.createOscillator();
       const lfo = ctx.createOscillator();
       const lfoGain = ctx.createGain();
@@ -592,13 +627,68 @@ export class SoundEngine {
 
     try {
       const now = ctx.currentTime;
-      // 雅な陽旋法アルペジオ（D5 E5 F#5 A5 B5 D6）
       const notes = [587.33, 659.25, 739.99, 880.0, 987.77, 1174.66];
       notes.forEach((f, i) => {
         this.playKotoPluck(f, now + i * 0.045, 0.12, 0.28);
       });
     } catch (error) {
       console.warn('加速音の再生に失敗しました:', error);
+    }
+  }
+
+  playItemPickup() {
+    if (!this.enabled) return;
+    const ctx = this.init();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      if (now - this.lastItemPickupAt < 0.08) return;
+      this.lastItemPickupAt = now;
+
+      // アイテム取得専用の短いキラッ＋鈴音（ブースト音と区別）
+      this.createSoundNode('sine', 1318.51, now, 0.13, 0.11, 'exponential', 1760, {
+        attack: 0.002,
+        cutoff: 6400
+      });
+      this.createSoundNode('triangle', 1975.53, now + 0.055, 0.12, 0.15, 'exponential', 2349.32, {
+        attack: 0.002,
+        cutoff: 7200
+      });
+      this.createNoiseBurst(now + 0.02, 0.035, 0.06, {
+        filterType: 'highpass',
+        cutoff: 4500
+      });
+    } catch (error) {
+      console.warn('アイテム取得音の再生に失敗しました:', error);
+    }
+  }
+
+  playPinballBounce(bounceIndex = 1) {
+    if (!this.enabled) return;
+    const ctx = this.init();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      if (now - this.lastPinballBounceAt < 0.045) return;
+      this.lastPinballBounceAt = now;
+
+      const step = Math.min(8, Math.max(0, Number(bounceIndex) - 1 || 0));
+      const baseFreq = 520 * Math.pow(1.09, step);
+
+      // ピンボールのバンパー／フリッパー風の弾性音
+      this.createSoundNode('square', baseFreq, now, 0.09, 0.075, 'exponential', baseFreq * 1.45, {
+        attack: 0.002,
+        cutoff: 4200,
+        q: 1.8
+      });
+      this.createSoundNode('sine', baseFreq * 0.5, now, 0.11, 0.09, 'exponential', baseFreq * 0.35, {
+        attack: 0.002,
+        cutoff: 1600
+      });
+    } catch (error) {
+      console.warn('ピンボール反射音の再生に失敗しました:', error);
     }
   }
 
@@ -631,7 +721,6 @@ export class SoundEngine {
       if (now - this.lastRockmanBurstAt < 0.28) return;
       this.lastRockmanBurstAt = now;
 
-      // 「ティウンティウンティウン」風の短い粒を階段状に降下させる
       const steps = [
         { offset: 0.00, startFreq: 1320, endFreq: 880,  dur: 0.065, vol: 0.11 },
         { offset: 0.07, startFreq: 1180, endFreq: 760,  dur: 0.070, vol: 0.11 },
@@ -668,7 +757,6 @@ export class SoundEngine {
       if (now - this.lastBurstDokanAt < 0.24) return;
       this.lastBurstDokanAt = now;
 
-      // 「ドカン！」の重低音ドロップ＋炸裂ノイズ＋和太鼓の余韻
       this.createSoundNode('sine', 190, now, 0.58, 0.52, 'exponential', 32, {
         attack: 0.002,
         cutoff: 520
