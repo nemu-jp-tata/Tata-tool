@@ -173,9 +173,11 @@ export function createRaceEngine(
     racer.spinTurns = options.spinTurns ?? 1;
     racer.jumpPeak = options.jumpPeak ?? 1.0;
 
-    if (type === 'RECOIL') {
-      const pullMeters = options.pullMeters ?? 8;
-      racer.recoilRemaining = Math.max(racer.recoilRemaining || 0, pullMeters);
+    if (type === 'RECOIL' || type === 'SPIN') {
+      const pullMeters = options.pullMeters ?? 0;
+      if (pullMeters > 0) {
+        racer.recoilRemaining = Math.max(racer.recoilRemaining || 0, pullMeters);
+      }
     }
   }
 
@@ -561,14 +563,14 @@ export function createRaceEngine(
         return {
           effect: 'BANANA_SLIP',
           duration: 1.0 * resistScale,
-          label: '🍌 バナナでクルッと後退！',
+          label: '🍌 バナナでクルッとスピン！',
           color: '#fef08a',
           particleColor: '#facc15',
           flashColor: 'rgba(250, 204, 21, 0.42)',
-          motion: 'RECOIL',
-          motionOpts: { pullMeters: 11 },
+          motion: 'SPIN',
+          motionOpts: { spinTurns: 2, jumpPeak: 0.75, pullMeters: 11 },
           sound: 'playTrap',
-          commentary: `<span>🍌</span><span>すってんコロリン！${escapeHtml(r.name)} がバナナでスリップ！</span>`
+          commentary: `<span>🍌</span><span>すってんコロリン！${escapeHtml(r.name)} がバナナでスピン後退！</span>`
         };
 
       case 'PITFALL_DROP':
@@ -1265,7 +1267,6 @@ export function createRaceEngine(
           finishCallbackTimer = null;
           if (typeof onAllFinished === 'function') onAllFinished();
 
-          // モーダルが完全に表示されてからさらに余韻を残して停止
           if (pinballStopTimer !== null) clearTimeout(pinballStopTimer);
           pinballStopTimer = setTimeout(() => {
             pinballStopTimer = null;
