@@ -264,16 +264,35 @@ export function createRaceEngine(
     r.burstAngle = pickedAngle;
     r.burstTriggered = false;
 
+    if (!Array.isArray(state.finishRings)) {
+      state.finishRings = [];
+    }
+    const ringDuration = 1.15;
+    state.finishRings.push({
+      kind: 'burst',
+      x: r.x,
+      lane: r.lane,
+      life: ringDuration,
+      maxLife: ringDuration,
+      orbCount: 10,
+      startRadius: 18,
+      travelDistance: 210,
+      angle: pickedAngle,
+      color: r.color || '#fde047',
+      angleOffset: Math.random() * Math.PI * 2
+    });
+
     state.screenShake = {
       active: true,
-      intensity: 20,
-      remaining: 0.34,
-      duration: 0.34
+      intensity: 26,
+      remaining: 0.44,
+      duration: 0.44
     };
 
-    playSound('playTaiko', 120, 0.45);
-    playSound('playBoost');
-    spawnParticles(r.x, r.lane, r.color || '#fde047', 18);
+    playSound('playBurstDokan');
+    playSound('playRockmanBurst');
+    spawnTrackFlash(r.x, r.lane, 'rgba(253, 224, 71, 0.72)', 0.55, 'BURST');
+    spawnParticles(r.x, r.lane, r.color || '#fde047', 24);
   }
 
   function startPinballCelebration(r, w, h) {
