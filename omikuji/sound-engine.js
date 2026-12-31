@@ -8,6 +8,7 @@ export class SoundEngine {
     this.delayNode = null;
     this.delayFeedback = null;
     this.delayWet = null;
+    this.noiseBuffer = null;
   }
 
   init() {
@@ -45,25 +46,25 @@ export class SoundEngine {
 
     const filterBus = this.ctx.createBiquadFilter();
     filterBus.type = 'lowpass';
-    filterBus.frequency.setValueAtTime(5200, this.ctx.currentTime);
-    filterBus.Q.setValueAtTime(0.7, this.ctx.currentTime);
+    filterBus.frequency.setValueAtTime(6400, this.ctx.currentTime);
+    filterBus.Q.setValueAtTime(0.65, this.ctx.currentTime);
 
     const masterGain = this.ctx.createGain();
-    masterGain.gain.setValueAtTime(0.85, this.ctx.currentTime);
+    masterGain.gain.setValueAtTime(0.86, this.ctx.currentTime);
 
-    // 控えめなステレオ/空間ディレイで現代的な奥行きを付与
-    const delayNode = this.ctx.createDelay(1.0);
-    delayNode.delayTime.setValueAtTime(0.14, this.ctx.currentTime);
+    // 社殿・境内の残響をイメージしたステレオ空間ディレイ
+    const delayNode = this.ctx.createDelay(1.2);
+    delayNode.delayTime.setValueAtTime(0.19, this.ctx.currentTime);
 
     const delayFeedback = this.ctx.createGain();
-    delayFeedback.gain.setValueAtTime(0.22, this.ctx.currentTime);
+    delayFeedback.gain.setValueAtTime(0.28, this.ctx.currentTime);
 
     const delayWet = this.ctx.createGain();
-    delayWet.gain.setValueAtTime(0.24, this.ctx.currentTime);
+    delayWet.gain.setValueAtTime(0.30, this.ctx.currentTime);
 
     const delayFilter = this.ctx.createBiquadFilter();
     delayFilter.type = 'lowpass';
-    delayFilter.frequency.setValueAtTime(2400, this.ctx.currentTime);
+    delayFilter.frequency.setValueAtTime(2800, this.ctx.currentTime);
 
     filterBus.connect(masterGain);
     filterBus.connect(delayNode);
@@ -81,6 +82,20 @@ export class SoundEngine {
     this.delayNode = delayNode;
     this.delayFeedback = delayFeedback;
     this.delayWet = delayWet;
+  }
+
+  getNoiseBuffer() {
+    if (!this.ctx) return null;
+    if (this.noiseBuffer) return this.noiseBuffer;
+
+    const length = Math.floor(this.ctx.sampleRate * 1.2);
+    const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    this.noiseBuffer = buffer;
+    return buffer;
   }
 
   toggle() {
@@ -114,10 +129,10 @@ export class SoundEngine {
       const safeStart = Math.max(0, Number(startTime) || 0);
       const safeVolume = Math.max(0.002, Number(volume) || 0.002);
       const safeFreq = Math.max(20, Number(frequency) || 440);
-      const attack = Math.min(safeDuration * 0.35, Number(options.attack) || 0.012);
+      const attack = Math.min(safeDuration * 0.35, Number(options.attack) || 0.01);
 
       filter.type = options.filterType || 'lowpass';
-      filter.frequency.setValueAtTime(options.cutoff || 3800, safeStart);
+      filter.frequency.setValueAtTime(options.cutoff || 4200, safeStart);
       if (options.endCutoff) {
         filter.frequency.exponentialRampToValueAtTime(
           Math.max(80, Number(options.endCutoff)),
@@ -180,67 +195,120 @@ export class SoundEngine {
     }
   }
 
+  createNoiseBurst(startTime, duration, volume, options = {}) {
+    if (!this.ctx || !this.enabled) return null;
+    if (!this.filterBus) this.setupAudioBus();
+
+    const buffer = this.getNoiseBuffer();
+    if (!buffer) return null;
+
+    let src;
+    let filter;
+    let gain;
+
+    try {
+      const safeStart = Math.max(0, Number(startTime) || 0);
+      const safeDuration = Math.max(0.02, Number(duration) || 0.05);
+      const safeVolume = Math.max(0.002, Number(volume) || 0.02);
+      const attack = Math.min(safeDuration * 0.3, Number(options.attack) || 0.004);
+
+      src = this.ctx.createBufferSource();
+      src.buffer = buffer;
+
+      filter = this.ctx.createBiquadFilter();
+      filter.type = options.filterType || 'bandpass';
+      filter.frequency.setValueAtTime(options.cutoff || 3200, safeStart);
+      if (options.endCutoff) {
+        filter.frequency.exponentialRampToValueAtTime(
+          Math.max(120, Number(options.endCutoff)),
+          safeStart + safeDuration
+        );
+      }
+      filter.Q.setValueAtTime(options.q || 1.4, safeStart);
+
+      gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.0008, safeStart);
+      gain.gain.linearRampToValueAtTime(safeVolume, safeStart + attack);
+      gain.gain.exponentialRampToValueAtTime(0.0008, safeStart + safeDuration);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.filterBus);
+
+      src.onended = () => {
+        try {
+          src.disconnect();
+          filter.disconnect();
+          gain.disconnect();
+        } catch (_error) {
+          // 再生終了後の切断エラーは無視
+        }
+      };
+
+      src.start(safeStart, Math.random() * 0.4, safeDuration + 0.02);
+      return { src, filter, gain };
+    } catch (_error) {
+      return null;
+    }
+  }
+
+  playKotoPluck(freq, startTime, volume = 0.14, duration = 0.42, bendSemitones = 0) {
+    const bendRatio = bendSemitones !== 0 ? Math.pow(2, bendSemitones / 12) : 1;
+    const endFreq = bendSemitones !== 0 ? freq * bendRatio : null;
+
+    this.createSoundNode('triangle', freq, startTime, volume, duration, 'exponential', endFreq, {
+      attack: 0.004,
+      cutoff: freq * 4.5,
+      endCutoff: freq * 1.4,
+      q: 1.2
+    });
+    this.createSoundNode('sine', freq * 2, startTime + 0.004, volume * 0.35, duration * 0.65, 'exponential', null, {
+      attack: 0.003,
+      cutoff: 6800
+    });
+  }
+
   playClick() {
     if (!this.enabled) return;
-
     const ctx = this.init();
     if (!ctx) return;
 
     try {
       const now = ctx.currentTime;
-      this.createSoundNode('triangle', 784, now, 0.09, 0.07, 'exponential', 1046.5, {
-        attack: 0.004,
-        cutoff: 4200
+      // 雅な拍子木・木札タッチ音
+      this.createSoundNode('triangle', 1174.66, now, 0.11, 0.065, 'exponential', 880, {
+        attack: 0.002,
+        cutoff: 5200,
+        q: 2.2
+      });
+      this.createNoiseBurst(now, 0.028, 0.05, {
+        filterType: 'highpass',
+        cutoff: 2800
       });
     } catch (error) {
       console.warn('クリック音の再生に失敗しました:', error);
     }
   }
 
-  playTaiko(pitch = 110, duration = 0.38) {
+  playTaiko(pitch = 110, duration = 0.42) {
     if (!this.enabled) return;
-
     const ctx = this.init();
     if (!ctx) return;
 
     try {
       const now = ctx.currentTime;
-
-      // キック寄りの低域ドロップ
-      this.createSoundNode(
-        'sine',
-        pitch * 1.9,
-        now,
-        0.52,
-        duration,
-        'exponential',
-        pitch * 0.44,
-        { attack: 0.004, cutoff: 950 }
-      );
-
-      // 打ち始めの軽いアタック（和太鼓の皮感）
-      this.createSoundNode(
-        'triangle',
-        pitch * 3.2,
-        now,
-        0.14,
-        0.06,
-        'exponential',
-        pitch * 1.1,
-        { attack: 0.002, cutoff: 2600 }
-      );
-
-      // 5度上の控えめな倍音で現代的な抜け感を追加
-      this.createSoundNode(
-        'sine',
-        pitch * 2.98,
-        now + 0.015,
-        0.07,
-        duration * 0.55,
-        'exponential',
-        pitch * 1.45,
-        { attack: 0.008, cutoff: 1800 }
-      );
+      this.createSoundNode('sine', pitch * 1.95, now, 0.54, duration, 'exponential', pitch * 0.42, {
+        attack: 0.003,
+        cutoff: 920
+      });
+      this.createSoundNode('triangle', pitch * 3.1, now, 0.16, 0.075, 'exponential', pitch * 1.05, {
+        attack: 0.002,
+        cutoff: 2800
+      });
+      this.createSoundNode('sine', pitch * 2.98, now + 0.015, 0.075, duration * 0.58, 'exponential', pitch * 1.48, {
+        attack: 0.008,
+        cutoff: 1900
+      });
     } catch (error) {
       console.warn('太鼓音の再生に失敗しました:', error);
     }
@@ -248,60 +316,284 @@ export class SoundEngine {
 
   playDonImpact() {
     if (!this.enabled) return;
-
     const ctx = this.init();
     if (!ctx) return;
 
     try {
       const now = ctx.currentTime;
-
-      // 超低域の腹に響く「ドン！」
-      this.createSoundNode('sine', 165, now, 0.65, 0.58, 'exponential', 38, {
+      this.createSoundNode('sine', 162, now, 0.68, 0.66, 'exponential', 36, {
         attack: 0.002,
-        cutoff: 520
+        cutoff: 540
       });
-
-      // 太鼓の皮の張り詰めたアタック
-      this.createSoundNode('triangle', 340, now, 0.24, 0.14, 'exponential', 92, {
+      this.createSoundNode('triangle', 340, now, 0.25, 0.15, 'exponential', 92, {
         attack: 0.002,
         cutoff: 3200
       });
-
-      // スタート合図の短いシンセ・スナップ
-      this.createSoundNode('sawtooth', 520, now, 0.10, 0.09, 'exponential', 140, {
-        attack: 0.002,
-        cutoff: 3800,
-        endCutoff: 600,
-        q: 2.0
-      });
+      // スタート合図に神楽鈴のひと振り
+      this.playSuzu(now + 0.03, 0.12);
     } catch (error) {
       console.warn('ドン！効果音の再生に失敗しました:', error);
     }
   }
 
-  playBoost() {
+  playSuzu(startTime = null, volume = 0.14) {
     if (!this.enabled) return;
+    const ctx = this.init();
+    if (!ctx) return;
 
+    try {
+      const base = startTime ?? ctx.currentTime;
+      const bellFreqs = [2349.32, 2793.83, 3520.0, 4186.01];
+      for (let i = 0; i < 4; i++) {
+        const t = base + i * 0.045;
+        bellFreqs.forEach((f, idx) => {
+          this.createSoundNode('sine', f * (1 + (Math.random() - 0.5) * 0.02), t, volume * (0.35 - idx * 0.05), 0.22, 'exponential', null, {
+            attack: 0.002,
+            cutoff: 7800
+          });
+        });
+        this.createNoiseBurst(t, 0.055, volume * 0.45, {
+          filterType: 'bandpass',
+          cutoff: 5600,
+          q: 2.5
+        });
+      }
+    } catch (error) {
+      console.warn('神楽鈴の再生に失敗しました:', error);
+    }
+  }
+
+  playOmikujiShake() {
+    if (!this.enabled) return;
     const ctx = this.init();
     if (!ctx) return;
 
     try {
       const now = ctx.currentTime;
-      // Fmaj9 -> G6 系のきらっとしたモダンアルペジオ
-      const notes = [523.25, 659.25, 783.99, 987.77, 1174.66];
+      // 六角おみくじ筒を振る木音シャカシャカ
+      for (let i = 0; i < 7; i++) {
+        const t = now + i * 0.075;
+        const f = 540 + (i % 2 === 0 ? 180 : -90) + Math.random() * 70;
+        this.createSoundNode('triangle', f, t, 0.11, 0.06, 'exponential', f * 0.78, {
+          attack: 0.003,
+          cutoff: 2400
+        });
+        this.createNoiseBurst(t, 0.05, 0.16, {
+          filterType: 'bandpass',
+          cutoff: 2200 + i * 240,
+          q: 1.8
+        });
+      }
+    } catch (error) {
+      console.warn('おみくじ筒音の再生に失敗しました:', error);
+    }
+  }
 
-      notes.forEach((f, i) => {
-        const t = now + i * 0.042;
-        this.createSoundNode('triangle', f, t, 0.13, 0.22, 'exponential', null, {
+  playOmikujiDraw(fortune = 'kichi') {
+    if (!this.enabled) return;
+    const ctx = this.init();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      const key = String(fortune || 'kichi');
+
+      if (key.includes('大吉') || key === 'daikichi') {
+        // 陽旋法（D E F# A B D6）の華やかな琴＋鈴
+        const scale = [587.33, 659.25, 739.99, 880.0, 987.77, 1174.66];
+        scale.forEach((f, i) => this.playKotoPluck(f, now + i * 0.065, 0.15, 0.55, i === scale.length - 1 ? 1 : 0));
+        this.playSuzu(now + 0.22, 0.16);
+      } else if (key.includes('凶') || key === 'kyo') {
+        // 少し沈む雅な琵琶・尺八風
+        this.playKotoPluck(440, now, 0.13, 0.45, -2);
+        this.playKotoPluck(392, now + 0.14, 0.12, 0.55, -1);
+      } else {
+        // 中吉・吉・末吉
+        const scale = [587.33, 739.99, 880.0, 1174.66];
+        scale.forEach((f, i) => this.playKotoPluck(f, now + i * 0.075, 0.13, 0.45));
+        this.playSuzu(now + 0.18, 0.10);
+      }
+    } catch (error) {
+      console.warn('おみくじ発表音の再生に失敗しました:', error);
+    }
+  }
+
+  playBellJoyanokane() {
+    if (!this.enabled) return;
+    const ctx = this.init();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      // 梵鐘・除夜の鐘の重厚な倍音
+      const partials = [
+        { freq: 146.83, vol: 0.32, dur: 1.8 },
+        { freq: 293.66, vol: 0.16, dur: 1.3 },
+        { freq: 432.0, vol: 0.10, dur: 0.95 },
+        { freq: 658.0, vol: 0.05, dur: 0.65 }
+      ];
+      partials.forEach(({ freq, vol, dur }) => {
+        this.createSoundNode('sine', freq, now, vol, dur, 'exponential', freq * 0.992, {
           attack: 0.008,
-          cutoff: 4800,
-          detune: -4
+          cutoff: 2200
         });
-        this.createSoundNode('sine', f * 2, t + 0.01, 0.045, 0.18, 'exponential', null, {
-          attack: 0.01,
-          cutoff: 6200,
-          detune: 6
+      });
+    } catch (error) {
+      console.warn('鐘の音の再生に失敗しました:', error);
+    }
+  }
+
+  playKaguraFlute() {
+    if (!this.enabled) return;
+    const ctx = this.init();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      // 龍笛・篠笛風の雅なフレーズ
+      const notes = [
+        { f: 659.25, t: 0.0, d: 0.24 },
+        { f: 783.99, t: 0.18, d: 0.26 },
+        { f: 987.77, t: 0.38, d: 0.38 }
+      ];
+      notes.forEach(({ f, t, d }) => {
+        this.createSoundNode('sine', f, now + t, 0.11, d, 'exponential', f * 1.02, {
+          attack: 0.045,
+          cutoff: 3600
         });
+        this.createNoiseBurst(now + t, d * 0.65, 0.035, {
+          filterType: 'bandpass',
+          cutoff: f * 2.2,
+          q: 3.2
+        });
+      });
+    } catch (error) {
+      console.warn('神楽笛の再生に失敗しました:', error);
+    }
+  }
+
+  playSheepBleat() {
+    if (!this.enabled) return;
+    const ctx = this.init();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      // 未年モチーフ：ひつじの「メェ〜」風ビブラート
+      const osc = ctx.createOscillator();
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      const formant = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(340, now);
+      osc.frequency.linearRampToValueAtTime(395, now + 0.16);
+      osc.frequency.exponentialRampToValueAtTime(295, now + 0.56);
+
+      lfo.type = 'sine';
+      lfo.frequency.setValueAtTime(14, now);
+      lfoGain.gain.setValueAtTime(18, now);
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc.frequency);
+
+      formant.type = 'bandpass';
+      formant.frequency.setValueAtTime(920, now);
+      formant.frequency.linearRampToValueAtTime(1380, now + 0.22);
+      formant.frequency.exponentialRampToValueAtTime(760, now + 0.56);
+      formant.Q.setValueAtTime(3.6, now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.18, now + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+
+      osc.connect(formant);
+      formant.connect(gain);
+      gain.connect(this.filterBus);
+
+      osc.start(now);
+      lfo.start(now);
+      osc.stop(now + 0.6);
+      lfo.stop(now + 0.6);
+    } catch (error) {
+      console.warn('未年効果音の再生に失敗しました:', error);
+    }
+  }
+
+  playHagoita() {
+    if (!this.enabled) return;
+    const ctx = this.init();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      this.playKotoPluck(1318.51, now, 0.16, 0.18, 2);
+      this.createNoiseBurst(now, 0.04, 0.14, { filterType: 'highpass', cutoff: 3400 });
+    } catch (error) {
+      console.warn('羽子板音の再生に失敗しました:', error);
+    }
+  }
+
+  playCoinShower() {
+    if (!this.enabled) return;
+    const ctx = this.init();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      const coins = [1975.53, 2637.02, 2217.46, 3135.96, 2637.02];
+      coins.forEach((f, i) => {
+        this.playKotoPluck(f, now + i * 0.055, 0.11, 0.24);
+      });
+    } catch (error) {
+      console.warn('コイン音の再生に失敗しました:', error);
+    }
+  }
+
+  playShieldGuard() {
+    if (!this.enabled) return;
+    const ctx = this.init();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      this.playSuzu(now, 0.12);
+      this.playKotoPluck(880, now + 0.04, 0.12, 0.35);
+    } catch (error) {
+      console.warn('お守りガード音の再生に失敗しました:', error);
+    }
+  }
+
+  playThunder() {
+    if (!this.enabled) return;
+    const ctx = this.init();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      this.createNoiseBurst(now, 0.16, 0.38, { filterType: 'highpass', cutoff: 1800 });
+      this.createNoiseBurst(now + 0.06, 0.65, 0.32, {
+        filterType: 'lowpass',
+        cutoff: 720,
+        endCutoff: 140
+      });
+      this.playTaiko(72, 0.55);
+    } catch (error) {
+      console.warn('落雷音の再生に失敗しました:', error);
+    }
+  }
+
+  playBoost() {
+    if (!this.enabled) return;
+    const ctx = this.init();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      // 雅な陽旋法アルペジオ（D5 E5 F#5 A5 B5 D6）
+      const notes = [587.33, 659.25, 739.99, 880.0, 987.77, 1174.66];
+      notes.forEach((f, i) => {
+        this.playKotoPluck(f, now + i * 0.045, 0.12, 0.28);
       });
     } catch (error) {
       console.warn('加速音の再生に失敗しました:', error);
@@ -310,26 +602,18 @@ export class SoundEngine {
 
   playTrap() {
     if (!this.enabled) return;
-
     const ctx = this.init();
     if (!ctx) return;
 
     try {
       const now = ctx.currentTime;
-
-      // ローパス落ちする今っぽいダウンリフター
-      this.createSoundNode('sawtooth', 310, now, 0.11, 0.28, 'exponential', 82, {
+      this.createSoundNode('sawtooth', 330, now, 0.11, 0.3, 'exponential', 86, {
         attack: 0.008,
-        cutoff: 2200,
-        endCutoff: 260,
+        cutoff: 2100,
+        endCutoff: 240,
         q: 2.2
       });
-
-      // 不協和ぎみの短いサブトーン
-      this.createSoundNode('triangle', 220, now + 0.02, 0.08, 0.22, 'linear', 110, {
-        attack: 0.01,
-        cutoff: 900
-      });
+      this.createNoiseBurst(now, 0.09, 0.12, { filterType: 'bandpass', cutoff: 950, q: 1.5 });
     } catch (error) {
       console.warn('トラップ音の再生に失敗しました:', error);
     }
@@ -337,50 +621,39 @@ export class SoundEngine {
 
   playFanfare() {
     if (!this.enabled) return;
-
     const ctx = this.init();
     if (!ctx) return;
 
     try {
       const baseTime = ctx.currentTime;
+      this.playBellJoyanokane();
 
-      // シティポップ／J-POP風の解決コード（Dmaj9 ニュアンス）
       const chordPad = [
-        { freq: 293.66, delay: 0.42, dur: 0.85, vol: 0.08 }, // D4
-        { freq: 440.00, delay: 0.42, dur: 0.85, vol: 0.07 }, // A4
-        { freq: 554.37, delay: 0.42, dur: 0.85, vol: 0.07 }, // C#5
-        { freq: 659.25, delay: 0.42, dur: 0.85, vol: 0.06 }  // E5
+        { freq: 293.66, delay: 0.35, dur: 1.1, vol: 0.08 },
+        { freq: 440.00, delay: 0.35, dur: 1.1, vol: 0.07 },
+        { freq: 587.33, delay: 0.35, dur: 1.1, vol: 0.07 },
+        { freq: 739.99, delay: 0.35, dur: 1.1, vol: 0.06 }
       ];
-
       chordPad.forEach(({ freq, delay, dur, vol }) => {
         this.createSoundNode('sine', freq, baseTime + delay, vol, dur, 'exponential', null, {
-          attack: 0.04,
+          attack: 0.05,
           cutoff: 2800
         });
       });
 
       const melody = [
-        { freq: 587.33, offset: 0.00, dur: 0.14, vol: 0.15 },  // D5
-        { freq: 659.25, offset: 0.09, dur: 0.14, vol: 0.15 },  // E5
-        { freq: 739.99, offset: 0.19, dur: 0.16, vol: 0.16 },  // F#5
-        { freq: 880.00, offset: 0.31, dur: 0.20, vol: 0.17 },  // A5
-        { freq: 1174.66, offset: 0.44, dur: 0.34, vol: 0.18 }, // D6
-        { freq: 1108.73, offset: 0.64, dur: 0.18, vol: 0.14 }, // C#6
-        { freq: 1318.51, offset: 0.78, dur: 0.52, vol: 0.19 }  // E6
+        { freq: 587.33, offset: 0.05, dur: 0.22, vol: 0.15 },
+        { freq: 739.99, offset: 0.18, dur: 0.24, vol: 0.16 },
+        { freq: 880.00, offset: 0.32, dur: 0.28, vol: 0.17 },
+        { freq: 1174.66, offset: 0.48, dur: 0.45, vol: 0.19 },
+        { freq: 987.77, offset: 0.72, dur: 0.26, vol: 0.15 },
+        { freq: 1174.66, offset: 0.88, dur: 0.65, vol: 0.20 }
       ];
-
       melody.forEach(({ freq, offset, dur, vol }) => {
-        this.createSoundNode('triangle', freq, baseTime + offset, vol, dur, 'exponential', null, {
-          attack: 0.01,
-          cutoff: 5400,
-          detune: -3
-        });
-        this.createSoundNode('sine', freq * 2, baseTime + offset + 0.015, vol * 0.25, dur * 0.8, 'exponential', null, {
-          attack: 0.015,
-          cutoff: 6800,
-          detune: 5
-        });
+        this.playKotoPluck(freq, baseTime + offset, vol, dur);
       });
+
+      this.playSuzu(baseTime + 0.52, 0.15);
     } catch (error) {
       console.warn('ファンファーレの再生に失敗しました:', error);
     }
