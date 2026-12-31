@@ -374,7 +374,7 @@ export function createRaceEngine(
       r.pinballBounces = (r.pinballBounces || 0) + 1;
       r.pinballSpinSpeed = -r.pinballSpinSpeed * (0.94 + Math.random() * 0.14);
       if (r.pinballBounces <= 14) {
-        playSound('playBoost');
+        playSound('playPinballBounce', r.pinballBounces);
         spawnParticles(r.x, r.lane, r.color || '#facc15', 5);
       }
     }
@@ -445,7 +445,7 @@ export function createRaceEngine(
           flashColor: 'rgba(251, 113, 133, 0.48)',
           motion: 'JUMP',
           motionOpts: { jumpPeak: 1.2 },
-          sound: 'playBoost',
+          sound: 'playItemPickup',
           commentary: `<span>🧧</span><span>${escapeHtml(r.name)} がお年玉パックを爆開！大歓声で加速！</span>`
         };
 
@@ -460,7 +460,7 @@ export function createRaceEngine(
           flashColor: 'rgba(250, 204, 21, 0.52)',
           motion: 'SPIN',
           motionOpts: { spinTurns: 1, jumpPeak: 1.05 },
-          sound: 'playBoost',
+          sound: 'playItemPickup',
           commentary: `<span>🍊</span><span>${escapeHtml(r.name)} がピカピカの実で覚醒＆お守りオーラ！</span>`
         };
 
@@ -474,7 +474,7 @@ export function createRaceEngine(
           flashColor: 'rgba(168, 85, 247, 0.45)',
           motion: 'SPIN',
           motionOpts: { spinTurns: 2, jumpPeak: 1.15 },
-          sound: 'playBoost',
+          sound: 'playItemPickup',
           commentary: `<span>🦁</span><span>コースにゾンビ出現！${escapeHtml(r.name)} が悲鳴の猛ダッシュ！</span>`
         };
 
@@ -488,7 +488,7 @@ export function createRaceEngine(
           flashColor: 'rgba(250, 204, 21, 0.5)',
           motion: 'JUMP',
           motionOpts: { jumpPeak: 1.1 },
-          sound: 'playBoost',
+          sound: 'playCoinShower',
           commentary: `<span>🪙</span><span>チャリンチャリン！${escapeHtml(r.name)} に黄金コインの雨！</span>`
         };
 
@@ -502,7 +502,7 @@ export function createRaceEngine(
           flashColor: 'rgba(245, 158, 11, 0.55)',
           motion: 'SPIN',
           motionOpts: { spinTurns: 2, jumpPeak: 1.3 },
-          sound: 'playBoost',
+          sound: 'playItemPickup',
           commentary: `<span>👑</span><span>王冠のオーラが炸裂！${escapeHtml(r.name)} がお祭り先頭へ！</span>`
         };
 
@@ -516,7 +516,7 @@ export function createRaceEngine(
           flashColor: 'rgba(236, 72, 153, 0.48)',
           motion: 'JUMP',
           motionOpts: { jumpPeak: 1.75 },
-          sound: 'playBoost',
+          sound: 'playHagoita',
           commentary: `<span>🏓</span><span>カーンッ！羽子板スマッシュで${escapeHtml(r.name)} が空を飛ぶ！</span>`
         };
 
@@ -530,7 +530,7 @@ export function createRaceEngine(
           flashColor: 'rgba(20, 184, 166, 0.48)',
           motion: 'SPIN',
           motionOpts: { spinTurns: 3, jumpPeak: 0.9 },
-          sound: 'playBoost',
+          sound: 'playItemPickup',
           commentary: `<span>🌀</span><span>${escapeHtml(r.name)} がコマ回転ドリフトでレーンを切り裂く！</span>`
         };
 
@@ -544,7 +544,7 @@ export function createRaceEngine(
           flashColor: 'rgba(251, 113, 133, 0.45)',
           motion: 'JUMP',
           motionOpts: { jumpPeak: 1.25 },
-          sound: 'playBoost',
+          sound: 'playItemPickup',
           commentary: `<span>🐱</span><span>福よ来い！招き猫フィーバーで${escapeHtml(r.name)} が急上昇！</span>`
         };
 
@@ -558,7 +558,7 @@ export function createRaceEngine(
           flashColor: 'rgba(56, 189, 248, 0.48)',
           motion: 'JUMP',
           motionOpts: { jumpPeak: 1.5 },
-          sound: 'playBoost',
+          sound: 'playItemPickup',
           commentary: `<span>🪁</span><span>春一番ならぬ初夢突風！${escapeHtml(r.name)} がカイト加速！</span>`
         };
 
@@ -572,7 +572,7 @@ export function createRaceEngine(
           flashColor: 'rgba(34, 197, 94, 0.52)',
           motion: 'SPIN',
           motionOpts: { spinTurns: 2, jumpPeak: 1.2 },
-          sound: 'playBoost',
+          sound: 'playItemPickup',
           commentary: `<span>🥫</span><span>翼を授かった！？${escapeHtml(r.name)} がエナドリ超加速！</span>`
         };
 
@@ -588,7 +588,7 @@ export function createRaceEngine(
             flashColor: 'rgba(250, 204, 21, 0.5)',
             motion: 'SPIN',
             motionOpts: { spinTurns: 2, jumpPeak: 1.15 },
-            sound: 'playBoost',
+            sound: 'playItemPickup',
             commentary: `<span>🏮</span><span>だるま抽選で大当たり！${escapeHtml(r.name)} が一気に前へ！</span>`
           };
         }
@@ -1210,7 +1210,7 @@ export function createRaceEngine(
           }
           r.shieldCharges = 1;
           triggerRacerMotion(r, 'SPIN', 0.65, { spinTurns: 1, jumpPeak: 0.85 });
-          playSound('playBoost');
+          playSound('playItemPickup');
           spawnTrackFlash(obs.x, r.lane, 'rgba(52, 211, 153, 0.45)', 0.45, 'SHIELD');
           spawnFloatingText(r.x, r.lane, '🧧 お守りガード付与！', '#a7f3d0');
           spawnParticles(r.x, r.lane, '#34d399', 10);
@@ -1244,7 +1244,7 @@ export function createRaceEngine(
         if (spec.motion) {
           triggerRacerMotion(r, spec.motion, isNegative ? 0.62 : 0.86, spec.motionOpts || {});
         }
-        playSound(spec.sound || (isNegative ? 'playTrap' : 'playBoost'));
+        playSound(spec.sound || (isNegative ? 'playTrap' : 'playItemPickup'));
         spawnTrackFlash(obs.x, r.lane, spec.flashColor || '#fef08a', 0.48, spec.effect);
         spawnFloatingText(r.x, r.lane, spec.label, spec.color || '#fde047');
         spawnParticles(r.x, r.lane, spec.particleColor || '#f59e0b', isNegative ? 9 : 14);
