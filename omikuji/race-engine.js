@@ -249,28 +249,21 @@ export function createRaceEngine(
     spawnParticles(r.x, r.lane, r.color || '#fef08a', 14);
   }
 
-  function startBurstCelebration(r) {
-    const angleCandidates = [
-      -Math.PI * 0.24,
-      -Math.PI * 0.36,
-      -Math.PI * 0.50,
-      -Math.PI * 0.68
-    ];
-    const pickedAngle = angleCandidates[Math.floor(Math.random() * angleCandidates.length)];
-
-    r.finishMotion = 'burst';
-    r.burstProgress = 0;
-    r.burstDuration = 0.92;
-    r.burstAngle = pickedAngle;
-    r.burstTriggered = false;
+  function triggerBurstImpact(r) {
+    if (!r || r.burstTriggered) return;
+    r.burstTriggered = true;
 
     if (!Array.isArray(state.finishRings)) {
       state.finishRings = [];
     }
+
+    const pickedAngle = r.burstAngle ?? -Math.PI * 0.36;
     const ringDuration = 1.15;
+    const impactX = r.x + Math.cos(pickedAngle) * 18;
+
     state.finishRings.push({
       kind: 'burst',
-      x: r.x,
+      x: impactX,
       lane: r.lane,
       life: ringDuration,
       maxLife: ringDuration,
@@ -291,8 +284,26 @@ export function createRaceEngine(
 
     playSound('playBurstDokan');
     playSound('playRockmanBurst');
-    spawnTrackFlash(r.x, r.lane, 'rgba(253, 224, 71, 0.72)', 0.55, 'BURST');
-    spawnParticles(r.x, r.lane, r.color || '#fde047', 24);
+    spawnTrackFlash(impactX, r.lane, 'rgba(253, 224, 71, 0.72)', 0.55, 'BURST');
+    spawnParticles(impactX, r.lane, r.color || '#fde047', 24);
+  }
+
+  function startBurstCelebration(r) {
+    const angleCandidates = [
+      -Math.PI * 0.24,
+      -Math.PI * 0.36,
+      -Math.PI * 0.50,
+      -Math.PI * 0.68
+    ];
+    const pickedAngle = angleCandidates[Math.floor(Math.random() * angleCandidates.length)];
+
+    r.finishMotion = 'burst';
+    r.burstProgress = 0;
+    r.burstDuration = 0.92;
+    r.burstAngle = pickedAngle;
+    r.burstTriggered = false;
+
+    playSound('playBoost');
   }
 
   function startPinballCelebration(r, w, h) {
@@ -823,7 +834,11 @@ export function createRaceEngine(
     }
     if (r.finishMotion === 'burst' && (r.burstProgress || 0) < 1) {
       const dur = Math.max(0.1, r.burstDuration || 0.92);
-      r.burstProgress = Math.min(1, (r.burstProgress || 0) + dt / dur);
+      const nextProgress = Math.min(1, (r.burstProgress || 0) + dt / dur);
+      r.burstProgress = nextProgress;
+      if (nextProgress >= 0.52 && !r.burstTriggered) {
+        triggerBurstImpact(r);
+      }
       return true;
     }
     if (r.finishMotion === 'light_ring' && (r.lightRingProgress || 0) < 1) {
