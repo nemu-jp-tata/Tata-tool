@@ -40,9 +40,25 @@ const FREEZE_LIKE_EFFECTS = new Set([
   'PITFALL_DROP'
 ]);
 
+const SVG_SEIGAIHA =
+  `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='22' viewBox='0 0 44 22'%3E%3Cg fill='none' stroke='%230284c7' stroke-opacity='0.22' stroke-width='1.3'%3E%3Ccircle cx='22' cy='22' r='18'/%3E%3Ccircle cx='22' cy='22' r='12'/%3E%3Ccircle cx='22' cy='22' r='6'/%3E%3Ccircle cx='0' cy='22' r='18'/%3E%3Ccircle cx='44' cy='22' r='18'/%3E%3C/g%3E%3C/svg%3E")`;
+
+const SVG_ASANOHA =
+  `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='%23e11d48' stroke-opacity='0.18' stroke-width='1.1'%3E%3Cpath d='M18 0L36 18L18 36L0 18Z'/%3E%3Cpath d='M0 0L36 36M36 0L0 36M18 0V36M0 18H36'/%3E%3C/g%3E%3C/svg%3E")`;
+
+const SVG_ICHIMATSU =
+  `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Crect x='0' y='0' width='12' height='12' fill='%2316a34a' fill-opacity='0.13'/%3E%3Crect x='12' y='12' width='12' height='12' fill='%2316a34a' fill-opacity='0.13'/%3E%3C/svg%3E")`;
+
+const SVG_BISHAMON =
+  `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke='%2378350f' stroke-opacity='0.19' stroke-width='1.2'%3E%3Cpath d='M16 2L30 16L16 30L2 16Z'/%3E%3Cpath d='M16 8L24 16L16 24L8 16Z'/%3E%3C/g%3E%3C/svg%3E")`;
+
+const SVG_YAGASURI =
+  `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg fill='none' stroke='%23ca8a04' stroke-opacity='0.24' stroke-width='1.4'%3E%3Cpath d='M4 24L24 4M14 4L24 4L24 14M4 14L4 24L14 24'/%3E%3C/g%3E%3C/svg%3E")`;
+
 const ELEMENT_CARD_THEMES = Object.freeze({
   草: {
-    cardBg: 'linear-gradient(180deg, #f0fdf4 0%, #fffdf7 42%, #dcfce7 100%)',
+    cardBg: `${SVG_ICHIMATSU}, linear-gradient(180deg, rgba(240, 253, 244, 0.94) 0%, rgba(255, 253, 247, 0.90) 44%, rgba(187, 247, 208, 0.94) 100%)`,
+    cardSize: '24px 24px, 100% 100%',
     cardBorder: '#15803d',
     thumbBg: 'radial-gradient(circle at 30% 25%, #bbf7d0 0%, #4ade80 75%, #16a34a 100%)',
     skillBg: '#ecfdf5',
@@ -53,7 +69,8 @@ const ELEMENT_CARD_THEMES = Object.freeze({
     slotColor: '#bbf7d0'
   },
   炎: {
-    cardBg: 'linear-gradient(180deg, #fff1f2 0%, #fffdf7 42%, #ffedd5 100%)',
+    cardBg: `${SVG_ASANOHA}, linear-gradient(180deg, rgba(255, 241, 242, 0.94) 0%, rgba(255, 253, 247, 0.90) 44%, rgba(254, 215, 170, 0.94) 100%)`,
+    cardSize: '36px 36px, 100% 100%',
     cardBorder: '#c2410c',
     thumbBg: 'radial-gradient(circle at 30% 25%, #fde68a 0%, #fb7185 72%, #dc2626 100%)',
     skillBg: '#fff7ed',
@@ -64,7 +81,8 @@ const ELEMENT_CARD_THEMES = Object.freeze({
     slotColor: '#fde68a'
   },
   水: {
-    cardBg: 'linear-gradient(180deg, #f0f9ff 0%, #fffdf7 42%, #e0f2fe 100%)',
+    cardBg: `${SVG_SEIGAIHA}, linear-gradient(180deg, rgba(240, 249, 255, 0.94) 0%, rgba(255, 253, 247, 0.90) 44%, rgba(186, 230, 253, 0.94) 100%)`,
+    cardSize: '44px 22px, 100% 100%',
     cardBorder: '#0369a1',
     thumbBg: 'radial-gradient(circle at 30% 25%, #bae6fd 0%, #38bdf8 75%, #0284c7 100%)',
     skillBg: '#f0f9ff',
@@ -75,7 +93,8 @@ const ELEMENT_CARD_THEMES = Object.freeze({
     slotColor: '#bae6fd'
   },
   岩: {
-    cardBg: 'linear-gradient(180deg, #fefce8 0%, #fffdf7 42%, #e7e5e4 100%)',
+    cardBg: `${SVG_BISHAMON}, linear-gradient(180deg, rgba(254, 252, 232, 0.94) 0%, rgba(255, 253, 247, 0.90) 44%, rgba(214, 211, 209, 0.94) 100%)`,
+    cardSize: '32px 32px, 100% 100%',
     cardBorder: '#78350f',
     thumbBg: 'radial-gradient(circle at 30% 25%, #e7e5e4 0%, #a8a29e 75%, #57534e 100%)',
     skillBg: '#fafaf9',
@@ -86,7 +105,8 @@ const ELEMENT_CARD_THEMES = Object.freeze({
     slotColor: '#fef08a'
   },
   雷: {
-    cardBg: 'linear-gradient(180deg, #fefce8 0%, #fffdf7 42%, #fef08a 100%)',
+    cardBg: `${SVG_YAGASURI}, linear-gradient(180deg, rgba(254, 252, 232, 0.95) 0%, rgba(255, 253, 247, 0.90) 44%, rgba(254, 240, 138, 0.95) 100%)`,
+    cardSize: '28px 28px, 100% 100%',
     cardBorder: '#a16207',
     thumbBg: 'radial-gradient(circle at 30% 25%, #fef9c3 0%, #facc15 75%, #ca8a04 100%)',
     skillBg: '#fefce8',
@@ -100,6 +120,7 @@ const ELEMENT_CARD_THEMES = Object.freeze({
 
 const DEFAULT_CARD_THEME = Object.freeze({
   cardBg: '#fffdf7',
+  cardSize: '100% 100%',
   cardBorder: '#2c1810',
   thumbBg: '#fef3c7',
   skillBg: '#fffbeb',
@@ -588,7 +609,6 @@ export function createRacerRoster(state, dom, renderer) {
 
       const unzoomedPx = baseCharPx * (r.scale || 1.0);
 
-      // ゴール後ピンボール暴走中
       if (r.pinballActive) {
         if (r.domEl.style.display !== 'flex') r.domEl.style.display = 'flex';
         if (r.domEl.style.zIndex !== '45') r.domEl.style.zIndex = '45';
@@ -767,6 +787,7 @@ export function createRacerRoster(state, dom, renderer) {
         'roster-card monsaba-subpanel p-3 flex flex-col justify-between gap-2.5 transition cursor-pointer ' +
         (isOshi ? 'ring-4 ring-amber-400 is-oshi' : 'hover:-translate-y-0.5');
       card.style.background = theme.cardBg;
+      card.style.backgroundSize = theme.cardSize;
       card.style.borderColor = isOshi ? '#f59e0b' : theme.cardBorder;
       card.style.boxShadow = isOshi
         ? '0 5px 0 #2c1810, 0 0 18px rgba(251, 191, 36, 0.55)'
@@ -921,19 +942,19 @@ export function createRacerRoster(state, dom, renderer) {
       const oshiBtn = document.createElement('button');
       oshiBtn.type = 'button';
       oshiBtn.className =
-        'roster-oshi-btn btn-monsaba-sm w-full py-2 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 ' +
+        'roster-oshi-btn btn-monsaba-sm w-full min-h-[48px] py-3 px-4 rounded-2xl text-sm font-black flex items-center justify-center gap-2 ' +
         (isOshi ? 'is-selected' : '');
 
       if (isOshi) {
         oshiBtn.appendChild(
-          createEmojiElement('emoji_star.webp', { fallback: '⭐', sizeClass: 'w-3.5 h-3.5' })
+          createEmojiElement('emoji_star.webp', { fallback: '⭐', sizeClass: 'w-4 h-4' })
         );
         oshiBtn.appendChild(createSpan('推しタタ選択中'));
       } else {
         oshiBtn.appendChild(
           createEmojiElement('emoji_star_outline.webp', {
             fallback: '☆',
-            sizeClass: 'w-3.5 h-3.5'
+            sizeClass: 'w-4 h-4'
           })
         );
         oshiBtn.appendChild(createSpan('この子を推しにする'));
@@ -951,6 +972,12 @@ export function createRacerRoster(state, dom, renderer) {
 
       racerListGrid.appendChild(card);
     });
+
+    const noteEl = document.createElement('p');
+    noteEl.className = 'roster-disclaimer-note col-span-full';
+    noteEl.textContent =
+      '※大変申し訳ございませんが、全てのタタを実装することはかないませんでした。今後のアップデートで順次追加予定です。';
+    racerListGrid.appendChild(noteEl);
   }
 
   function renderMinimapDots() {
