@@ -101,10 +101,10 @@ function drawFloatingMascot(ctx, img, cx, cy, maxSize, flipX = false) {
   const dh = img.height * ratio;
 
   ctx.save();
-  ctx.shadowColor = 'rgba(44, 24, 16, 0.34)';
+  ctx.shadowColor = 'rgba(44, 24, 16, 0.36)';
   ctx.shadowBlur = 0;
-  ctx.shadowOffsetX = 3.5;
-  ctx.shadowOffsetY = 4.5;
+  ctx.shadowOffsetX = 4;
+  ctx.shadowOffsetY = 5;
 
   if (flipX) {
     ctx.translate(Math.round(cx), Math.round(cy));
@@ -112,6 +112,56 @@ function drawFloatingMascot(ctx, img, cx, cy, maxSize, flipX = false) {
     drawCrispImage(ctx, img, -dw / 2, -dh / 2, dw, dh, 'contrast(1.1) saturate(1.08)');
   } else {
     drawCrispImage(ctx, img, cx - dw / 2, cy - dh / 2, dw, dh, 'contrast(1.1) saturate(1.08)');
+  }
+  ctx.restore();
+}
+
+function drawSeigaihaPattern(ctx, width, height, strokeColor = 'rgba(225, 29, 72, 0.11)', radius = 26) {
+  ctx.save();
+  ctx.strokeStyle = strokeColor;
+  ctx.lineWidth = 2;
+
+  const stepX = radius * 2;
+  const stepY = radius * 1.15;
+
+  for (let row = -1; row <= Math.ceil(height / stepY) + 1; row++) {
+    const y = row * stepY;
+    const offsetX = (row % 2) * radius;
+    for (let x = -stepX; x <= width + stepX; x += stepX) {
+      const cx = x + offsetX;
+      for (let r = radius; r >= radius * 0.35; r -= radius * 0.28) {
+        ctx.beginPath();
+        ctx.arc(cx, y, r, Math.PI, 0, false);
+        ctx.stroke();
+      }
+    }
+  }
+  ctx.restore();
+}
+
+function drawAsanohaBorder(ctx, x, y, w, h, strokeColor = 'rgba(190, 18, 60, 0.48)') {
+  ctx.save();
+  drawRoundRect(ctx, x, y, w, h, 24);
+  ctx.clip();
+
+  ctx.strokeStyle = strokeColor;
+  ctx.lineWidth = 2.2;
+  const cell = 24;
+  for (let gx = x - cell; gx <= x + w + cell; gx += cell) {
+    for (let gy = y - cell; gy <= y + h + cell; gy += cell) {
+      const cx = gx + cell * 0.5;
+      const cy = gy + cell * 0.5;
+      for (let i = 0; i < 6; i++) {
+        const a1 = (i * Math.PI) / 3;
+        const a2 = ((i + 1) * Math.PI) / 3;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(a1) * cell * 0.52, cy + Math.sin(a1) * cell * 0.52);
+        ctx.moveTo(cx + Math.cos(a1) * cell * 0.52, cy + Math.sin(a1) * cell * 0.52);
+        ctx.lineTo(cx + Math.cos(a2) * cell * 0.52, cy + Math.sin(a2) * cell * 0.52);
+        ctx.stroke();
+      }
+    }
   }
   ctx.restore();
 }
@@ -773,12 +823,15 @@ export async function generateOmikujiImageBlob(
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, width, height);
 
+  // 和柄：外周背景に青海波を重ねる
+  drawSeigaihaPattern(ctx, width, height, 'rgba(225, 29, 72, 0.10)', 28);
+
   ctx.save();
-  ctx.fillStyle = 'rgba(244, 63, 94, 0.08)';
+  ctx.fillStyle = 'rgba(244, 63, 94, 0.07)';
   for (let y = 20; y < height; y += 44) {
     for (let x = (y % 88 === 20 ? 20 : 42); x < width; x += 44) {
       ctx.beginPath();
-      ctx.arc(x, y, 5, 0, Math.PI * 2);
+      ctx.arc(x, y, 4.5, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -786,11 +839,14 @@ export async function generateOmikujiImageBlob(
 
   drawPopBox(ctx, 44, 44, width - 88, height - 88, 32, COLORS.popCream, COLORS.ink, 5, 8);
 
+  // 和柄：カード外枠に麻の葉アクセント
+  drawAsanohaBorder(ctx, 64, 64, width - 128, height - 128, 'rgba(190, 18, 60, 0.34)');
+
   ctx.save();
   ctx.strokeStyle = COLORS.popRed;
   ctx.lineWidth = 3;
   ctx.setLineDash([12, 12]);
-  drawRoundRect(ctx, 66, 66, width - 132, height - 132, 24);
+  drawRoundRect(ctx, 68, 68, width - 136, height - 136, 24);
   ctx.stroke();
   ctx.restore();
 
@@ -818,7 +874,14 @@ export async function generateOmikujiImageBlob(
   headerGrad.addColorStop(1, '#ea580c');
   drawPopBox(ctx, 88, 88, width - 176, 124, 22, headerGrad, COLORS.ink, 4, 5);
 
-  const headerTextMaxW = width - 376;
+  // ヘッダー内にも控えめな青海波パターン
+  ctx.save();
+  drawRoundRect(ctx, 90, 90, width - 180, 120, 20);
+  ctx.clip();
+  drawSeigaihaPattern(ctx, width, 220, 'rgba(254, 240, 138, 0.14)', 22);
+  ctx.restore();
+
+  const headerTextMaxW = width - 456;
   ctx.textAlign = 'center';
   ctx.fillStyle = '#fef08a';
   drawFittedText(
@@ -847,8 +910,9 @@ export async function generateOmikujiImageBlob(
   ctx.fillText('モンスターサバイバル 新年タタおみくじ大レース', Math.round(width / 2), 178, headerTextMaxW);
   ctx.restore();
 
-  drawFloatingMascot(ctx, bipapiImg, 124, 146, 118, false);
-  drawFloatingMascot(ctx, birimoImg, width - 114, 144, 132, false);
+  // 左右のbipapi・birimoを少し大きく配置
+  drawFloatingMascot(ctx, bipapiImg, 122, 148, 152, false);
+  drawFloatingMascot(ctx, birimoImg, width - 116, 146, 166, false);
 
   const rarityText = String(fortune.rarity || '新春開運');
   const oshiName = String(resultData.racerName || '').trim();
@@ -1119,6 +1183,12 @@ export async function generateOmikujiImageBlob(
   itemGrad.addColorStop(1, '#bae6fd');
 
   drawPopBox(ctx, 96, itemBoxY, width - 192, itemBoxH, 22, itemGrad, COLORS.ink, 4, 5);
+
+  ctx.save();
+  drawRoundRect(ctx, 98, itemBoxY + 2, width - 196, itemBoxH - 4, 20);
+  ctx.clip();
+  drawSeigaihaPattern(ctx, width, itemBoxY + itemBoxH + 20, 'rgba(255, 255, 255, 0.28)', 18);
+  ctx.restore();
 
   ctx.fillStyle = COLORS.ink;
   ctx.font = `900 26px ${POP_BODY_FONT}`;
