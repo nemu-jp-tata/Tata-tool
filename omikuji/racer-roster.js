@@ -592,6 +592,7 @@ export function createRacerRoster(state, dom, renderer) {
       if (r.pinballActive) {
         if (r.domEl.style.display !== 'flex') r.domEl.style.display = 'flex';
         if (r.domEl.style.zIndex !== '45') r.domEl.style.zIndex = '45';
+        if (r.domEl.style.opacity !== '1') r.domEl.style.opacity = '1';
 
         const scaledPx = unzoomedPx;
         const wrapperWidth = Math.max(116, Math.round(scaledPx * 2.1));
@@ -681,11 +682,19 @@ export function createRacerRoster(state, dom, renderer) {
       }
 
       const flipScale = r.flipX ? -1 : 1;
-      const spinDeg = ((Number(r.spinAngle) || 0) * 180) / Math.PI;
-      const spriteTransform = spinDeg !== 0
-        ? `scaleX(${flipScale}) rotate(${spinDeg.toFixed(1)}deg)`
-        : `scaleX(${flipScale})`;
-      if (r.imgEl.style.transform !== spriteTransform) r.imgEl.style.transform = spriteTransform;
+      if (r.finishMotion === 'light_ring' && r.finished) {
+        const progress = Math.min(1, Math.max(0, Number(r.lightRingProgress) || 0));
+        r.domEl.style.opacity = String(Math.max(0, 1 - progress * 1.25));
+        const shrinkScale = Math.max(0.05, 1 - progress * 0.9);
+        r.imgEl.style.transform = `scale(${shrinkScale.toFixed(2)})`;
+      } else {
+        if (r.domEl.style.opacity !== '1') r.domEl.style.opacity = '1';
+        const spinDeg = ((Number(r.spinAngle) || 0) * 180) / Math.PI;
+        const spriteTransform = spinDeg !== 0
+          ? `scaleX(${flipScale}) rotate(${spinDeg.toFixed(1)}deg)`
+          : `scaleX(${flipScale})`;
+        if (r.imgEl.style.transform !== spriteTransform) r.imgEl.style.transform = spriteTransform;
+      }
 
       const hasShield = (r.shieldCharges || 0) > 0;
       const imageClassKey = [!!r.removeBlackBg, r.stateEffect, hasShield].join('|');
@@ -1031,6 +1040,10 @@ export function createRacerRoster(state, dom, renderer) {
         elementMatchCooldown: 2.2 + Math.random() * 1.8,
         finished: false,
         finishRank: null,
+
+        finishMotion: null,
+        lightRingProgress: 0,
+        lightRingDuration: 0.78,
 
         pinballActive: false,
         pinballX: 0,
