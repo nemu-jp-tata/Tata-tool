@@ -976,7 +976,7 @@ export function createRacerRoster(state, dom, renderer) {
     const noteEl = document.createElement('p');
     noteEl.className = 'roster-disclaimer-note col-span-full';
     noteEl.textContent =
-      '※大変申し訳ございませんが、全てのタタを実装することはかないませんでした。今後のアップデートで順次追加予定です。';
+      '※大変申し訳ございませんが、全てのタタを実装することはかないませんでした。';
     racerListGrid.appendChild(noteEl);
   }
 
