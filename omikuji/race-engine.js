@@ -248,6 +248,33 @@ export function createRaceEngine(
     spawnParticles(r.x, r.lane, r.color || '#fef08a', 14);
   }
 
+  function startBurstCelebration(r) {
+    const angleCandidates = [
+      -Math.PI * 0.24,
+      -Math.PI * 0.36,
+      -Math.PI * 0.50,
+      -Math.PI * 0.68
+    ];
+    const pickedAngle = angleCandidates[Math.floor(Math.random() * angleCandidates.length)];
+
+    r.finishMotion = 'burst';
+    r.burstProgress = 0;
+    r.burstDuration = 0.92;
+    r.burstAngle = pickedAngle;
+    r.burstTriggered = false;
+
+    state.screenShake = {
+      active: true,
+      intensity: 20,
+      remaining: 0.34,
+      duration: 0.34
+    };
+
+    playSound('playTaiko', 120, 0.45);
+    playSound('playBoost');
+    spawnParticles(r.x, r.lane, r.color || '#fde047', 18);
+  }
+
   function startPinballCelebration(r, w, h) {
     const layout = renderer.getTrackLayout?.();
     const laneCount = Math.max(1, state.racers.length);
@@ -701,6 +728,10 @@ export function createRaceEngine(
       r.finishMotion = null;
       r.lightRingProgress = 0;
       r.lightRingDuration = 1.45;
+      r.burstProgress = 0;
+      r.burstDuration = 0.92;
+      r.burstAngle = -Math.PI * 0.24;
+      r.burstTriggered = false;
 
       r.pinballActive = false;
       r.pinballX = 0;
@@ -768,6 +799,11 @@ export function createRaceEngine(
   function updateFinishedRacerEffects(r, dt, w, h) {
     if (r.pinballActive) {
       updatePinball(r, dt, w, h);
+      return true;
+    }
+    if (r.finishMotion === 'burst' && (r.burstProgress || 0) < 1) {
+      const dur = Math.max(0.1, r.burstDuration || 0.92);
+      r.burstProgress = Math.min(1, (r.burstProgress || 0) + dt / dur);
       return true;
     }
     if (r.finishMotion === 'light_ring' && (r.lightRingProgress || 0) < 1) {
@@ -1216,20 +1252,24 @@ export function createRaceEngine(
         }
 
         const motionRoll = Math.random();
-        if (motionRoll < 0.34) {
+        if (motionRoll < 0.25) {
           startPinballCelebration(r, w, h);
           spawnFloatingText(r.x, r.lane, '🎱 喜びのピンボール暴走！！', '#fde047');
           updateCommentary(`<span>🎱</span><span>ゴールした「${escapeHtml(r.name)}」が嬉しすぎてピンボールみたいに跳ね回っている！！</span>`, 2.6);
-        } else if (motionRoll < 0.67) {
+        } else if (motionRoll < 0.50) {
           r.finishMotion = 'spin';
           triggerRacerMotion(r, 'SPIN', 1.4, { spinTurns: 7, jumpPeak: 0.35, allowFinished: true });
           playSound('playBoost');
           spawnFloatingText(r.x, r.lane, '🌀 超高速コマ回り！！', '#99f6e4');
           updateCommentary(`<span>🌀</span><span>ゴールした「${escapeHtml(r.name)}」がその場で超高速回転！！</span>`, 2.4);
-        } else {
+        } else if (motionRoll < 0.75) {
           startLightRingCelebration(r);
           spawnFloatingText(r.x, r.lane, '✨ 光の輪になって昇華！！', '#fef08a');
           updateCommentary(`<span>✨</span><span>ゴールした「${escapeHtml(r.name)}」が光の輪になって消滅した！！</span>`, 2.4);
+        } else {
+          startBurstCelebration(r);
+          spawnFloatingText(r.x, r.lane, '💥 バースト吹っ飛び！！', '#fde047');
+          updateCommentary(`<span>💥</span><span>ゴールした「${escapeHtml(r.name)}」がバースト光柱とともに画面外へ吹っ飛んだ！！</span>`, 2.5);
         }
       }
     }
