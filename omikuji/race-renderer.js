@@ -504,6 +504,60 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
     ctx.restore();
   }
 
+  function drawFinishLightRings(dt, trackTop, trackHeight, laneCount, w) {
+    const rings = Array.isArray(state.finishRings) ? state.finishRings : [];
+    const laneHeight = laneCount > 0 ? trackHeight / laneCount : 0;
+
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const ring = rings[i];
+      if (!ring) { rings.splice(i, 1); continue; }
+      ring.life -= dt;
+      if (ring.life <= 0) { rings.splice(i, 1); continue; }
+
+      const maxLife = Math.max(0.08, ring.maxLife || 0.78);
+      const progress = 1 - ring.life / maxLife;
+      const easeOut = 1 - Math.pow(1 - progress, 3);
+      const alpha = Math.max(0, 1 - progress);
+
+      const cx = meterToScreenX(ring.x) + 18;
+      const cy = trackTop + ((Number(ring.lane) || 0) + 0.5) * laneHeight;
+      if (cx < -240 || cx > w + 240) continue;
+
+      const maxRadius = ring.maxRadius || 145;
+      const radius = 10 + easeOut * maxRadius;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      ctx.strokeStyle = ring.color || '#fef08a';
+      ctx.lineWidth = Math.max(1.5, (1 - progress) * 8);
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = Math.max(1, (1 - progress) * 3.5);
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius * 0.72, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const rays = 12;
+      for (let rIdx = 0; rIdx < rays; rIdx++) {
+        const theta = (rIdx / rays) * Math.PI * 2 + (ring.spinOffset || 0);
+        const innerR = radius * 0.55;
+        const outerR = radius * 1.18;
+        ctx.strokeStyle = rIdx % 2 === 0 ? '#ffffff' : (ring.color || '#fde047');
+        ctx.lineWidth = Math.max(1.2, (1 - progress) * 3.2);
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(theta) * innerR, cy + Math.sin(theta) * innerR);
+        ctx.lineTo(cx + Math.cos(theta) * outerR, cy + Math.sin(theta) * outerR);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+  }
+
   function drawScene(dt) {
     const view = getView?.() || {};
     const w = Number(view.viewWidth) || 0;
@@ -608,6 +662,8 @@ export function createCanvasRenderer(canvas, ctx, state, getView) {
       drawCanvasEmoji('kadomatsu', goalX - 14, trackTop + kadomatsuSize * 0.45 - kadomatsuOffsetY, kadomatsuSize);
       drawCanvasEmoji('kadomatsu', goalX - 14, trackBottom - kadomatsuSize * 0.45 + kadomatsuOffsetY, kadomatsuSize);
     }
+
+    drawFinishLightRings(dt, trackTop, trackHeight, laneCount, w);
 
     const flashes = Array.isArray(state.trackFlashes) ? state.trackFlashes : [];
     for (let i = flashes.length - 1; i >= 0; i--) {
