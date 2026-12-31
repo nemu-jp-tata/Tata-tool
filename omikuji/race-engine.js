@@ -679,12 +679,16 @@ export function createRaceEngine(
       r.finishRank = null;
     }
 
-    for (let i = 0; i < state.obstacles.length; i++) {
-      const o = state.obstacles[i];
-      if (o.triggeredBy instanceof Set) {
-        o.triggeredBy.clear();
-      } else {
-        o.triggeredBy = new Set();
+    if (!Array.isArray(state.obstacles) || state.obstacles.length === 0) {
+      roster.generateTrackObjects();
+    } else {
+      for (let i = 0; i < state.obstacles.length; i++) {
+        const o = state.obstacles[i];
+        if (o.triggeredBy instanceof Set) {
+          o.triggeredBy.clear();
+        } else {
+          o.triggeredBy = new Set();
+        }
       }
     }
 
@@ -720,8 +724,8 @@ export function createRaceEngine(
   function startRaceSequence() {
     if (!cutin?.startCountdown) return;
 
+    // すでにスタンバイ中の障害物配置を維持したままカウントダウンへ移行する
     cutin.startCountdown(() => {
-      roster.generateTrackObjects();
       resetRacePositions();
     });
   }
@@ -758,7 +762,6 @@ export function createRaceEngine(
       return;
     }
 
-    // 全員ゴール後もピンボール暴走中だけは継続させる
     if (state.status === 'FINISHED') {
       let anyPinball = false;
       for (let i = 0; i < racersLength(state.racers); i++) {
@@ -1208,7 +1211,6 @@ export function createRaceEngine(
           finishCallbackTimer = null;
           if (typeof onAllFinished === 'function') onAllFinished();
 
-          // モーダルが開いた状態で少し余韻を残してから停止
           if (pinballStopTimer !== null) clearTimeout(pinballStopTimer);
           pinballStopTimer = setTimeout(() => {
             pinballStopTimer = null;
