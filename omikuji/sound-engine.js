@@ -10,6 +10,7 @@ export class SoundEngine {
     this.delayWet = null;
     this.noiseBuffer = null;
     this.lastRockmanBurstAt = 0;
+    this.lastBurstDokanAt = 0;
   }
 
   init() {
@@ -654,6 +655,37 @@ export class SoundEngine {
       });
     } catch (error) {
       console.warn('ティウンティウン音の再生に失敗しました:', error);
+    }
+  }
+
+  playBurstDokan() {
+    if (!this.enabled) return;
+    const ctx = this.init();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      if (now - this.lastBurstDokanAt < 0.24) return;
+      this.lastBurstDokanAt = now;
+
+      // 「ドカン！」の重低音ドロップ＋炸裂ノイズ＋和太鼓の余韻
+      this.createSoundNode('sine', 190, now, 0.58, 0.52, 'exponential', 32, {
+        attack: 0.002,
+        cutoff: 520
+      });
+      this.createSoundNode('triangle', 260, now, 0.22, 0.16, 'exponential', 64, {
+        attack: 0.002,
+        cutoff: 1800
+      });
+      this.createNoiseBurst(now, 0.28, 0.36, {
+        filterType: 'bandpass',
+        cutoff: 1400,
+        endCutoff: 180,
+        q: 0.85
+      });
+      this.playTaiko(92, 0.48);
+    } catch (error) {
+      console.warn('バーストドカン音の再生に失敗しました:', error);
     }
   }
 
